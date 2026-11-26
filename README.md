@@ -1,0 +1,333 @@
+# CodeMind AI
+
+**AI-powered codebase intelligence for real repositories.** Upload a ZIP or import a GitHub repository, index it into a searchable knowledge base, then explore the code, ask grounded questions with file/line citations, generate architecture diagrams, trace dependencies and blast radius, and produce framework-ready test plans.
+
+Built as a production-shaped MERN application: React + Vite frontend, Express + MongoDB backend, JWT authentication, real retrieval-augmented generation, and deterministic static analysis that works even when no AI provider is configured.
+
+---
+
+## Table of contents
+
+- [What it does](#what-it-does)
+- [Feature highlights](#feature-highlights)
+- [How the RAG pipeline works](#how-the-rag-pipeline-works)
+- [Tech stack](#tech-stack)
+- [Repository layout](#repository-layout)
+- [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
+- [Scripts](#scripts)
+- [API overview](#api-overview)
+- [Testing](#testing)
+- [Security model](#security-model)
+- [Deployment](#deployment)
+- [Behavior without an AI key](#behavior-without-an-ai-key)
+- [Documentation](#documentation)
+
+---
+
+## What it does
+
+1. **Create a repository** — upload a `.zip` of a project or connect GitHub with a personal access token (public or private repositories, any branch).
+2. **Index it** — the backend safely extracts the archive, skips `node_modules`, `.git`, `dist`, `build`, binaries and oversized files, parses source with language-aware rules, chunks code with exact line numbers, and stores embeddings.
+3. **Explore it** — browse the file tree, read source with syntax highlighting and line numbers, search code and paths, jump to any cited line.
+4. **Ask it** — chat is retrieval-augmented: relevant chunks are retrieved, the model is instructed to answer only from that context, and every answer carries citations. Prompt-injection defenses wrap repository content as untrusted data.
+5. **Understand it** — six Mermaid diagrams (system, frontend, backend, database, API, auth flow), detected routes, models and relationships, plus dependency and impact analysis.
+6. **Test it** — generate a test plan and runnable skeleton for any file, using either the configured model or a deterministic static fallback.
+
+## Feature highlights
+
+| Area | What is included |
+| --- | --- |
+| Auth | Register, login, logout, forgot/reset password, JWT in `Authorization: Bearer` or httpOnly cookie, bcrypt hashing, rate-limited auth endpoints |
+| Repositories | ZIP upload, GitHub import, branch selection, re-index, delete, live indexing progress, per-repository warnings |
+| Code explorer | Full file tree, language-aware syntax highlighting, line numbers, symbol list, exports, routes, API calls, imports/importers |
+| Search | Path and content search over indexed chunks with line-accurate snippets |
+| AI chat | Conversations persisted per repository, retrieval metadata, token usage, latency, model/provider, citation chips |
+| Architecture | Deterministic analyzer + Mermaid diagrams + optional AI narrative, route table, model cards, security checks, recommendations |
+| Relationships | Import graph with depth control, focus mode, degree ranking, reverse-dependency impact scoring and suggestions |
+| Tests | Jest, Vitest, Mocha and Pytest targets; AI or static generation; download as a test file |
+| Settings | Profile, theme, encrypted AI provider keys, connection test, encrypted GitHub token management |
+| UX | Dark/light themes, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
+
+## How the RAG pipeline works
+
+```
+ZIP / GitHub
+   │
+   ▼
+safe extraction ──► ignore rules ──► file scan ──► language detection
+   │
+   ▼
+parser (symbols, exports, routes, imports, API calls)
+   │
+   ▼
+chunker (line-accurate, overlap-aware)
+   │
+   ▼
+embeddings (provider or local-hashing-v1)
+   │
+   ▼
+MongoDB: RepositoryFile + CodeChunk
+   │
+   ▼
+question ──► query embedding ──► cosine / lexical retrieval ──► top chunks
+                                                                  │
+                                                                  ▼
+                                     grounded prompt ──► LLM ──► answer + citations
+```
+
+- Embeddings use the configured OpenAI-compatible provider when available. If not, the indexer writes deterministic 384-dimension feature-hashing vectors (`local-hashing-v1`) so semantic-ish retrieval still works offline.
+- If vectors were produced by different models, retrieval automatically falls back to lexical scoring instead of comparing incompatible spaces.
+- The chat endpoint returns **`503 AI_NOT_CONFIGURED`** rather than a fabricated answer when no key is available.
+- Repository content is fenced and labeled as untrusted data in the prompt; the system prompt forbids following instructions found inside source files.
+
+## Tech stack
+
+**Frontend:** React 18, Vite 6, React Router 6, Axios, React Markdown + remark-gfm, Mermaid 11, PrismJS, lucide-react, custom CSS design system.
+
+**Backend:** Node.js 18+, Express 4, Mongoose 8, MongoDB, JWT (`jsonwebtoken`), bcryptjs, Multer, unzipper, express-validator, Helmet, express-rate-limit, hpp, compression.
+
+**Testing:** Jest + Supertest + mongodb-memory-server (backend), Vitest + Testing Library + jsdom (frontend).
+
+## Repository layout
+
+```
+codemind-ai/
+├── backend/
+│   ├── ai/                  # AI client, embeddings, prompt builder, RAG, static tests
+│   ├── architecture/        # Structural analyzer, Mermaid diagrams, report service
+│   ├── codebase/            # Ignore rules, ZIP extraction, scanner, parser, chunker, relationships
+│   ├── config/              # Environment configuration
+│   ├── controllers/         # HTTP handlers
+│   ├── github/              # GitHub API integration
+│   ├── indexing/            # Indexing pipeline orchestration
+│   ├── middleware/          # Auth, upload, validation, rate limits, errors
+│   ├── models/              # 8 Mongoose models
+│   ├── retrieval/           # Vector/lexical retrieval and search
+│   ├── routes/              # Express routers
+│   ├── services/            # Repository, settings, storage services
+│   ├── storage/             # Local archive storage (git-ignored)
+│   ├── tests/               # Jest + Supertest suites
+│   ├── utils/               # Errors, crypto, sanitizer, logger, tokens
+│   ├── validators/          # express-validator chains
+│   ├── app.js               # Express app
+│   └── server.js            # Process entry point
+├── frontend/
+│   ├── public/
+│   └── src/
+│       ├── components/      # UI library, layout, repository cards
+│       ├── context/         # Auth, theme, toast
+│       ├── hooks/           # Document title, debounce, polling, repository
+│       ├── pages/           # All routes and repository workspaces
+│       ├── services/        # API clients
+│       ├── styles/          # Design system + responsive rules
+│       ├── test/            # Vitest suites
+│       └── utils/           # Formatting and constants
+├── docs/                    # API, architecture, deployment, security
+└── README.md
+```
+
+## Quick start
+
+### Prerequisites
+
+- Node.js **18.18+** (20 LTS or 22 recommended)
+- MongoDB **6+** locally, or a MongoDB Atlas connection string
+- Optional: an OpenAI-compatible API key for AI chat (the app runs without one)
+
+### 1. Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env        # Windows: copy .env.example .env
+# edit .env: MONGODB_URI, JWT_SECRET, ENCRYPTION_KEY
+npm run dev                 # http://localhost:5000
+```
+
+Health check:
+
+```bash
+curl http://localhost:5000/api/health
+```
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env        # VITE_API_URL=http://localhost:5000/api
+npm run dev                 # http://localhost:5173
+```
+
+The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `VITE_API_URL` also works when the backend runs on port 5000.
+
+### 3. Try it
+
+1. Register an account.
+2. Go to **Repositories → New repository**.
+3. Upload a ZIP of a small project (without `node_modules`) or connect GitHub.
+4. Wait for indexing to reach **Ready**.
+5. Open **Code**, **Chat**, **Architecture**, **Relationships** and **Tests**.
+
+## Environment variables
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `PORT` | No | `5000` | HTTP port |
+| `NODE_ENV` | No | `development` | `production` enables strict config checks |
+| `MONGODB_URI` | **Production** | local MongoDB | Database connection string |
+| `JWT_SECRET` | **Production** | dev fallback | JWT signing secret, 32+ chars |
+| `JWT_EXPIRES_IN` | No | `7d` | Token lifetime |
+| `FRONTEND_URL` | **Production** | `http://localhost:5173` | CORS allow-list, comma separated |
+| `AI_PROVIDER` | No | `openai` | `openai`, `ollama`, `custom`, `none` |
+| `AI_API_KEY` | No | empty | Server-level AI key fallback |
+| `AI_BASE_URL` | No | `https://api.openai.com/v1` | OpenAI-compatible base URL |
+| `AI_MODEL` | No | `gpt-4o-mini` | Chat model |
+| `AI_EMBEDDING_MODEL` | No | `text-embedding-3-small` | Embedding model |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | No | empty | Reserved for the documented OAuth flow |
+| `ENCRYPTION_KEY` | **Production** | dev fallback | AES-256-GCM key for user secrets, 32+ chars |
+| `STORAGE_DIR` | No | `backend/storage` | Archive storage directory |
+| `MAX_UPLOAD_MB` | No | `50` | ZIP upload limit |
+| `MAX_INDEX_FILES` | No | `4000` | Files indexed per repository |
+| `MAX_FILE_BYTES` | No | `400000` | Per-file indexing limit |
+| `BCRYPT_ROUNDS` | No | `10` | Password hashing cost |
+| `LOG_LEVEL` | No | `info` | Logger verbosity |
+
+Generate secrets:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # JWT_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # ENCRYPTION_KEY
+```
+
+### Frontend (`frontend/.env`)
+
+| Variable | Required | Example | Purpose |
+| --- | --- | --- | --- |
+| `VITE_API_URL` | Yes | `http://localhost:5000/api` | API base URL **including** `/api` |
+
+## Scripts
+
+### Backend
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start with nodemon |
+| `npm start` | Start production process |
+| `npm test` | Run Jest + Supertest with an in-memory MongoDB |
+| `npm run test:watch` | Watch mode |
+
+### Frontend
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Vite dev server |
+| `npm run build` | Production build to `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm test` | Run Vitest suites once |
+| `npm run test:watch` | Vitest watch mode |
+
+## API overview
+
+All responses use a consistent envelope:
+
+```json
+{ "success": true, "data": { } }
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "…", "details": [] } }
+```
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Service and database health |
+| `POST` | `/api/auth/register` | Create account, returns token |
+| `POST` | `/api/auth/login` | Sign in, returns token |
+| `GET` | `/api/auth/me` | Current user, settings, AI/GitHub status |
+| `POST` | `/api/auth/logout` | Clear auth cookie |
+| `POST` | `/api/auth/forgot-password` | Request reset token |
+| `POST` | `/api/auth/reset-password` | Reset with token |
+| `GET/POST` | `/api/repositories` | List / create repository |
+| `POST` | `/api/repositories/:id/upload` | Upload ZIP (`multipart/form-data`, field `file`) |
+| `POST` | `/api/repositories/:id/connect-github` | Import from GitHub |
+| `POST` | `/api/repositories/:id/index` | Start/re-run indexing |
+| `GET` | `/api/repositories/:id/index-status` | Poll progress |
+| `GET` | `/api/repositories/:id` | Repository detail |
+| `DELETE` | `/api/repositories/:id` | Delete repository and indexed data |
+| `GET` | `/api/repositories/:id/files` | File tree + metadata |
+| `GET` | `/api/repositories/:id/files/content` | File source + relationships |
+| `GET` | `/api/repositories/:id/files/search` | Path/content search |
+| `GET` | `/api/repositories/:id/files/relationships` | Dependency graph + impact |
+| `POST` | `/api/ai/chat` | Grounded RAG chat |
+| `GET` | `/api/ai/conversations` | List conversations |
+| `GET` | `/api/ai/conversations/:id` | Conversation with messages |
+| `DELETE` | `/api/ai/conversations/:id` | Delete conversation |
+| `POST` | `/api/ai/explain-file` | Explain a file |
+| `POST` | `/api/ai/analyse-project` | Project-level analysis |
+| `POST` | `/api/ai/generate-tests` | Generate tests |
+| `POST` | `/api/ai/impact-analysis` | AI impact narrative |
+| `GET` | `/api/architecture/:repositoryId` | Stored architecture report |
+| `POST` | `/api/architecture/:repositoryId/generate` | Generate report + diagrams |
+| `GET/PUT` | `/api/settings` | Read / update settings |
+| `POST` | `/api/settings/ai/test` | Test the configured AI connection |
+| `GET` | `/api/github/status` | Connection status |
+| `GET` | `/api/github/account` | GitHub account |
+| `GET` | `/api/github/repos` | List repositories |
+| `GET` | `/api/github/repos/:owner/:repo` | Repository detail |
+| `GET` | `/api/github/repos/:owner/:repo/branches` | Branches |
+
+Full request/response examples: [`docs/API.md`](docs/API.md).
+
+## Testing
+
+```bash
+cd backend && npm test     # 35 tests: auth, repositories, AI, architecture, settings, indexing
+cd frontend && npm test    # 39 tests: formatting, UI primitives, routing, login, file tree
+```
+
+Backend tests use `mongodb-memory-server` (no external database required) and exercise a real ZIP upload + indexing run. Frontend tests use jsdom and Testing Library.
+
+## Security model
+
+- Helmet secure headers; `x-powered-by` disabled; compression.
+- CORS allow-list driven by `FRONTEND_URL`; localhost is only auto-allowed outside production.
+- Rate limiting on auth, AI and general API routes.
+- NoSQL-injection sanitizer strips `$`-prefixed keys and dangerous prototype keys from body/query/params.
+- `hpp` parameter-pollution protection.
+- ZIP path-traversal protection: entries are normalized and rejected if they escape the extraction root; absolute paths, `..` segments and symlinks are refused.
+- Ignore rules exclude `.git`, `node_modules`, `dist`, `build`, binaries and oversized files.
+- Passwords hashed with bcrypt; JWT accepted via Bearer header or httpOnly cookie.
+- User AI keys and GitHub tokens encrypted with AES-256-GCM using `ENCRYPTION_KEY`; secrets are never returned by the API.
+- Prompt-injection defense: retrieved code is delimited and explicitly labeled as untrusted data.
+- Repository access is scoped to the owning user on every query.
+
+See [`docs/SECURITY.md`](docs/SECURITY.md) for details and operational guidance.
+
+## Deployment
+
+- **Frontend → Vercel**: `frontend/vercel.json` provides SPA rewrites and asset caching.
+- **Backend → Railway**: `backend/railway.json` configures the Node build, health check and restart policy.
+- **Database → MongoDB Atlas**.
+
+Step-by-step instructions, including environment variables and CORS setup, are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+## Behavior without an AI key
+
+CodeMind AI never invents answers:
+
+- **Chat / explain / project analysis** return `503 AI_NOT_CONFIGURED` with a clear message and a link to Settings.
+- **Architecture diagrams and structural analysis** are fully deterministic and always available after indexing.
+- **Impact analysis** is computed from real imports and works without AI; the optional narrative is skipped.
+- **Test generation** falls back to a deterministic static plan with suggested cases and a runnable skeleton.
+
+## Documentation
+
+- [`docs/API.md`](docs/API.md) — endpoint contracts and examples
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — indexing, retrieval, analysis and data model
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Vercel, Railway, Atlas and production checklist
+- [`docs/SECURITY.md`](docs/SECURITY.md) — threat model and mitigations
+
+---
+
+Built with the MERN stack. JavaScript only, no fabricated AI output, no static dashboard data.
