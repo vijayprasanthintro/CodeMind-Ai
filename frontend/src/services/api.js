@@ -1,0 +1,55 @@
+import axios from 'axios';
+
+export const TOKEN_KEY = 'codemind_token';
+
+function normalizeBaseUrl(value) {
+  const raw = String(value || '/api').trim().replace(/\/+$/, '');
+  if (!raw) return '/api';
+  if (raw.endsWith('/api')) return raw;
+  return `${raw}/api`;
+}
+
+const api = axios.create({
+  baseURL: normalizeBaseUrl(import.meta.env.VITE_API_URL),
+  withCredentials: true,
+  timeout: 120000,
+  headers: { 'Content-Type': 'application/json' }
+});
+
+export function getStoredToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch (error) {
+    return null;
+  }
+}
+
+export function setStoredToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch (error) {
+    // localStorage can be unavailable in private browsing; cookies still work.
+  }
+}
+
+api.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    if (status === 401 && !url.includes('/auth/login') && !url.includes('/auth/register')) {
+      setStoredToken(null);
+      window.dispatchEvent(new CustomEvent('codemind:unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;

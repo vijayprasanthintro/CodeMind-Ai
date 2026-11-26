@@ -1,0 +1,133 @@
+const fs = require('fs');
+const path = require('path');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
+const ApiError = require('../utils/ApiError');
+const logger = require('../utils/logger');
+
+const API_BASE = 'https://api.github.com';
+
+function headers(token) {
+  const result = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'CodeMind-AI'
+  };
+  if (token) result.Authorization = `Bearer ${token}`;
+  return result;
+}
+
+async function githubRequest(endpoint, token, options = {}) {
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    method: options.method || 'GET',
+    headers: { ...headers(token), ...(options.headers || {}) },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  if (!response.ok) {
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (error) {
+      payload = null;
+    }
+    const message = payload?.message || response.statusText;
+    if (response.status === 401) throw ApiError.unauthorized('GitHub token is invalid or expired');
+    if (response.status === 404) throw ApiError.notFound('GitHub repository, branch or token scope was not found');
+    if (response.status === 403 && remaining === '0') {
+      const reset = response.headers.get('x-ratelimit-reset');
+      const resetText = reset ? new Date(Number(reset) * 1000).toISOString() : 'later';
+      throw ApiError.tooManyRequests(`GitHub API rate limit exceeded. Try again after ${resetText}.`);
+    }
+    if (response.status === 403) throw ApiError.forbidden(`GitHub denied access: ${message}`);
+    throw ApiError.badGateway(`GitHub API error: ${message}`);
+  }
+
+  if (options.raw) return response;
+  return response.json();
+}
+
+async function getAuthenticatedUser(token) {
+  return githubRequest('/user', token);
+}
+
+async function listRepositories(token, page = 1, perPage = 50) {
+  if (!token) {
+    throw new ApiError(400, 'Connect a GitHub token in Settings to list repositories', {
+      code: 'GITHUB_NOT_CONNECTED'
+    });
+  }
+  const repos = await githubRequest(
+    `/user/repos?sort=updated&direction=desc&per_page=${perPage}&page=${page}&affiliation=owner,collaborator,organization_member`,
+    token
+  );
+  return repos.map((repo) => ({
+    id: repo.id,
+    name: repo.name,
+    fullName: repo.full_name,
+    owner: repo.owner?.login,
+    private: repo.private,
+    defaultBranch: repo.default_branch,
+    description: repo.description,
+    language: repo.language,
+    stars: repo.stargazers_count,
+    updatedAt: repo.updated_at,
+    htmlUrl: repo.html_url
+  }));
+}
+
+async function getRepository(token, owner, repo) {
+  return githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, token);
+}
+
+async function listBranches(token, owner, repo) {
+  const branches = await githubRequest(
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`,
+    token
+  );
+  return branches.map((branch) => ({
+    name: branch.name,
+    sha: branch.commit?.sha,
+    protected: branch.protected
+  }));
+}
+
+async function downloadZipball(token, owner, repo, branch, destination) {
+  const url = `${API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/zipball/${encodeURIComponent(branch)}`;
+  const response = await fetch(url, {
+    headers: headers(token),
+    redirect: 'follow'
+  });
+
+  if (!response.ok) {
+    if (response.status === 404) throw ApiError.notFound('GitHub repository or branch was not found');
+    if (response.status === 401) throw ApiError.unauthorized('GitHub token is invalid');
+    if (response.status === 403) throw ApiError.forbidden('GitHub denied access to this repository');
+    throw ApiError.badGateway(`Could not download GitHub archive (${response.status})`);
+  }
+
+  if (!response.body) throw ApiError.badGateway('GitHub returned an empty archive');
+
+  await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(destination));
+  const stat = fs.statSync(destination);
+  if (!stat.size) throw ApiError.badGateway('Downloaded GitHub archive is empty');
+  logger.info(`Downloaded GitHub archive for ${owner}/${repo}@${branch} (${stat.size} bytes)`);
+  return { size: stat.size };
+}
+
+function resolveToken(userSettings) {
+  const { decryptSecret } = require('../utils/crypto');
+  return decryptSecret(userSettings?.github?.tokenEncrypted) || '';
+}
+
+module.exports = {
+  githubRequest,
+  getAuthenticatedUser,
+  listRepositories,
+  getRepository,
+  listBranches,
+  downloadZipball,
+  resolveToken,
+  API_BASE
+};

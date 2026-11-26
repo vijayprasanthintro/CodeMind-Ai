@@ -1,0 +1,42 @@
+const path = require('path');
+const os = require('os');
+
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-jwt-secret-that-is-long-enough-for-tests-123456';
+process.env.ENCRYPTION_KEY = 'test-encryption-key-that-is-long-enough-for-tests';
+process.env.STORAGE_DIR = path.join(os.tmpdir(), `codemind-ai-tests-${process.pid}`);
+process.env.BCRYPT_ROUNDS = '4';
+process.env.AI_API_KEY = '';
+process.env.AI_PROVIDER = 'openai';
+process.env.LOG_LEVEL = 'error';
+
+const fs = require('fs');
+const mongoose = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server');
+const { connectDB, disconnectDB } = require('../config/db');
+const { ensureStorageDirs } = require('../services/storageService');
+
+jest.setTimeout(180000);
+
+let mongoServer;
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create({
+    binary: { version: '7.0.24' }
+  });
+  await connectDB(mongoServer.getUri());
+  ensureStorageDirs();
+});
+
+afterAll(async () => {
+  await disconnectDB();
+  if (mongoServer) await mongoServer.stop();
+  fs.rmSync(process.env.STORAGE_DIR, { recursive: true, force: true });
+});
+
+afterEach(async () => {
+  const collections = await mongoose.connection.db.collections();
+  for (const collection of collections) {
+    await collection.deleteMany({});
+  }
+});
