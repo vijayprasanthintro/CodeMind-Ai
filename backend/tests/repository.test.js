@@ -4,6 +4,7 @@ const {
   registerUser,
   createIndexedRepository,
   createZipRepository,
+  createProjectZip,
   waitForIndex
 } = require('./helpers');
 
@@ -134,31 +135,63 @@ describe('Repository, file and indexing APIs', () => {
     expect(gone.status).toBe(404);
   });
 
-  test('creates GitHub repositories and requires a connected token', async () => {
-    const user = await registerUser();
-    const created = await request(app)
-      .post('/api/repositories')
-      .set(user.auth)
-      .send({
-        source: 'github',
-        name: 'Remote Repository',
-        github: { owner: 'octocat', repo: 'Hello-World', branch: 'main' }
-      });
+  test('imports a public GitHub repository without requiring a stored token', async () => {
+    const originalFetch = global.fetch;
+    const archive = await createProjectZip();
+    global.fetch = jest.fn(async (url) => {
+      const target = String(url);
+      if (target.includes('/zipball/')) {
+        return new Response(archive, { status: 200, headers: { 'Content-Type': 'application/zip' } });
+      }
+      return new Response(
+        JSON.stringify({
+          full_name: 'octocat/Hello-World',
+          name: 'Hello-World',
+          owner: { login: 'octocat' },
+          private: false,
+          visibility: 'public',
+          default_branch: 'main',
+          description: 'A public fixture repository',
+          html_url: 'https://github.com/octocat/Hello-World'
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'X-RateLimit-Remaining': '59' }
+        }
+      );
+    });
 
-    expect(created.status).toBe(201);
-    expect(created.body.data.repository.github.fullName).toBe('octocat/Hello-World');
+    try {
+      const user = await registerUser();
+      const created = await request(app)
+        .post('/api/repositories')
+        .set(user.auth)
+        .send({
+          source: 'github',
+          name: 'Remote Repository',
+          github: { owner: 'octocat', repo: 'Hello-World', branch: 'main' }
+        });
 
-    const connect = await request(app)
-      .post(`/api/repositories/${created.body.data.repository._id}/connect-github`)
-      .set(user.auth)
-      .send({ owner: 'octocat', repo: 'Hello-World', branch: 'main' });
+      expect(created.status).toBe(201);
+      expect(created.body.data.repository.github.fullName).toBe('octocat/Hello-World');
 
-    expect(connect.status).toBe(400);
-    expect(connect.body.error.code).toBe('GITHUB_NOT_CONNECTED');
+      const connect = await request(app)
+        .post(`/api/repositories/${created.body.data.repository._id}/connect-github`)
+        .set(user.auth)
+        .send({ owner: 'octocat', repo: 'Hello-World', branch: 'main' });
 
-    const githubStatus = await request(app).get('/api/github/status').set(user.auth);
-    expect(githubStatus.status).toBe(200);
-    expect(githubStatus.body.data.connected).toBe(false);
+      expect(connect.status).toBe(202);
+      expect(connect.body.data.indexing).toBe(true);
+
+      const indexed = await waitForIndex(created.body.data.repository._id, user.auth);
+      expect(indexed.status).toBe('ready');
+
+      const githubStatus = await request(app).get('/api/github/status').set(user.auth);
+      expect(githubStatus.status).toBe(200);
+      expect(githubStatus.body.data.connected).toBe(false);
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   test('validates repository payloads and ids', async () => {

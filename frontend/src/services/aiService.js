@@ -29,6 +29,10 @@ export const aiService = {
     const response = await api.post('/ai/generate-tests', payload);
     return response.data.data;
   },
+  async testPlans(repositoryId) {
+    const response = await api.get('/ai/test-plans', { params: { repositoryId } });
+    return response.data.data;
+  },
   async impactAnalysis(payload) {
     const response = await api.post('/ai/impact-analysis', payload);
     return response.data.data;

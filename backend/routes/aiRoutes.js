@@ -7,6 +7,7 @@ const {
   chatValidator,
   explainFileValidator,
   generateTestsValidator,
+  listTestPlansValidator,
   impactAnalysisValidator,
   analyseProjectValidator,
   conversationIdParam
@@ -24,6 +25,7 @@ router.delete('/conversations/:id', conversationIdParam, validate, aiController.
 router.post('/explain-file', explainFileValidator, validate, aiController.explainFile);
 router.post('/analyse-project', analyseProjectValidator, validate, aiController.analyseProject);
 router.post('/generate-tests', generateTestsValidator, validate, aiController.generateTests);
+router.get('/test-plans', listTestPlansValidator, validate, aiController.listTestPlans);
 router.post('/impact-analysis', impactAnalysisValidator, validate, aiController.impactAnalysis);
 
 module.exports = router;

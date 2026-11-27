@@ -2,12 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ExternalLink,
   Github,
   GitBranch,
-  Loader2,
   Lock,
   RefreshCw,
   Search,
@@ -20,23 +16,16 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import Badge from '../components/ui/Badge';
-import ProgressBar from '../components/ui/ProgressBar';
 import EmptyState from '../components/ui/EmptyState';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import RepositoryImportPanel from '../components/github/RepositoryImportPanel';
 import GitHubPatGuide from '../components/GitHubPatGuide';
 import { githubService } from '../services/githubService';
-import { repositoryService } from '../services/repositoryService';
 import { settingsService } from '../services/settingsService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatDateTime, formatNumber, getErrorMessage } from '../utils/format';
-
-const IMPORT_STEPS = [
-  { id: 'created', label: 'Create workspace entry' },
-  { id: 'downloading', label: 'Download branch archive' },
-  { id: 'indexing', label: 'Index and embed files' },
-  { id: 'ready', label: 'Ready' }
-];
 
 export default function GitHub() {
   const { refresh } = useAuth();
@@ -53,17 +42,9 @@ export default function GitHub() {
   const [query, setQuery] = useState('');
   const [visibility, setVisibility] = useState('all');
   const [selected, setSelected] = useState(null);
-  const [branches, setBranches] = useState([]);
-  const [branchesLoading, setBranchesLoading] = useState(false);
-  const [branch, setBranch] = useState('');
-  const [workspaceName, setWorkspaceName] = useState('');
   const [token, setToken] = useState('');
   const [savingToken, setSavingToken] = useState(false);
   const [connecting, setConnecting] = useState(false);
-  const [importing, setImporting] = useState(null);
-  const [importStep, setImportStep] = useState('');
-  const [importPercent, setImportPercent] = useState(0);
-  const [importError, setImportError] = useState('');
 
   useDocumentTitle('GitHub');
 
@@ -80,6 +61,7 @@ export default function GitHub() {
       } else {
         setAccount(null);
         setRepos([]);
+        setSelected(null);
       }
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Could not load GitHub connection'));
@@ -147,7 +129,8 @@ export default function GitHub() {
     if (!window.confirm('Disconnect GitHub? Private repository imports will stop working.')) return;
     try {
       await githubService.disconnect();
-      toast.success('GitHub disconnected');
+      setSelected(null);
+      toast.success('GitHub disconnected', 'Public repositories can still be imported by URL.');
       await refresh();
       await loadStatus();
     } catch (requestError) {
@@ -167,101 +150,10 @@ export default function GitHub() {
     }
   };
 
-  const selectRepo = async (repository) => {
+  // Selecting a row only updates state; the panel below loads details and branches.
+  const selectRepo = (repository) => {
     setSelected(repository);
-    setWorkspaceName(repository.name);
-    setBranch(repository.defaultBranch);
-    setBranches([]);
-    setBranchesLoading(true);
-    try {
-      const data = await githubService.branches(repository.owner, repository.name);
-      setBranches(data.branches || []);
-    } catch (requestError) {
-      setBranches([]);
-      toast.warning('Could not list branches', getErrorMessage(requestError));
-    } finally {
-      setBranchesLoading(false);
-    }
-  };
-
-  const pollImport = useCallback(
-    async (repositoryId) => {
-      let attempts = 0;
-      while (attempts < 180) {
-        attempts += 1;
-        await new Promise((resolve) => {
-          window.setTimeout(resolve, 2000);
-        });
-        try {
-          const data = await repositoryService.indexStatus(repositoryId);
-          setImportPercent((current) => Math.max(current, data.progress?.percent || 0));
-          setImportStep(data.status === 'ready' ? 'ready' : data.active ? 'indexing' : data.status);
-          if (data.status === 'ready') {
-            toast.success('Import complete', 'The repository is indexed and ready to explore.');
-            navigate(`/repositories/${repositoryId}`);
-            return;
-          }
-          if (data.status === 'failed') {
-            setImportError(data.errorMessage || 'Indexing failed');
-            return;
-          }
-        } catch (pollError) {
-          if (attempts > 5) {
-            setImportError(getErrorMessage(pollError, 'Lost track of the indexing job'));
-            return;
-          }
-        }
-      }
-      setImportError('Indexing is taking longer than expected. Open the repository to check progress.');
-    },
-    [navigate, toast]
-  );
-
-  const importRepository = async (event) => {
-    event.preventDefault();
-    if (!selected) return;
-    setImportError('');
-    setImporting({ repositoryId: null, name: selected.fullName });
-    setImportPercent(4);
-    setImportStep('created');
-
-    try {
-      const repository = await repositoryService.create({
-        name: workspaceName.trim() || selected.name,
-        description: selected.description || '',
-        source: 'github',
-        github: {
-          owner: selected.owner,
-          repo: selected.name,
-          fullName: selected.fullName,
-          branch: branch || selected.defaultBranch,
-          defaultBranch: selected.defaultBranch,
-          isPrivate: selected.private,
-          stars: selected.stars,
-          htmlUrl: selected.htmlUrl,
-          description: selected.description
-        }
-      });
-
-      setImporting({ repositoryId: repository._id, name: selected.fullName });
-      setImportPercent(18);
-      setImportStep('downloading');
-
-      await repositoryService.connectGithub(repository._id, {
-        owner: selected.owner,
-        repo: selected.name,
-        branch: branch || selected.defaultBranch,
-        name: workspaceName.trim() || selected.name
-      });
-
-      setImportPercent(36);
-      setImportStep('indexing');
-      await pollImport(repository._id);
-    } catch (requestError) {
-      const message = getErrorMessage(requestError, 'Could not import this repository');
-      setImportError(message);
-      setImporting(null);
-    }
+    setError('');
   };
 
   const filteredRepos = useMemo(() => {
@@ -282,7 +174,7 @@ export default function GitHub() {
     return (
       <div className="page">
         <div className="page-loading">
-          <Loader2 size={18} className="spin" style={{ marginRight: 8 }} />
+          <RefreshCw size={18} className="spin" style={{ marginRight: 8 }} />
           Loading GitHub connection…
         </div>
       </div>
@@ -294,7 +186,7 @@ export default function GitHub() {
       <PageHeader
         eyebrow="Workspace"
         title="GitHub"
-        description="Connect your GitHub account once, then import public or private repositories with a branch selector and live progress."
+        description="Import public repositories by URL without connecting, or authorize GitHub once to import private repositories with branch selection and live progress."
         actions={
           status.connected ? (
             <Button variant="secondary" icon={RefreshCw} onClick={loadStatus} loading={reposLoading}>
@@ -342,40 +234,6 @@ export default function GitHub() {
                 </Button>
               </div>
 
-              {importing ? (
-                <div className="import-progress">
-                  <div className="import-progress-head">
-                    <strong>Importing {importing.name}</strong>
-                    <span>{importPercent}%</span>
-                  </div>
-                  <ProgressBar value={importPercent} showValue={false} />
-                  <div className="import-progress-steps">
-                    {IMPORT_STEPS.map((step) => {
-                      const order = IMPORT_STEPS.findIndex((item) => item.id === step.id);
-                      const current = IMPORT_STEPS.findIndex((item) => item.id === importStep);
-                      const done = current > order || importStep === 'ready';
-                      return (
-                        <span key={step.id} className={done ? 'done' : ''}>
-                          {done ? <CheckCircle2 size={12} /> : <span className="badge-dot" />}
-                          {step.label}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  {importError ? (
-                    <div className="inline-alert danger compact">
-                      <AlertTriangle size={13} />
-                      <span>{importError}</span>
-                    </div>
-                  ) : null}
-                  {importing.repositoryId ? (
-                    <Link to={`/repositories/${importing.repositoryId}`} className="link-arrow">
-                      Open repository <ArrowRight size={14} />
-                    </Link>
-                  ) : null}
-                </div>
-              ) : null}
-
               <div className="github-toolbar">
                 <Input
                   icon={Search}
@@ -395,7 +253,15 @@ export default function GitHub() {
               </div>
 
               <div className="github-list">
-                {filteredRepos.length ? (
+                {reposLoading ? (
+                  <div className="github-import-empty">
+                    <EmptyState
+                      icon={Github}
+                      title="Loading repositories"
+                      description="Asking GitHub for repositories available to your connection…"
+                    />
+                  </div>
+                ) : filteredRepos.length ? (
                   filteredRepos.slice(0, 80).map((repository) => (
                     <button
                       key={repository.id}
@@ -424,79 +290,32 @@ export default function GitHub() {
                     </button>
                   ))
                 ) : (
-                  <div style={{ padding: 20 }}>
+                  <div className="github-import-empty animated-surface">
+                    <AnimatedBackdrop variant="compact surface" />
                     <EmptyState
                       icon={Github}
                       title={repos.length ? 'No matching repositories' : 'No repositories available'}
                       description={
                         repos.length
-                          ? 'Adjust the search or visibility filter.'
-                          : 'Check that the connection has access to at least one repository.'
+                          ? 'Adjust the search or visibility filter, or import by URL below.'
+                          : 'Import a public repository by URL below, or check that this connection has repository access.'
                       }
                     />
                   </div>
                 )}
               </div>
-
-              {selected ? (
-                <form className="panel" onSubmit={importRepository}>
-                  <div className="panel-head">
-                    <h2>Import {selected.fullName}</h2>
-                    <p>Choose a branch and confirm the workspace name. Indexing starts immediately.</p>
-                  </div>
-
-                  <div className="form-grid">
-                    <Input
-                      label="Workspace name"
-                      required
-                      value={workspaceName}
-                      maxLength={80}
-                      onChange={(event) => setWorkspaceName(event.target.value)}
-                    />
-                    <Select
-                      label={branchesLoading ? 'Loading branches…' : 'Branch'}
-                      value={branch}
-                      onChange={(event) => setBranch(event.target.value)}
-                      disabled={branchesLoading}
-                    >
-                      {branches.length ? (
-                        branches.map((item) => (
-                          <option key={item.name} value={item.name}>
-                            {item.name}
-                            {item.protected ? ' (protected)' : ''}
-                          </option>
-                        ))
-                      ) : (
-                        <option value={branch || selected.defaultBranch}>{branch || selected.defaultBranch}</option>
-                      )}
-                    </Select>
-                  </div>
-
-                  <div className="github-selected-meta">
-                    <span>
-                      <GitBranch size={14} /> {branch || selected.defaultBranch}
-                    </span>
-                    <span>
-                      <ExternalLink size={14} /> {selected.htmlUrl || selected.fullName}
-                    </span>
-                    <span>{selected.private ? 'Private repository' : 'Public repository'}</span>
-                  </div>
-
-                  <Button type="submit" size="lg" iconRight={ArrowRight} disabled={Boolean(importing)}>
-                    Import and index
-                  </Button>
-                </form>
-              ) : null}
             </>
           ) : (
-            <div className="github-connect-panel">
+            <div className="github-connect-panel animated-surface">
+              <AnimatedBackdrop variant="compact surface" />
               <span className="github-connect-icon">
                 <Github size={26} />
               </span>
               <h2>Connect GitHub</h2>
               <p>
-                Authorize CodeMind with GitHub OAuth to list repositories and import private code without copying
-                tokens. A personal access token remains available as a fallback.
+                Public repositories can be imported below without an account. Authorize GitHub OAuth to list
+                repositories and import private code without copying tokens. A personal access token remains available
+                as a fallback.
               </p>
               <div className="github-connect-actions">
                 <Button
@@ -547,6 +366,18 @@ export default function GitHub() {
               <GitHubPatGuide />
             </div>
           )}
+
+          {/* Repository selection + branch picker always sit below the repository list. */}
+          <RepositoryImportPanel
+            selectedRepository={selected}
+            connected={status.connected}
+            oauthConfigured={status.oauthConfigured}
+            poll
+            onImported={(repositoryId) => {
+              toast.success('Import complete', 'The repository is indexed and ready to explore.');
+              navigate(`/repositories/${repositoryId}`);
+            }}
+          />
         </div>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -568,7 +399,7 @@ export default function GitHub() {
                 <Lock size={15} />
                 <div>
                   <strong>Never exposed</strong>
-                  <span>Tokens are never returned to the browser or logged.</span>
+                  <span>OAuth/token credentials are used server-side and never returned to the browser.</span>
                 </div>
               </div>
               <div className="security-fact">

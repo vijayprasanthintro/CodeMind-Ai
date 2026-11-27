@@ -28,5 +28,13 @@ export const githubService = {
   async repository(owner, repo) {
     const response = await api.get(`/github/repos/${owner}/${repo}`);
     return response.data.data;
+  },
+  async parseUrl(url) {
+    const response = await api.get('/github/parse-url', { params: { url } });
+    return response.data.data;
+  },
+  async publicRepository(owner, repo) {
+    const response = await api.get(`/github/public/${owner}/${repo}`);
+    return response.data.data;
   }
 };

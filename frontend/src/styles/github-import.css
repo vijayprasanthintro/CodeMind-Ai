@@ -1,0 +1,441 @@
+/* GitHub import experience — scoped to the repository import surfaces. */
+
+.gh-import-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.gh-import-panel > .animated-backdrop,
+.gh-import-public-note > .animated-backdrop {
+  pointer-events: none;
+}
+
+.gh-import-panel > *:not(.animated-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+
+.github-import-empty {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.github-import-empty > *:not(.animated-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+
+.gh-import-head h2 {
+  font-size: 16px;
+}
+
+.gh-import-head p {
+  max-width: 670px;
+}
+
+.gh-import-head code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  font-size: 11.5px;
+}
+
+.gh-import-url-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.gh-import-url-form .field {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.gh-import-url-form .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.gh-import-parsed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 32%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--theme-primary) 8%, var(--bg-subtle));
+  font-size: 12px;
+  animation: fade-in 0.2s ease;
+}
+
+.gh-import-parsed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--text-muted);
+}
+
+.gh-import-parsed-label svg {
+  color: var(--success);
+}
+
+.gh-import-chip {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.gh-import-chip-divider {
+  color: var(--text-dim);
+}
+
+.gh-import-access {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gh-import-access button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.gh-import-access button:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.gh-import-access button.active {
+  border-color: var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 10%, var(--bg-subtle));
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-primary) 26%, transparent);
+}
+
+.gh-import-access small {
+  width: 100%;
+  padding-left: 22px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.gh-import-public-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.gh-import-public-note > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--theme-primary);
+}
+
+.gh-import-public-note strong {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.gh-import-public-note p {
+  margin-top: 3px;
+  line-height: 1.55;
+}
+
+.gh-import-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.gh-import-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.gh-import-identity .form-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.gh-import-identity .field {
+  margin-bottom: 0;
+}
+
+.gh-import-identity .btn {
+  margin-bottom: 1px;
+  white-space: nowrap;
+}
+
+.gh-import-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  min-height: 72px;
+  animation: fade-in 0.2s ease;
+}
+
+.gh-import-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.gh-import-status.muted {
+  color: var(--text-dim);
+}
+
+.gh-import-details-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.gh-import-details-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--theme-primary);
+}
+
+.gh-import-details-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gh-import-details-title strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.gh-import-details-title span {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.gh-import-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 14px;
+  margin: 2px 0 0;
+}
+
+.gh-import-detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gh-import-detail-grid dt {
+  color: var(--text-dim);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gh-import-detail-grid dd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.gh-import-detail-grid dd svg {
+  color: var(--text-muted);
+}
+
+.gh-import-details-source {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.gh-import-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.gh-import-form .form-grid {
+  margin-top: 12px;
+}
+
+.gh-import-branch-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 66px;
+  padding: 0 2px 14px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.gh-import-submit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 2px;
+}
+
+.gh-import-security {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+
+.gh-import-security svg {
+  color: var(--success);
+  flex-shrink: 0;
+}
+
+.gh-import-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 28%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--theme-primary) 6%, var(--bg-subtle));
+}
+
+.gh-import-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.gh-import-progress-head strong {
+  overflow-wrap: anywhere;
+}
+
+.gh-import-progress-head span {
+  color: var(--text-muted);
+}
+
+.gh-import-progress-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.gh-import-progress-steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.gh-import-progress-steps span.done {
+  color: var(--success);
+}
+
+.gh-import-queued {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+@media (max-width: 900px) {
+  .gh-import-panel {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .gh-import-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .gh-import-url-form,
+  .gh-import-identity {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gh-import-url-form .btn,
+  .gh-import-identity .btn {
+    width: 100%;
+  }
+
+  .gh-import-access {
+    grid-template-columns: 1fr;
+  }
+
+  .gh-import-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gh-import-security {
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-import-panel,
+  .gh-import-details,
+  .gh-import-parsed {
+    animation: none;
+  }
+}

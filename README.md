@@ -27,7 +27,7 @@ Built as a production-shaped MERN application: React + Vite frontend, Express + 
 
 ## What it does
 
-1. **Create a repository** — upload a `.zip` of a project or connect GitHub with OAuth (preferred) or an encrypted personal access token (public or private repositories, any branch).
+1. **Create a repository** — upload a `.zip`, import a public GitHub repository without a token, or use OAuth (preferred) / an encrypted personal access token for private repositories and any branch.
 2. **Index it** — the backend safely extracts the archive, skips `node_modules`, `.git`, `dist`, `build`, binaries and oversized files, parses source with language-aware rules, chunks code with exact line numbers, and stores embeddings.
 3. **Explore it** — browse the file tree, read source with syntax highlighting and line numbers, search code and paths, jump to any cited line.
 4. **Ask it** — chat is retrieval-augmented: relevant chunks are retrieved, the model is instructed to answer only from that context, and every answer carries citations. Prompt-injection defenses wrap repository content as untrusted data.
@@ -40,15 +40,15 @@ Built as a production-shaped MERN application: React + Vite frontend, Express + 
 | --- | --- |
 | Auth | Register, login, logout, forgot/reset password, JWT in `Authorization: Bearer` or httpOnly cookie, bcrypt hashing, rate-limited auth endpoints |
 | Repositories | ZIP upload, GitHub import via OAuth or encrypted PAT, branch selection, re-index, delete, live indexing progress, per-repository warnings |
-| Dashboard | Real repository metrics, indexing status, language mix, activity timeline, AI insights, setup checklist and quick actions |
+| Dashboard | Real repository metrics, date-filtered analytics charts, indexing status, language mix, persisted activity, AI insights, setup checklist and quick actions |
 | Code explorer | Full file tree, language-aware syntax highlighting, line numbers, symbol list, exports, routes, API calls, imports/importers |
 | Search | Path and content search over indexed chunks with line-accurate snippets |
 | AI chat | Conversations persisted per repository, retrieval metadata, token usage, latency, model/provider, citation chips |
 | Architecture | Deterministic analyzer + interactive React Flow diagrams (Dagre auto-layout) + Mermaid ER/sequence diagrams + optional AI narrative |
 | Relationships | Interactive import graph with depth control, focus mode, degree ranking, reverse-dependency impact scoring and suggestions |
-| Tests | Jest, Vitest, Mocha and Pytest targets; AI or static generation; download as a test file |
-| Settings | Profile, account, GitHub connection, AI provider, white-first/light/dark theme, persisted notification preferences, security facts, current session |
-| UX | Premium White default, optional dark theme, grouped collapsible sidebar, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
+| Tests | Jest, Vitest, Mocha and Pytest targets; persisted AI/static suggested plans with generated-not-executed status; download as a test file |
+| Settings | Profile, account, GitHub connection, AI provider, dark-first/light/system theme, persisted notification preferences, security facts, current session |
+| UX | Dark-first premium design with a polished light theme, original ambient animations, grouped collapsible sidebar, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
 
 ## How the RAG pipeline works
 
@@ -103,7 +103,7 @@ codemind-ai/
 │   ├── github/              # GitHub API integration
 │   ├── indexing/            # Indexing pipeline orchestration
 │   ├── middleware/          # Auth, upload, validation, rate limits, errors
-│   ├── models/              # 8 Mongoose models
+│   ├── models/              # 12 Mongoose models (workspace, activity, admin, theme)
 │   ├── retrieval/           # Vector/lexical retrieval and search
 │   ├── routes/              # Express routers
 │   ├── services/            # Repository, settings, storage services
@@ -124,7 +124,7 @@ codemind-ai/
 │       ├── styles/          # Design system + responsive rules
 │       ├── test/            # Vitest suites
 │       └── utils/           # Formatting and constants
-├── docs/                    # API, architecture, deployment, security
+├── docs/                    # API, architecture, deployment, security, platform operations
 └── README.md
 ```
 
@@ -170,6 +170,7 @@ The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `V
 3. Upload a ZIP of a small project (without `node_modules`) or connect GitHub.
 4. Wait for indexing to reach **Ready**.
 5. Open **Code**, **Chat**, **Architecture**, **Relationships** and **Tests**.
+6. Review **Activity** and **Analytics** on the dashboard. To open `/admin`, an existing account must be assigned `role: "admin"` directly in MongoDB; there is no seeded admin login.
 
 ## Environment variables
 
@@ -215,9 +216,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # ENC
 
 ### GitHub connection
 
-- **Method A — OAuth (preferred):** create a GitHub OAuth app with Homepage URL `FRONTEND_URL` and Callback URL `GITHUB_OAUTH_CALLBACK_URL`, set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` on the backend, then use **Connect with GitHub** in Settings or the GitHub page.
+- **Public import:** paste a GitHub URL or `owner/repo`; public repositories can be imported without a stored token. The UI shows parsed details, branches and import progress.
+- **Method A — OAuth (preferred):** create a GitHub OAuth app with Homepage URL `FRONTEND_URL` and Callback URL `GITHUB_OAUTH_CALLBACK_URL`, set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` on the backend, then use **Connect with GitHub** in Settings or the GitHub page. OAuth is required for private repository access unless a PAT is supplied.
 - **Method B — PAT fallback:** use a classic personal access token with `repo` for private repositories (or minimum required public scopes). Tokens are validated and AES-256-GCM encrypted server-side; they are never stored in the browser or returned by the API.
 - The exact 17-step PAT guide, official documentation link and warning are shown inline wherever a token is requested and documented in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#5-github-oauth-and-personal-access-tokens).
+
+### Administrator access
+
+There is no seeded admin account or password. To create the first administrator, set `role: "admin"` on an existing user directly in MongoDB, then sign in again. The admin panel appears in the sidebar and is protected by both client routing and server-side RBAC. Full instructions are in [`docs/PLATFORM.md`](docs/PLATFORM.md#administration).
 
 ## Scripts
 
@@ -275,8 +281,12 @@ All responses use a consistent envelope:
 | `DELETE` | `/api/ai/conversations/:id` | Delete conversation |
 | `POST` | `/api/ai/explain-file` | Explain a file |
 | `POST` | `/api/ai/analyse-project` | Project-level analysis |
-| `POST` | `/api/ai/generate-tests` | Generate tests |
+| `POST` | `/api/ai/generate-tests` | Generate and persist a suggested test plan |
+| `GET` | `/api/ai/test-plans?repositoryId=…` | List persisted test plans |
 | `POST` | `/api/ai/impact-analysis` | AI impact narrative |
+| `GET` | `/api/activity` | Persisted, user-scoped activity with filters |
+| `GET` | `/api/analytics/workspace` | Real workspace metrics and chart series |
+| `GET` | `/api/design/theme` | Public effective global theme tokens |
 | `GET` | `/api/architecture/:repositoryId` | Stored architecture report |
 | `POST` | `/api/architecture/:repositoryId/generate` | Generate report + diagrams |
 | `GET/PUT` | `/api/settings` | Read / update settings |
@@ -289,14 +299,23 @@ All responses use a consistent envelope:
 | `GET` | `/api/github/repos` | List repositories |
 | `GET` | `/api/github/repos/:owner/:repo` | Repository detail |
 | `GET` | `/api/github/repos/:owner/:repo/branches` | Branches |
+| `GET` | `/api/github/parse-url?url=…` | Parse a GitHub URL or `owner/repo` |
+| `GET` | `/api/github/public/:owner/:repo` | Public repository details and branches without a token |
+| `GET` | `/api/admin/summary` | Admin-only platform overview |
+| `GET` | `/api/admin/users` | Admin-only user list |
+| `PATCH` | `/api/admin/users/:id` | Admin-only role and status update |
+| `GET` | `/api/admin/activity` | Admin-only platform activity |
+| `GET` | `/api/admin/audit-logs` | Admin-only audit log |
+| `GET/PUT` | `/api/admin/design` | Admin-only global design settings |
+| `POST` | `/api/admin/design/reset` | Reset global design settings |
 
 Full request/response examples: [`docs/API.md`](docs/API.md).
 
 ## Testing
 
 ```bash
-cd backend && npm test     # 40 tests: auth, repositories, AI, architecture, settings, GitHub, indexing
-cd frontend && npm test    # 48 tests: formatting, graphs, charts, UI primitives, routing, login, GitHub guide, file tree
+cd backend && npm test     # 58 tests: auth, repositories, AI, architecture, settings, GitHub, admin, design, activity, analytics, tenant scoping
+cd frontend && npm test    # 53 tests: formatting, graphs, charts, UI primitives, routing, login, admin/theme, GitHub guide, file tree
 ```
 
 Backend tests use `mongodb-memory-server` (no external database required) and exercise a real ZIP upload + indexing run. Frontend tests use jsdom and Testing Library.
@@ -316,6 +335,9 @@ Backend tests use `mongodb-memory-server` (no external database required) and ex
 - Prompt-injection defense: retrieved code is delimited and explicitly labeled as untrusted data.
 - Notification preferences are persisted per user; outbound email delivery is not implemented.
 - Repository access is scoped to the owning user on every query.
+- Admin routes require a server-assigned `role: 'admin'`; there is no seeded admin credential. Self-demotion/self-deactivation and removal of the last active administrator are rejected.
+- Administrative role/status changes and design changes are written to an append-only audit log.
+- Global theme tokens are non-secret design values; no API key, OAuth secret or token is exposed through design/admin responses.
 
 See [`docs/SECURITY.md`](docs/SECURITY.md) for details and operational guidance.
 
@@ -343,6 +365,7 @@ CodeMind AI never invents answers:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — indexing, retrieval, analysis and data model
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Vercel, Railway, Atlas and production checklist
 - [`docs/SECURITY.md`](docs/SECURITY.md) — threat model and mitigations
+- [`docs/PLATFORM.md`](docs/PLATFORM.md) — analytics, activity, GitHub import, admin setup and global design management
 
 ---
 

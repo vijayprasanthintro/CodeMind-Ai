@@ -235,6 +235,12 @@ Tokens are validated against the GitHub API, encrypted with AES-256-GCM on the s
 - `JWT_SECRET` and `ENCRYPTION_KEY` must be stable across deploys. Changing `ENCRYPTION_KEY` makes previously stored user AI keys and GitHub tokens unreadable.
 - Never commit `.env` files. Only `.env.example` is tracked.
 
+### Administrator access
+
+- There is no seeded admin user or password. After the first normal registration, set `role: "admin"` on that user directly in MongoDB.
+- The user sees the Administration section after refreshing/signing in. All admin APIs enforce server-side RBAC.
+- Role/status changes and global design changes are written to the audit log. See [`docs/PLATFORM.md`](PLATFORM.md#administration).
+
 ### Backups
 
 - Enable Atlas backups or take scheduled `mongodump` snapshots.

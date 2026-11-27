@@ -3,10 +3,12 @@
 @import './workspace.css';
 @import './responsive.css';
 @import './enterprise.css';
+@import './animations.css';
+@import './admin.css';
 
 /* ============================================================
-   CodeMind AI — enterprise neutral design system
-   White-first, light-gray borders, charcoal typography.
+   CodeMind AI — enterprise design system
+   Dark-first premium surfaces with a polished light theme.
    ============================================================ */
 
 :root {

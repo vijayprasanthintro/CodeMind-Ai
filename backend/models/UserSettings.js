@@ -12,7 +12,7 @@ const settingsSchema = new mongoose.Schema(
     theme: {
       type: String,
       enum: ['dark', 'light', 'system'],
-      default: 'light'
+      default: 'dark'
     },
     ai: {
       provider: {

@@ -22,6 +22,7 @@ import {
   Zap
 } from 'lucide-react';
 import Logo from '../components/Logo';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -111,7 +112,8 @@ export default function Landing() {
         </div>
       </header>
 
-      <section className="hero">
+      <section className="hero animated-surface">
+        <AnimatedBackdrop />
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="hero-inner">

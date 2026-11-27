@@ -79,6 +79,60 @@ async function listRepositories(token, page = 1, perPage = 50) {
   }));
 }
 
+function isValidGitHubSegment(value) {
+  return /^[A-Za-z0-9_.-]{1,100}$/.test(String(value || ''));
+}
+
+function parseRepositoryUrl(input) {
+  if (typeof input !== 'string' || !input.trim()) return null;
+  const raw = input.trim();
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+
+  let url;
+  try {
+    url = new URL(withProtocol);
+  } catch (error) {
+    return null;
+  }
+
+  if (!['github.com', 'www.github.com'].includes(url.hostname.toLowerCase())) return null;
+  const segments = url.pathname.split('/').filter(Boolean).map((segment) => {
+    try {
+      return decodeURIComponent(segment);
+    } catch (error) {
+      return segment;
+    }
+  });
+  if (segments.length < 2) return null;
+
+  const owner = segments[0];
+  const repo = segments[1].replace(/\.git$/i, '');
+  if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) return null;
+
+  let branch = '';
+  if (segments[2] === 'tree' && segments[3]) {
+    branch = segments.slice(3).join('/').slice(0, 200);
+  }
+
+  return { owner, repo, branch };
+}
+
+function serializeRepositoryMetadata(metadata) {
+  return {
+    owner: metadata.owner?.login || '',
+    name: metadata.name || '',
+    fullName: metadata.full_name || '',
+    private: Boolean(metadata.private),
+    visibility: metadata.visibility || (metadata.private ? 'private' : 'public'),
+    defaultBranch: metadata.default_branch || 'main',
+    description: metadata.description || '',
+    language: metadata.language || '',
+    stars: metadata.stargazers_count || 0,
+    htmlUrl: metadata.html_url || `https://github.com/${metadata.full_name || ''}`,
+    updatedAt: metadata.updated_at || null
+  };
+}
+
 async function getRepository(token, owner, repo) {
   return githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, token);
 }
@@ -181,6 +235,9 @@ module.exports = {
   getAuthenticatedUser,
   listRepositories,
   getRepository,
+  parseRepositoryUrl,
+  isValidGitHubSegment,
+  serializeRepositoryMetadata,
   listBranches,
   downloadZipball,
   resolveToken,

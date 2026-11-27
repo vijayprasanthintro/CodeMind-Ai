@@ -30,10 +30,24 @@ const protect = asyncHandler(async (req, res, next) => {
   next();
 });
 
+const optionalAuth = asyncHandler(async (req, _res, next) => {
+  const token = extractToken(req);
+  if (!token) return next();
+
+  try {
+    const payload = verifyAccessToken(token);
+    const user = await User.findById(payload.sub);
+    if (user && user.isActive) req.user = user;
+  } catch (error) {
+    // Optional authentication intentionally ignores invalid or expired tokens.
+  }
+  return next();
+});
+
 const authorize = (...roles) => (req, res, next) => {
   if (!req.user) return next(ApiError.unauthorized());
   if (!roles.includes(req.user.role)) return next(ApiError.forbidden('Insufficient permissions'));
   return next();
 };
 
-module.exports = { protect, authorize, extractToken };
+module.exports = { protect, optionalAuth, authorize, extractToken };

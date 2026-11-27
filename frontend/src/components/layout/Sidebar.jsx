@@ -12,10 +12,13 @@ import {
   LogOut,
   MessageSquare,
   Network,
+  Palette,
   Plus,
   Settings,
+  ShieldCheck,
   Sparkles,
   TestTube2,
+  Users,
   X
 } from 'lucide-react';
 import Logo from '../Logo';
@@ -101,9 +104,23 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
           { to: '/github', label: 'GitHub', icon: Github },
           { to: '/settings', label: 'Settings', icon: Settings }
         ]
-      }
+      },
+      ...(user?.role === 'admin'
+        ? [
+            {
+              id: 'admin',
+              label: 'Administration',
+              items: [
+                { to: '/admin', label: 'Control center', icon: ShieldCheck, end: true },
+                { to: '/admin/users', label: 'User management', icon: Users },
+                { to: '/admin/activity', label: 'Activity & audit', icon: Activity },
+                { to: '/admin/design', label: 'Design management', icon: Palette }
+              ]
+            }
+          ]
+        : [])
     ],
-    [repoId]
+    [repoId, user?.role]
   );
 
   const handleLogout = async () => {

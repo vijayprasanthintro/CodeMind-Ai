@@ -6,7 +6,7 @@ describe('Settings and profile management', () => {
 
     const initial = await request(app).get('/api/settings').set(user.auth);
     expect(initial.status).toBe(200);
-    expect(initial.body.data.settings.theme).toBe('light');
+    expect(initial.body.data.settings.theme).toBe('dark');
     expect(initial.body.data.settings.ai.apiKeySet).toBe(false);
     expect(initial.body.data.settings.ai.apiKey).toBeUndefined();
     expect(initial.body.data.settings.ai.apiKeyEncrypted).toBeUndefined();

@@ -10,10 +10,13 @@ const {
   getAuthenticatedUser,
   oauthConfigured,
   getOAuthAuthorizeUrl,
-  exchangeOAuthCode
+  exchangeOAuthCode,
+  parseRepositoryUrl,
+  serializeRepositoryMetadata
 } = require('../github/githubService');
 const { encryptSecret } = require('../utils/crypto');
 const logger = require('../utils/logger');
+const { trackEvent } = require('../services/activityService');
 
 function frontendRedirect(res, params) {
   const base = env.frontendUrl.split(',')[0].trim().replace(/\/+$/, '');
@@ -57,6 +60,13 @@ const status = asyncHandler(async (req, res) => {
         username = '';
         connectedAt = null;
         validationError = 'GitHub token is invalid or revoked. Reconnect GitHub.';
+        await trackEvent({
+          user: req.user._id,
+          category: 'github',
+          type: 'github.token.revoked',
+          status: 'warning',
+          message: 'Stored GitHub token was invalid and has been cleared'
+        });
       } else {
         validationError = error.message || 'Could not verify the GitHub connection.';
       }
@@ -122,6 +132,14 @@ const oauthCallback = async (req, res) => {
     settings.github.username = githubUser.login;
     settings.github.connectedAt = new Date();
     await settings.save();
+    await trackEvent({
+      user: payload.sub,
+      category: 'github',
+      type: 'github.connected',
+      status: 'success',
+      message: `Connected GitHub account ${githubUser.login}`,
+      metadata: { method: 'oauth' }
+    });
     logger.info(`GitHub OAuth connected for ${githubUser.login}`);
     return frontendRedirect(res, { github: 'connected', username: githubUser.login });
   } catch (callbackError) {
@@ -136,6 +154,12 @@ const disconnect = asyncHandler(async (req, res) => {
   settings.github.username = '';
   settings.github.connectedAt = undefined;
   await settings.save();
+  await trackEvent({
+    user: req.user._id,
+    category: 'github',
+    type: 'github.disconnected',
+    message: 'GitHub account disconnected'
+  });
   res.json({ success: true, data: { connected: false } });
 });
 
@@ -169,26 +193,37 @@ const branches = asyncHandler(async (req, res) => {
 });
 
 const repositoryDetail = asyncHandler(async (req, res) => {
-  const token = await requireToken(req.user._id);
   const { owner, repo } = req.params;
-  const metadata = await getRepository(token, owner, repo);
+  const token = await getGithubToken(req.user._id);
+  const metadata = await getRepository(token || undefined, owner, repo);
+  res.json({
+    success: true,
+    data: { repository: serializeRepositoryMetadata(metadata), source: token ? 'oauth-or-pat' : 'public-api' }
+  });
+});
+
+const publicRepository = asyncHandler(async (req, res) => {
+  const { owner, repo } = req.params;
+  const token = await getGithubToken(req.user._id);
+  const metadata = await getRepository(token || undefined, owner, repo);
   res.json({
     success: true,
     data: {
-      repository: {
-        owner: metadata.owner?.login,
-        name: metadata.name,
-        fullName: metadata.full_name,
-        private: metadata.private,
-        defaultBranch: metadata.default_branch,
-        description: metadata.description,
-        language: metadata.language,
-        stars: metadata.stargazers_count,
-        htmlUrl: metadata.html_url,
-        updatedAt: metadata.updated_at
-      }
+      repository: serializeRepositoryMetadata(metadata),
+      source: token ? 'authorized-account' : 'public-api',
+      oauthConfigured: oauthConfigured()
     }
   });
+});
+
+const parseUrl = asyncHandler(async (req, res) => {
+  const parsed = parseRepositoryUrl(req.query.url || req.body?.url);
+  if (!parsed) {
+    throw new ApiError(400, 'Enter a valid GitHub repository URL, such as https://github.com/owner/repository', {
+      code: 'INVALID_GITHUB_URL'
+    });
+  }
+  res.json({ success: true, data: { ...parsed, valid: true } });
 });
 
 module.exports = {
@@ -197,6 +232,8 @@ module.exports = {
   repositories,
   branches,
   repositoryDetail,
+  publicRepository,
+  parseUrl,
   oauthStart,
   oauthCallback,
   disconnect

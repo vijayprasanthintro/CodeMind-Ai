@@ -16,6 +16,7 @@ import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { PageLoader } from '../components/ui/Skeleton';
 import EmptyState from '../components/ui/EmptyState';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
 import { repositoryService } from '../services/repositoryService';
 import { usePolling } from '../hooks/usePolling';
 import { useToast } from '../context/ToastContext';
@@ -130,7 +131,8 @@ export default function RepositoryLayout() {
 
   return (
     <div className="repository-shell">
-      <div className="repository-head">
+      <div className="repository-head animated-surface">
+        <AnimatedBackdrop variant="surface" />
         <div className="repository-head-top">
           <Link to="/repositories" className="back-link">
             <ArrowLeft size={15} />

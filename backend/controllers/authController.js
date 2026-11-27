@@ -7,6 +7,7 @@ const { sha256, randomToken } = require('../utils/crypto');
 const { getOrCreateSettings, publicSettings } = require('../services/settingsService');
 const { resolveAIConfig } = require('../services/aiSettingsService');
 const { getGithubToken } = require('../services/settingsService');
+const { trackEvent } = require('../services/activityService');
 
 function authPayload(user, token) {
   return {
@@ -28,6 +29,12 @@ const register = asyncHandler(async (req, res) => {
   });
 
   await getOrCreateSettings(user._id);
+  await trackEvent({
+    user: user._id,
+    category: 'auth',
+    type: 'auth.registered',
+    message: 'Account created'
+  });
 
   const token = signAccessToken(user);
   res.cookie(cookieName, token, cookieOptions());
@@ -42,13 +49,37 @@ const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
   const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
-  if (!user || !user.isActive) throw ApiError.unauthorized('Invalid email or password');
+  if (!user || !user.isActive) {
+    await trackEvent({
+      user: user?._id,
+      category: 'auth',
+      type: 'auth.login.failed',
+      status: 'failed',
+      message: 'Sign-in attempt failed'
+    });
+    throw ApiError.unauthorized('Invalid email or password');
+  }
 
   const matches = await user.comparePassword(password);
-  if (!matches) throw ApiError.unauthorized('Invalid email or password');
+  if (!matches) {
+    await trackEvent({
+      user: user._id,
+      category: 'auth',
+      type: 'auth.login.failed',
+      status: 'failed',
+      message: 'Sign-in attempt failed'
+    });
+    throw ApiError.unauthorized('Invalid email or password');
+  }
 
   user.lastLoginAt = new Date();
   await user.save();
+  await trackEvent({
+    user: user._id,
+    category: 'auth',
+    type: 'auth.login',
+    message: 'Signed in'
+  });
 
   const token = signAccessToken(user);
   res.cookie(cookieName, token, cookieOptions());
@@ -81,6 +112,14 @@ const logout = asyncHandler(async (req, res) => {
   const options = cookieOptions();
   delete options.maxAge;
   res.clearCookie(cookieName, options);
+  if (req.user) {
+    await trackEvent({
+      user: req.user._id,
+      category: 'auth',
+      type: 'auth.logout',
+      message: 'Signed out'
+    });
+  }
   res.json({ success: true, data: { message: 'Signed out' } });
 });
 
@@ -94,6 +133,13 @@ const forgotPassword = asyncHandler(async (req, res) => {
     user.resetPasswordTokenHash = sha256(token);
     user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000);
     await user.save();
+    await trackEvent({
+      user: user._id,
+      category: 'account',
+      type: 'account.password.reset.requested',
+      status: 'info',
+      message: 'Password reset requested'
+    });
 
     if (!env.isProduction) {
       devPayload = {
@@ -127,6 +173,12 @@ const resetPassword = asyncHandler(async (req, res) => {
   user.resetPasswordTokenHash = undefined;
   user.resetPasswordExpires = undefined;
   await user.save();
+  await trackEvent({
+    user: user._id,
+    category: 'account',
+    type: 'account.password.changed',
+    message: 'Password reset completed'
+  });
 
   res.json({
     success: true,

@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
+  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Boxes,
+  CalendarDays,
   BrainCircuit,
   CheckCircle2,
   CircleAlert,
@@ -16,28 +18,37 @@ import {
   MessageSquare,
   Network,
   Plus,
+  RefreshCw,
   Settings,
   Sparkles,
   UploadCloud
 } from 'lucide-react';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
-import { SkeletonCard } from '../components/ui/Skeleton';
+import { Skeleton, SkeletonCard } from '../components/ui/Skeleton';
 import {
   ActivityAreaChart,
+  AnalyticsAreaChart,
+  AnalyticsBarChart,
+  AnalyticsLanguageChart,
+  AnalyticsRepositorySizeChart,
+  AnalyticsUsageTrendChart,
   LanguageBarChart,
   RepositoryStatusChart,
   RepositoryStatusLegend
 } from '../components/charts/Charts';
 import { useAuth } from '../context/AuthContext';
+import { analyticsService } from '../services/analyticsService';
 import { repositoryService } from '../services/repositoryService';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { usePolling } from '../hooks/usePolling';
 import { INDEX_ACTIVE_STATUSES, STATUS_META } from '../utils/constants';
-import { formatNumber, formatRelativeTime, getErrorMessage } from '../utils/format';
+import { formatDate, formatNumber, formatRelativeTime, getErrorMessage } from '../utils/format';
 import { useToast } from '../context/ToastContext';
+import '../styles/analytics.css';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -52,12 +63,64 @@ const ACTIVITY_ICONS = {
   conversation: MessageSquare
 };
 
+const ANALYTICS_RANGES = [7, 30, 90, 365];
+
+function trendLabel(trend) {
+  if (!trend) return null;
+  if (trend.direction === 'new') return 'New in period';
+  if (trend.direction === 'flat' || trend.percent === 0) return 'No change';
+  return `${trend.percent > 0 ? '+' : ''}${trend.percent}% vs previous`;
+}
+
+function AnalyticsPanel({ title, description, icon: Icon, wide = false, children }) {
+  return (
+    <article className={`analytics-panel${wide ? ' analytics-panel-wide' : ''}`}>
+      <div className="analytics-panel-head">
+        <div className="analytics-panel-title">
+          {Icon ? (
+            <span className="analytics-panel-icon">
+              <Icon size={15} />
+            </span>
+          ) : null}
+          <div>
+            <h3>{title}</h3>
+            {description ? <p>{description}</p> : null}
+          </div>
+        </div>
+      </div>
+      <div className="analytics-panel-body">{children}</div>
+    </article>
+  );
+}
+
+function AnalyticsSkeleton() {
+  return (
+    <div className="analytics-grid" aria-busy="true" aria-label="Loading workspace analytics">
+      {Array.from({ length: 8 }).map((_, index) => (
+        <div className="analytics-panel analytics-skeleton" key={index}>
+          <div className="analytics-skeleton-head">
+            <Skeleton width="54%" height={14} />
+            <Skeleton width={26} height={26} circle />
+          </div>
+          <Skeleton width="100%" height={178} className="analytics-skeleton-chart" />
+          <Skeleton width="66%" height={11} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { user, aiConfigured, githubConnected } = useAuth();
   const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState('');
+  const [rangeDays, setRangeDays] = useState(30);
+  const [analyticsReload, setAnalyticsReload] = useState(0);
 
   useDocumentTitle('Dashboard');
 
@@ -78,6 +141,30 @@ export default function Dashboard() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    let active = true;
+
+    const loadAnalytics = async () => {
+      setAnalyticsLoading(true);
+      setAnalyticsError('');
+      try {
+        const result = await analyticsService.workspace({ days: rangeDays });
+        if (active) setAnalytics(result || null);
+      } catch (requestError) {
+        if (!active) return;
+        setAnalytics(null);
+        setAnalyticsError(getErrorMessage(requestError, 'Could not load workspace analytics'));
+      } finally {
+        if (active) setAnalyticsLoading(false);
+      }
+    };
+
+    loadAnalytics();
+    return () => {
+      active = false;
+    };
+  }, [rangeDays, analyticsReload]);
+
   const activeIndexing = useMemo(
     () => (data?.repositories || []).some((repository) => INDEX_ACTIVE_STATUSES.includes(repository.status)),
     [data]
@@ -97,6 +184,16 @@ export default function Dashboard() {
   const repositories = data?.repositories || [];
   const activity = data?.activity || [];
   const recentConversations = data?.recentConversations || [];
+  const analyticsCharts = analytics?.charts || {};
+  const analyticsPeriod = analytics?.period;
+  const periodLabel = analyticsPeriod
+    ? `${formatDate(analyticsPeriod.from, { hour: '2-digit', minute: '2-digit' })} – ${formatDate(
+        analyticsPeriod.to,
+        { hour: '2-digit', minute: '2-digit' }
+      )} · ${analyticsPeriod.days} days`
+    : analyticsLoading
+      ? 'Loading the reporting period…'
+      : 'Period unavailable';
 
   const insights = useMemo(() => {
     const items = [];
@@ -187,7 +284,8 @@ export default function Dashboard() {
 
   return (
     <div className="page dashboard-page">
-      <div className="dash-hero">
+      <div className="dash-hero animated-surface">
+        <AnimatedBackdrop variant="hero" />
         <div className="dash-hero-text">
           <span className="eyebrow">Workspace overview</span>
           <h1>
@@ -253,6 +351,189 @@ export default function Dashboard() {
           <span className="metric-hint">{aiConfigured ? 'Grounded with citations' : 'AI not configured'}</span>
         </div>
       </div>
+
+      <section className="analytics-section" aria-labelledby="analytics-heading">
+        <div className="analytics-head">
+          <div>
+            <span className="eyebrow">Workspace analytics</span>
+            <h2 id="analytics-heading">Activity and usage</h2>
+            <p>Measured from real workspace events — no sample data.</p>
+          </div>
+          <div className="analytics-controls">
+            <div className="analytics-range" role="group" aria-label="Analytics date range">
+              {ANALYTICS_RANGES.map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={rangeDays === days}
+                  onClick={() => setRangeDays(days)}
+                >
+                  {days} days
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="analytics-refresh"
+              onClick={() => setAnalyticsReload((value) => value + 1)}
+              disabled={analyticsLoading}
+              aria-label="Refresh analytics"
+              title="Refresh analytics"
+            >
+              <RefreshCw size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div className="analytics-period">
+          <CalendarDays size={14} />
+          <span>
+            Period: <strong>{periodLabel}</strong>
+          </span>
+        </div>
+
+        {analyticsError ? (
+          <div className="inline-alert danger analytics-alert" role="alert">
+            <span>{analyticsError}</span>
+            <button type="button" className="analytics-retry" onClick={() => setAnalyticsReload((value) => value + 1)}>
+              Retry
+            </button>
+          </div>
+        ) : null}
+
+        {analyticsLoading ? (
+          <AnalyticsSkeleton />
+        ) : analytics ? (
+          <>
+            {analytics.metrics?.length ? (
+              <div className="analytics-metrics">
+                {analytics.metrics.map((metric) => {
+                  const label = trendLabel(metric.trend);
+                  const direction = metric.trend?.direction || 'flat';
+                  return (
+                    <div className="analytics-metric" key={metric.key}>
+                      <span className="analytics-metric-label">{metric.label}</span>
+                      <strong>{formatNumber(metric.value)}</strong>
+                      {label ? (
+                        <span className={`analytics-trend ${direction}`}>
+                          {direction === 'up' ? <ArrowUpRight size={12} /> : null}
+                          {direction === 'down' ? <ArrowDownRight size={12} /> : null}
+                          {label}
+                        </span>
+                      ) : (
+                        <span className="analytics-trend flat">No prior period data</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <div className="analytics-grid">
+              <AnalyticsPanel
+                title="Indexing activity"
+                description="Indexed repositories and successful runs."
+                icon={Layers3}
+              >
+                <AnalyticsAreaChart
+                  data={analyticsCharts.indexingActivity}
+                  label="Indexing runs"
+                  suffix=" runs"
+                  emptyMessage="No indexing activity recorded in this period."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Files indexed over time"
+                description="Repository files added during the period."
+                icon={FileCode2}
+              >
+                <AnalyticsAreaChart
+                  data={analyticsCharts.filesOverTime}
+                  label="Files indexed"
+                  suffix=" files"
+                  emptyMessage="No files were indexed in this period."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Language distribution"
+                description="Indexed files grouped by language."
+                icon={Code2}
+              >
+                <AnalyticsLanguageChart
+                  data={analyticsCharts.languageDistribution}
+                  emptyMessage="No language data is available in this workspace."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Repository sizes"
+                description="Largest indexes by files and chunks."
+                icon={Boxes}
+              >
+                <AnalyticsRepositorySizeChart
+                  data={analyticsCharts.repositorySizes}
+                  emptyMessage="No indexed repositories with files are available."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Conversation activity"
+                description="AI conversations started in the period."
+                icon={MessageSquare}
+              >
+                <AnalyticsBarChart
+                  data={analyticsCharts.conversationActivity}
+                  label="Conversations"
+                  suffix=" conversations"
+                  emptyMessage="No conversations started in this period."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Test-plan activity"
+                description="Test plans generated in the period."
+                icon={CheckCircle2}
+              >
+                <AnalyticsBarChart
+                  data={analyticsCharts.testActivity}
+                  label="Test plans"
+                  suffix=" plans"
+                  emptyMessage="No test plans were created in this period."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Architecture-report activity"
+                description="Architecture reports generated in the period."
+                icon={Network}
+              >
+                <AnalyticsBarChart
+                  data={analyticsCharts.architectureActivity}
+                  label="Reports"
+                  suffix=" reports"
+                  emptyMessage="No architecture reports were generated in this period."
+                />
+              </AnalyticsPanel>
+
+              <AnalyticsPanel
+                title="Usage trends by category"
+                description="Workspace events grouped by category."
+                icon={Activity}
+                wide
+              >
+                <AnalyticsUsageTrendChart
+                  data={analyticsCharts.usageTrends}
+                  emptyMessage="No workspace events were recorded in this period."
+                />
+              </AnalyticsPanel>
+            </div>
+          </>
+        ) : (
+          !analyticsError ? <p className="analytics-unavailable">Analytics are unavailable for this range.</p> : null
+        )}
+      </section>
 
       {!aiConfigured ? (
         <div className="setup-banner">

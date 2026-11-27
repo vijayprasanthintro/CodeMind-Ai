@@ -19,7 +19,7 @@ CodeMind AI accepts untrusted archives and untrusted repository content, then se
 ## Authentication and sessions
 
 - Passwords are hashed with bcrypt (`BCRYPT_ROUNDS`, default 10; 4 in tests). `passwordHash` is `select: false`.
-- Login and registration return a JWT signed with `JWT_SECRET` and set it as an httpOnly, `SameSite=Lax` cookie (`cm_token`). The same token is also returned in JSON for clients that prefer the `Authorization: Bearer` header.
+- Login and registration return a JWT signed with `JWT_SECRET` and set it as an httpOnly cookie (`cm_token`). Development uses `SameSite=Lax`; production uses `SameSite=None; Secure` for cross-origin SPA deployments. The same token is also returned in JSON for clients that prefer the `Authorization: Bearer` header.
 - `middleware/auth.js` accepts either transport and loads the user, rejecting inactive accounts.
 - Production startup refuses to run without a `JWT_SECRET` of at least 32 characters.
 - Password reset uses a 32-byte random token; only its SHA-256 hash and a one-hour expiry are stored. The response is identical whether or not the email exists.
@@ -32,6 +32,9 @@ CodeMind AI accepts untrusted archives and untrusted repository content, then se
 - Conversations and messages are filtered by `user`.
 - Deleting a repository removes its files, chunks, report and conversations.
 - AI settings and GitHub tokens are per-user records in `UserSettings`.
+- Admin endpoints are a separate RBAC boundary (`protect` + `authorize('admin')`). Roles are assigned server-side; there is no public signup, invite or API path that grants admin. Self-demotion, self-deactivation and removal of the last active administrator are rejected server-side.
+- Admin role/status changes and global design changes append to `AdminAuditLog`; the API exposes no audit delete or update route.
+- Analytics and activity endpoints derive results only from stored records and remain user-scoped except for the explicitly admin-only platform endpoints.
 
 ## NoSQL injection and input validation
 
@@ -102,6 +105,8 @@ GitHub OAuth strengthens this flow:
 - The public callback verifies state before exchanging the code, then encrypts the token server-side and redirects with status only.
 - `GET /github/status` validates the stored token with GitHub. A 401 clears the token, username and connection timestamp.
 - `POST /github/disconnect` clears the stored token.
+- Public repository import uses unauthenticated GitHub API requests when no token exists. Owner/repo segments are validated before proxying, and upstream rate-limit/not-found responses are surfaced rather than hidden.
+- Global design tokens are non-secret values only. No OAuth client secret, AI key or stored token is included in `/api/admin/design` or `/api/design/theme`.
 
 > Changing `ENCRYPTION_KEY` invalidates all stored user secrets.
 
@@ -137,6 +142,8 @@ Limits are disabled in the test environment. For multi-instance deployments, mov
 - [ ] Rotate any key that may have been exposed; rotate `ENCRYPTION_KEY` only with a migration plan.
 - [ ] Review rate limits against expected traffic.
 - [ ] Keep dependencies updated (`npm audit`).
+- [ ] Assign the first administrator directly in MongoDB; never commit an admin password or seed file.
+- [ ] Review `/api/admin/audit-logs` after role/status and design changes.
 - [ ] Back up MongoDB and, if used, the Railway storage volume.
 - [ ] Treat indexed third-party code as sensitive; do not index repositories you are not allowed to send to your AI provider.
 
@@ -149,4 +156,5 @@ Limits are disabled in the test environment. For multi-instance deployments, mov
 - GitHub App installations are not implemented. OAuth uses a standard OAuth app; a personal access token remains available as a fallback.
 - Private repository access depends on the OAuth scope (`repo`) or PAT permissions granted by the user.
 - Notification preferences are persisted but no outbound email is sent.
-- Advanced dashboard comparisons, saved AI answers, and real remote session revocation require APIs/data that are not present, so they are intentionally omitted rather than faked.
+- Dashboard comparisons are shown only when a real previous-period record exists; otherwise no percentage is displayed.
+- Saved AI answers and real remote session revocation require APIs/data that are not present, so they are intentionally omitted rather than faked.

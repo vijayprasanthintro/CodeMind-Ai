@@ -19,6 +19,10 @@ const aiRoutes = require('./routes/aiRoutes');
 const architectureRoutes = require('./routes/architectureRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const githubRoutes = require('./routes/githubRoutes');
+const designRoutes = require('./routes/designRoutes');
+const activityRoutes = require('./routes/activityRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
@@ -92,6 +96,10 @@ app.get('/api', (req, res) => {
         architecture: '/api/architecture',
         settings: '/api/settings',
         github: '/api/github',
+        design: '/api/design',
+        activity: '/api/activity',
+        analytics: '/api/analytics',
+        admin: '/api/admin',
         health: '/api/health'
       }
     }
@@ -106,6 +114,10 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/architecture', architectureRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/github', githubRoutes);
+app.use('/api/design', designRoutes);
+app.use('/api/activity', activityRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

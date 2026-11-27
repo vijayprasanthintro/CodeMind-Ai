@@ -1,4 +1,4 @@
-const { body, param } = require('express-validator');
+const { body, param, query } = require('express-validator');
 
 const chatValidator = [
   body('repositoryId').isMongoId().withMessage('A valid repository is required'),
@@ -23,6 +23,10 @@ const impactAnalysisValidator = [
   body('path').isString().trim().isLength({ min: 1, max: 500 })
 ];
 
+const listTestPlansValidator = [
+  query('repositoryId').isMongoId().withMessage('A valid repository is required')
+];
+
 const conversationIdParam = param('id').isMongoId().withMessage('Invalid conversation id');
 
 const analyseProjectValidator = [
@@ -33,6 +37,7 @@ module.exports = {
   chatValidator,
   explainFileValidator,
   generateTestsValidator,
+  listTestPlansValidator,
   impactAnalysisValidator,
   analyseProjectValidator,
   conversationIdParam

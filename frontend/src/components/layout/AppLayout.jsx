@@ -5,6 +5,7 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import Modal from '../ui/Modal';
 import { repositoryService } from '../../services/repositoryService';
+import { useAuth } from '../../context/AuthContext';
 import { formatRelativeTime } from '../../utils/format';
 
 const QUICK_LINKS = [
@@ -23,6 +24,7 @@ export default function AppLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const loadRepositories = useCallback(async () => {
     try {
@@ -50,6 +52,14 @@ export default function AppLayout() {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  const quickLinks = useMemo(
+    () =>
+      user?.role === 'admin'
+        ? [...QUICK_LINKS, { label: 'Admin control center', to: '/admin' }]
+        : QUICK_LINKS,
+    [user?.role]
+  );
+
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const repos = needle
@@ -61,9 +71,9 @@ export default function AppLayout() {
       : repositories.slice(0, 6);
     const links = needle
       ? QUICK_LINKS.filter((link) => link.label.toLowerCase().includes(needle))
-      : QUICK_LINKS;
+      : quickLinks;
     return { repos: repos.slice(0, 8), links: links.slice(0, 5) };
-  }, [query, repositories]);
+  }, [query, repositories, quickLinks]);
 
   const go = (to) => {
     setSearchOpen(false);

@@ -36,7 +36,7 @@ Send the JWT either as a header or rely on the httpOnly cookie set at login:
 Authorization: Bearer <token>
 ```
 
-All endpoints except `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /health` and `GET /api` require authentication.
+All endpoints except `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /api/health`, `GET /api` and `GET /api/design/theme` require authentication.
 
 ### Error codes
 
@@ -68,7 +68,7 @@ Exceeding a limit returns `429` with `RATE_LIMITED`.
 
 ## Health
 
-### `GET /health`
+### `GET /api/health`
 
 Public. Returns service and database state.
 
@@ -798,3 +798,179 @@ Returns repository metadata (`full_name`, `default_branch`, `private`, `html_url
 ```json
 { "success": true, "data": { "branches": [{ "name": "main", "sha": "…" }] } }
 ```
+
+### `GET /github/parse-url?url=…`
+
+Authenticated. Parses a GitHub repository URL or `owner/repo` shorthand. Invalid URLs and invalid owner/repo segments return `400 VALIDATION_ERROR`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "repository": {
+      "owner": "octocat",
+      "repo": "Hello-World",
+      "branch": "main",
+      "url": "https://github.com/octocat/Hello-World/tree/main"
+    }
+  }
+}
+```
+
+### `GET /github/public/:owner/:repo`
+
+Authenticated. Fetches public repository metadata and branches without requiring a stored GitHub token. A connected token is used when available. GitHub rate-limit and not-found errors are returned as meaningful API errors.
+
+---
+
+## Persisted test plans
+
+### `GET /ai/test-plans?repositoryId=…`
+
+Authenticated and owner-scoped. Returns up to 50 generated plans, newest first. Generated plans are suggestions; they are not executed test results.
+
+```json
+{
+  "success": true,
+  "data": {
+    "plans": [
+      {
+        "_id": "…",
+        "filePath": "src/utils/math.js",
+        "framework": "jest",
+        "generatedBy": "static-analysis",
+        "status": "generated",
+        "title": "Test plan for math.js",
+        "caseCount": 5,
+        "content": "…",
+        "warnings": [],
+        "createdAt": "…"
+      }
+    ]
+  }
+}
+```
+
+`POST /ai/generate-tests` keeps its original response fields and adds `testPlanId` and `caseCount`.
+
+---
+
+## Activity and analytics
+
+### `GET /activity`
+
+Authenticated and user-scoped. Query parameters: `page`, `limit`, `category`, `status`, `days`, `from`, `to`, `search`, `repositoryId`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "events": [
+      {
+        "_id": "…",
+        "category": "indexing",
+        "type": "indexing.completed",
+        "status": "success",
+        "repositoryName": "api-service",
+        "message": "Indexed 42 files into 168 chunks",
+        "metadata": { "fileCount": 42 },
+        "createdAt": "…"
+      }
+    ],
+    "pagination": { "page": 1, "limit": 30, "total": 12, "pages": 1 },
+    "range": { "from": "…", "to": "…" },
+    "summary": { "total": 12, "failures": 1, "categories": { "indexing": 4 }, "range": {} }
+  }
+}
+```
+
+### `GET /analytics/workspace`
+
+Authenticated and scoped to the caller's workspace. Query parameters: `days` (1–365), `from`, `to`. All values are derived from stored data; empty arrays mean no records in the range.
+
+```json
+{
+  "success": true,
+  "data": {
+    "period": { "from": "…", "to": "…", "days": 30 },
+    "metrics": [
+      { "key": "repositories", "label": "Total repositories", "value": 3, "trend": null }
+    ],
+    "charts": {
+      "indexingActivity": [],
+      "filesOverTime": [],
+      "languageDistribution": [],
+      "repositorySizes": [],
+      "conversationActivity": [],
+      "testActivity": [],
+      "architectureActivity": [],
+      "usageTrends": []
+    },
+    "recentActivity": []
+  }
+}
+```
+
+---
+
+## Design management
+
+### `GET /design/theme`
+
+Public. Returns the effective global palette. Never returns secrets.
+
+```json
+{
+  "success": true,
+  "data": {
+    "preset": "premium-dark",
+    "label": "Premium Dark",
+    "tokens": {
+      "dark": { "primary": "#7dd3c0" },
+      "light": { "primary": "#0f766e" }
+    }
+  }
+}
+```
+
+---
+
+## Administration
+
+All `/admin/*` endpoints require authentication **and** `role: 'admin'`. A non-admin receives `403 FORBIDDEN`. There is no seeded admin credential; assign the role server-side in MongoDB.
+
+### `GET /admin/summary`
+
+Returns real platform totals and a generation timestamp.
+
+### `GET /admin/users`
+
+Query parameters: `page`, `limit`, `search`, `role`, `status`. Returns users with repository/conversation/activity counts and pagination.
+
+### `GET /admin/users/:id`
+
+Returns one user with usage counts and up to 12 recent activity events.
+
+### `PATCH /admin/users/:id`
+
+Body: `{ "role": "user" | "admin", "isActive": true | false }`. At least one field is required. An admin cannot change their own role/status or remove the last active administrator. Every successful change writes an audit record.
+
+### `GET /admin/activity`
+
+Same shape as `/activity`, but platform-wide. Supports `userId` in addition to the normal filters.
+
+### `GET /admin/audit-logs`
+
+Returns append-only administrative audit records with pagination.
+
+### `GET /admin/design`
+
+Returns the current theme plus all seven preset definitions and available modes.
+
+### `PUT /admin/design`
+
+Body: `{ "preset": "aurora", "mode": "dark", "tokens": { "primary": "#4ade80" } }`. `mode` is optional; when omitted, the token patch applies to both themes. Hex colors are validated server-side.
+
+### `POST /admin/design/reset`
+
+Deletes the stored override and restores `premium-dark`. User-level `dark|light|system` preferences are unaffected.

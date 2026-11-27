@@ -7,6 +7,8 @@ const { findOwnedRepository } = require('../services/repositoryService');
 const { answerQuestion, explainFile, generateTests, explainImpact } = require('../ai/ragService');
 const { loadFileIndex, analyzeImpact } = require('../codebase/relationships');
 const { generateArchitectureReport } = require('../architecture/reportService');
+const TestPlan = require('../models/TestPlan');
+const { trackEvent } = require('../services/activityService');
 
 const chat = asyncHandler(async (req, res) => {
   const { repositoryId, message, conversationId } = req.body;
@@ -21,6 +23,16 @@ const chat = asyncHandler(async (req, res) => {
     repository,
     question: message,
     conversationId: conversationId || null
+  });
+
+  await trackEvent({
+    user: req.user._id,
+    category: 'ai',
+    type: 'ai.conversation.message',
+    repository: repository._id,
+    repositoryName: repository.name,
+    message: 'AI conversation message generated',
+    metadata: { provider: result.provider, model: result.model }
   });
 
   res.json({
@@ -109,13 +121,58 @@ const explainFileHandler = asyncHandler(async (req, res) => {
 const generateTestsHandler = asyncHandler(async (req, res) => {
   const { repositoryId, path, framework } = req.body;
   const repository = await findOwnedRepository(req.user._id, repositoryId);
+  const activeFramework = framework || 'jest';
   const result = await generateTests({
     user: req.user,
     repository,
     filePath: path,
-    framework: framework || 'jest'
+    framework: activeFramework
   });
-  res.json({ success: true, data: result });
+
+  const content = result.content || '';
+  const detectedCases = Array.isArray(result.cases)
+    ? result.cases.length
+    : (content.match(/^\|\s*\d+\s*\|/gm) || []).length;
+
+  const testPlan = await TestPlan.create({
+    repository: repository._id,
+    user: req.user._id,
+    filePath: path,
+    framework: result.framework || activeFramework,
+    generatedBy: result.generatedBy || 'static-analysis',
+    status: 'generated',
+    title: `Test plan for ${path.split('/').pop()}`,
+    summary: content.split('\n').find((line) => line.trim() && !line.startsWith('#'))?.slice(0, 1000) || '',
+    caseCount: detectedCases,
+    content,
+    provider: result.provider || '',
+    model: result.model || '',
+    warnings: result.warnings || [],
+    latencyMs: result.latencyMs || 0,
+    tokenUsage: result.usage || {}
+  });
+
+  await trackEvent({
+    user: req.user._id,
+    category: 'testing',
+    type: 'testing.generated',
+    repository: repository._id,
+    repositoryName: repository.name,
+    message: `Generated ${detectedCases} suggested test cases for ${path.split('/').pop()}`,
+    metadata: { framework: testPlan.framework, provider: testPlan.provider, model: testPlan.model }
+  });
+
+  res.json({ success: true, data: { ...result, testPlanId: testPlan._id, caseCount: detectedCases } });
+});
+
+const listTestPlans = asyncHandler(async (req, res) => {
+  const { repositoryId } = req.query;
+  const repository = await findOwnedRepository(req.user._id, repositoryId);
+  const plans = await TestPlan.find({ user: req.user._id, repository: repository._id })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  res.json({ success: true, data: { plans } });
 });
 
 const impactAnalysis = asyncHandler(async (req, res) => {
@@ -145,6 +202,15 @@ const analyseProject = asyncHandler(async (req, res) => {
   if (repository.status !== 'ready') throw ApiError.badRequest('Index this repository before analysing it');
 
   const report = await generateArchitectureReport({ repository, user: req.user });
+  await trackEvent({
+    user: req.user._id,
+    category: 'architecture',
+    type: 'architecture.generated',
+    repository: repository._id,
+    repositoryName: repository.name,
+    message: 'Architecture analysis generated',
+    metadata: { model: report.metadata?.model || '', provider: report.metadata?.provider || '' }
+  });
   res.status(201).json({ success: true, data: { report } });
 });
 
@@ -155,6 +221,7 @@ module.exports = {
   deleteConversation,
   explainFile: explainFileHandler,
   generateTests: generateTestsHandler,
+  listTestPlans,
   impactAnalysis,
   analyseProject
 };

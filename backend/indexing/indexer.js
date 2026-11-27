@@ -9,6 +9,7 @@ const { resolveAIConfig } = require('../services/aiSettingsService');
 const { embedTexts } = require('../ai/embeddingService');
 const ApiError = require('../utils/ApiError');
 const logger = require('../utils/logger');
+const { trackEvent } = require('../services/activityService');
 
 const activeJobs = new Set();
 const lastProgressUpdate = new Map();
@@ -259,6 +260,21 @@ async function runIndexing(repositoryId, options = {}) {
       }
     );
 
+    await trackEvent({
+      user: repository.owner,
+      category: 'indexing',
+      type: 'indexing.completed',
+      status: 'success',
+      repository: repositoryId,
+      repositoryName: repository.name,
+      message: `Indexed ${scan.files.length} files into ${chunkDocs.length} chunks`,
+      metadata: {
+        fileCount: scan.files.length,
+        chunkCount: chunkDocs.length,
+        indexVersion: repository.indexVersion + 1
+      }
+    });
+
     logger.info(
       `Indexed repository ${repositoryId}: ${scan.files.length} files, ${chunkDocs.length} chunks, ${embeddingResult.model}`
     );
@@ -275,6 +291,16 @@ async function runIndexing(repositoryId, options = {}) {
     };
   } catch (error) {
     logger.error(`Indexing failed for repository ${repositoryId}: ${error.message}`);
+    const failedRepo = await Repository.findById(repositoryId).select('name owner').lean().catch(() => null);
+    await trackEvent({
+      user: failedRepo?.owner,
+      category: 'indexing',
+      type: 'indexing.failed',
+      status: 'failed',
+      repository: repositoryId,
+      repositoryName: failedRepo?.name || '',
+      message: `Indexing failed: ${error.message}`.slice(0, 300)
+    });
     await Repository.updateOne(
       { _id: repositoryId },
       {

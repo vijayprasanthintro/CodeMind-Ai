@@ -2,11 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
 import Logo from '../Logo';
+import AnimatedBackdrop from '../AnimatedBackdrop';
 
 export default function AuthLayout({ title, subtitle, children, footer, backTo = '/' }) {
   return (
     <div className="auth-shell">
-      <aside className="auth-aside">
+      <aside className="auth-aside animated-surface">
+        <AnimatedBackdrop variant="compact" />
         <div className="auth-aside-glow" aria-hidden="true" />
         <Link to="/" className="auth-brand">
           <Logo size={30} />

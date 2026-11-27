@@ -17,7 +17,7 @@ async function getOrCreateSettings(userId) {
   if (!settings) {
     settings = await UserSettings.create({
       user: userId,
-      theme: 'light',
+      theme: 'dark',
       ai: defaultAISettings()
     });
     settings = await UserSettings.findById(settings._id).select('+ai.apiKeyEncrypted +github.tokenEncrypted');

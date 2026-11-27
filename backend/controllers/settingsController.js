@@ -6,6 +6,7 @@ const { resolveAIConfig } = require('../services/aiSettingsService');
 const { testConnection } = require('../ai/aiClient');
 const { encryptSecret } = require('../utils/crypto');
 const { getAuthenticatedUser } = require('../github/githubService');
+const { trackEvent } = require('../services/activityService');
 
 const getSettings = asyncHandler(async (req, res) => {
   const settings = await getOrCreateSettings(req.user._id);
@@ -97,6 +98,21 @@ const updateSettings = asyncHandler(async (req, res) => {
   }
 
   await Promise.all([user.save(), settings.save()]);
+
+  const changes = [];
+  if (name || email || newPassword) changes.push('profile');
+  if (theme) changes.push('theme');
+  if (ai && Object.keys(ai).length) changes.push('ai');
+  if (disconnectGithub || githubToken) changes.push('github');
+  if (notifications && Object.keys(notifications).length) changes.push('notifications');
+
+  await trackEvent({
+    user: req.user._id,
+    category: 'account',
+    type: 'account.settings.updated',
+    message: changes.length ? `Updated ${changes.join(', ')} settings` : 'Settings reviewed',
+    metadata: { provider: ai?.provider || '', method: githubToken ? 'pat' : '' }
+  });
 
   const refreshed = await getOrCreateSettings(req.user._id);
   const aiConfig = await resolveAIConfig(req.user._id);

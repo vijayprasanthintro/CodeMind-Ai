@@ -6,6 +6,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -14,6 +15,7 @@ import {
   YAxis
 } from 'recharts';
 import { CHART_COLORS } from '../../utils/constants';
+import { formatBytes } from '../../utils/format';
 
 const STATUS_COLORS = {
   ready: '#047857',
@@ -21,6 +23,38 @@ const STATUS_COLORS = {
   indexing: '#b45309',
   other: '#64748b'
 };
+
+/* Analytics colours resolve through the active theme tokens so the charts
+   follow both dark-first defaults and custom workspace palettes. */
+const ANALYTICS_SERIES_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)'
+];
+
+const ANALYTICS_CATEGORIES = [
+  { key: 'auth', label: 'Auth', color: 'var(--chart-1)' },
+  { key: 'repository', label: 'Repository', color: 'var(--chart-2)' },
+  { key: 'indexing', label: 'Indexing', color: 'var(--chart-3)' },
+  { key: 'ai', label: 'AI', color: 'var(--theme-primary, var(--chart-4))' },
+  { key: 'testing', label: 'Testing', color: 'var(--chart-4)' },
+  { key: 'architecture', label: 'Architecture', color: 'var(--chart-5)' },
+  { key: 'github', label: 'GitHub', color: 'var(--chart-6)' },
+  { key: 'account', label: 'Account', color: 'var(--theme-muted, var(--text-dim))' }
+];
+
+function normalizeSeries(data) {
+  return (Array.isArray(data) ? data : [])
+    .filter((item) => item && Number.isFinite(Number(item.value)))
+    .map((item, index) => ({
+      name: String(item.name ?? item.key ?? `Point ${index + 1}`),
+      key: String(item.key ?? item.name ?? index),
+      value: Number(item.value) || 0
+    }));
+}
 
 function ChartTooltip({ active, payload, label, suffix = '' }) {
   if (!active || !payload?.length) return null;
@@ -296,6 +330,250 @@ export function FileSizeBarChart({ files = [] }) {
           <YAxis tick={{ fill: '#8a929e', fontSize: 10 }} axisLine={false} tickLine={false} />
           <Tooltip content={<ChartTooltip suffix=" KB" />} cursor={{ fill: 'var(--bg-subtle)' }} />
           <Bar dataKey="kb" name="Size" fill="#475569" radius={[4, 4, 0, 0]} maxBarSize={34} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* ---------- Workspace analytics charts ---------- */
+
+const analyticsTick = { fill: 'var(--theme-muted, var(--text-dim))', fontSize: 10 };
+
+export function AnalyticsAreaChart({
+  data = [],
+  label = 'Events',
+  suffix = '',
+  emptyMessage = 'No data recorded in this period.',
+  color = 'var(--theme-primary, var(--accent))'
+}) {
+  const series = useMemo(() => normalizeSeries(data), [data]);
+
+  if (!series.some((item) => item.value > 0)) return <EmptyChart message={emptyMessage} />;
+
+  return (
+    <div className="chart-shell analytics-chart-shell">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={series} margin={{ top: 8, right: 12, bottom: 4, left: -16 }}>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis dataKey="name" tick={analyticsTick} axisLine={false} tickLine={false} minTickGap={12} />
+          <YAxis allowDecimals={false} tick={analyticsTick} axisLine={false} tickLine={false} width={34} />
+          <Tooltip
+            content={<ChartTooltip suffix={suffix} />}
+            cursor={{ stroke: 'var(--theme-border, var(--border))', strokeDasharray: '3 3' }}
+          />
+          <Area
+            type="monotone"
+            dataKey="value"
+            name={label}
+            stroke={color}
+            fill={color}
+            fillOpacity={0.14}
+            strokeWidth={2}
+            activeDot={{ r: 3 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function AnalyticsBarChart({
+  data = [],
+  label = 'Events',
+  suffix = '',
+  emptyMessage = 'No data recorded in this period.'
+}) {
+  const series = useMemo(() => normalizeSeries(data), [data]);
+
+  if (!series.some((item) => item.value > 0)) return <EmptyChart message={emptyMessage} />;
+
+  return (
+    <div className="chart-shell analytics-chart-shell">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={series} margin={{ top: 8, right: 12, bottom: 4, left: -16 }}>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis dataKey="name" tick={analyticsTick} axisLine={false} tickLine={false} minTickGap={12} />
+          <YAxis allowDecimals={false} tick={analyticsTick} axisLine={false} tickLine={false} width={34} />
+          <Tooltip
+            content={<ChartTooltip suffix={suffix} />}
+            cursor={{ fill: 'var(--theme-surface-alt, var(--bg-subtle))' }}
+          />
+          <Bar
+            dataKey="value"
+            name={label}
+            fill="var(--theme-primary, var(--accent))"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={30}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function AnalyticsLanguageChart({ data = [], emptyMessage = 'No language data available.' }) {
+  const series = useMemo(
+    () =>
+      (Array.isArray(data) ? data : [])
+        .map((item) => ({ name: item?.name, value: Number(item?.value) || 0 }))
+        .filter((item) => item.name && item.value > 0)
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 8),
+    [data]
+  );
+
+  if (!series.length) return <EmptyChart message={emptyMessage} />;
+
+  return (
+    <div className="chart-shell analytics-chart-shell">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart margin={{ top: 4, right: 4, bottom: 26, left: 4 }}>
+          <Pie
+            data={series}
+            dataKey="value"
+            nameKey="name"
+            innerRadius="50%"
+            outerRadius="78%"
+            paddingAngle={2}
+            stroke="var(--theme-surface, var(--bg-elevated))"
+            strokeWidth={2}
+          >
+            {series.map((entry, index) => (
+              <Cell key={entry.name} fill={ANALYTICS_SERIES_COLORS[index % ANALYTICS_SERIES_COLORS.length]} />
+            ))}
+          </Pie>
+          <Tooltip content={<ChartTooltip suffix=" files" />} />
+          <Legend wrapperStyle={{ fontSize: 10 }} />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function RepositorySizeTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const files = payload.find((entry) => entry.dataKey === 'files')?.value || 0;
+  const chunks = payload.find((entry) => entry.dataKey === 'chunks')?.value || 0;
+  const bytes = payload.find((entry) => entry.dataKey === 'bytes')?.value || payload[0]?.payload?.bytes || 0;
+
+  return (
+    <div className="chart-tooltip">
+      <strong>{label}</strong>
+      <span style={{ display: 'block' }}>Files: {files}</span>
+      <span style={{ display: 'block' }}>Chunks: {chunks}</span>
+      <span style={{ display: 'block' }}>Size: {formatBytes(bytes)}</span>
+    </div>
+  );
+}
+
+export function AnalyticsRepositorySizeChart({ data = [], emptyMessage = 'No indexed repositories with files yet.' }) {
+  const series = useMemo(
+    () =>
+      (Array.isArray(data) ? data : [])
+        .map((item) => ({
+          name: item?.name || 'Unnamed repository',
+          files: Number(item?.files) || 0,
+          chunks: Number(item?.chunks) || 0,
+          bytes: Number(item?.bytes) || 0
+        }))
+        .filter((item) => item.files > 0 || item.chunks > 0)
+        .sort((a, b) => b.files - a.files)
+        .slice(0, 8),
+    [data]
+  );
+
+  if (!series.length) return <EmptyChart message={emptyMessage} />;
+
+  return (
+    <div className="chart-shell analytics-chart-shell">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={series} layout="vertical" margin={{ top: 4, right: 14, bottom: 28, left: 6 }}>
+          <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
+          <XAxis type="number" tick={analyticsTick} axisLine={false} tickLine={false} />
+          <YAxis type="category" dataKey="name" width={104} tick={analyticsTick} axisLine={false} tickLine={false} />
+          <Tooltip
+            content={<RepositorySizeTooltip />}
+            cursor={{ fill: 'var(--theme-surface-alt, var(--bg-subtle))' }}
+          />
+          <Legend wrapperStyle={{ fontSize: 10 }} />
+          <Bar dataKey="files" name="Files" stackId="size" fill="var(--theme-primary, var(--accent))" maxBarSize={18} />
+          <Bar
+            dataKey="chunks"
+            name="Chunks"
+            stackId="size"
+            fill="var(--theme-accent, var(--chart-3))"
+            radius={[0, 4, 4, 0]}
+            maxBarSize={18}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function UsageTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const rows = payload.filter((entry) => entry.dataKey !== 'total' && Number(entry.value) > 0);
+  const total = rows.reduce((sum, entry) => sum + Number(entry.value || 0), 0);
+
+  return (
+    <div className="chart-tooltip">
+      <strong>{label}</strong>
+      <span style={{ display: 'block' }}>
+        Total: <strong style={{ display: 'inline' }}>{total}</strong>
+      </span>
+      {rows.map((entry) => (
+        <span key={entry.dataKey} style={{ display: 'block' }}>
+          {entry.name}: <strong style={{ display: 'inline' }}>{entry.value}</strong>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function AnalyticsUsageTrendChart({ data = [], emptyMessage = 'No workspace events recorded in this period.' }) {
+  const series = useMemo(
+    () =>
+      (Array.isArray(data) ? data : [])
+        .map((item) => {
+          const row = { name: item?.name, key: item?.key };
+          let total = 0;
+          for (const category of ANALYTICS_CATEGORIES) {
+            const value = Number(item?.[category.key]) || 0;
+            row[category.key] = value;
+            total += value;
+          }
+          return { ...row, total };
+        })
+        .filter((row) => row.total > 0),
+    [data]
+  );
+
+  if (!series.length) return <EmptyChart message={emptyMessage} />;
+
+  return (
+    <div className="chart-shell analytics-chart-shell analytics-chart-shell-tall">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={series} margin={{ top: 8, right: 12, bottom: 34, left: -16 }}>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis dataKey="name" tick={analyticsTick} axisLine={false} tickLine={false} minTickGap={12} />
+          <YAxis allowDecimals={false} tick={analyticsTick} axisLine={false} tickLine={false} width={34} />
+          <Tooltip
+            content={<UsageTooltip />}
+            cursor={{ fill: 'var(--theme-surface-alt, var(--bg-subtle))' }}
+          />
+          <Legend wrapperStyle={{ fontSize: 10 }} />
+          {ANALYTICS_CATEGORIES.map((category) => (
+            <Bar
+              key={category.key}
+              dataKey={category.key}
+              name={category.label}
+              stackId="usage"
+              fill={category.color}
+              maxBarSize={34}
+            />
+          ))}
         </BarChart>
       </ResponsiveContainer>
     </div>

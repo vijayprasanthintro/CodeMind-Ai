@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   FileArchive,
   Github,
-  GitBranch,
-  Link2,
   Lock,
   RefreshCw,
   Search,
@@ -19,10 +17,11 @@ import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
-import Select from '../components/ui/Select';
 import Tabs from '../components/ui/Tabs';
 import ProgressBar from '../components/ui/ProgressBar';
 import Badge from '../components/ui/Badge';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import RepositoryImportPanel from '../components/github/RepositoryImportPanel';
 import GitHubPatGuide from '../components/GitHubPatGuide';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -66,9 +65,6 @@ export default function NewRepository() {
   const [connectingGithub, setConnectingGithub] = useState(false);
   const [repoSearch, setRepoSearch] = useState('');
   const [selectedRepo, setSelectedRepo] = useState(null);
-  const [branches, setBranches] = useState([]);
-  const [branchesLoading, setBranchesLoading] = useState(false);
-  const [branch, setBranch] = useState('');
 
   useDocumentTitle('Add repository');
 
@@ -118,21 +114,10 @@ export default function NewRepository() {
     }
   };
 
-  const selectRepo = async (repository) => {
+  // Selection is state-only: the import panel owns branch loading and importing.
+  const selectRepo = (repository) => {
     setSelectedRepo(repository);
-    setName(repository.name);
-    setDescription(repository.description || '');
-    setBranch(repository.defaultBranch || 'main');
-    setBranches([]);
-    setBranchesLoading(true);
-    try {
-      const data = await githubService.branches(repository.owner, repository.name);
-      setBranches(data.branches || []);
-    } catch (requestError) {
-      toast.error('Could not load branches', getErrorMessage(requestError));
-    } finally {
-      setBranchesLoading(false);
-    }
+    setError('');
   };
 
   const handleFile = (incoming) => {
@@ -191,49 +176,6 @@ export default function NewRepository() {
         toast.warning('Repository created, upload failed', 'Open the repository to retry the upload.');
         navigate(`/repositories/${repositoryId}`);
       }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const submitGithub = async (event) => {
-    event.preventDefault();
-    setError('');
-    if (!selectedRepo) {
-      setError('Select a GitHub repository first.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const repository = await repositoryService.create({
-        name: name.trim() || selectedRepo.name,
-        description: description.trim(),
-        source: 'github',
-        github: {
-          owner: selectedRepo.owner,
-          repo: selectedRepo.name,
-          fullName: selectedRepo.fullName,
-          branch: branch || selectedRepo.defaultBranch,
-          defaultBranch: selectedRepo.defaultBranch,
-          isPrivate: selectedRepo.private,
-          stars: selectedRepo.stars,
-          htmlUrl: selectedRepo.htmlUrl,
-          description: selectedRepo.description
-        }
-      });
-
-      await repositoryService.connectGithub(repository._id, {
-        owner: selectedRepo.owner,
-        repo: selectedRepo.name,
-        branch: branch || selectedRepo.defaultBranch,
-        name: name.trim() || selectedRepo.name
-      });
-
-      toast.success('GitHub repository queued', 'Downloading and indexing in the background.');
-      navigate(`/repositories/${repository._id}`);
-    } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Could not import this repository'));
     } finally {
       setSubmitting(false);
     }
@@ -403,13 +345,15 @@ export default function NewRepository() {
         <div className="new-repo-grid">
           <div className="new-repo-main">
             {!githubStatus.connected ? (
-              <div className="panel github-connect">
+              <div className="panel github-connect animated-surface">
+                <AnimatedBackdrop variant="compact surface" />
                 <span className="github-connect-icon">
                   <Github size={26} />
                 </span>
-                <h2>Connect GitHub to import repositories</h2>
+                <h2>Import public repositories without connecting</h2>
                 <p>
-                  Authorize with GitHub OAuth, or connect a personal access token in Settings. Credentials are
+                  Public repositories work through GitHub's public API — use the URL importer below. Connect with
+                  OAuth, or add a personal access token in Settings, only for private repositories. Credentials are
                   encrypted on the server and never returned to the browser.
                 </p>
                 <div className="github-connect-actions">
@@ -438,131 +382,84 @@ export default function NewRepository() {
                 <GitHubPatGuide />
               </div>
             ) : (
-              <>
-                <div className="panel">
-                  <div className="panel-head panel-head-row">
-                    <div>
-                      <h2>Choose a repository</h2>
-                      <p>{formatNumber(repos.length)} repositories available to your token.</p>
-                    </div>
-                    <Button variant="ghost" size="sm" icon={RefreshCw} onClick={loadGithubRepos} loading={reposLoading}>
-                      Refresh
-                    </Button>
+              <div className="panel">
+                <div className="panel-head panel-head-row">
+                  <div>
+                    <h2>Choose a repository</h2>
+                    <p>{formatNumber(repos.length)} repositories available to your account.</p>
                   </div>
-
-                  <Input
-                    icon={Search}
-                    placeholder="Filter by name or description…"
-                    value={repoSearch}
-                    onChange={(event) => setRepoSearch(event.target.value)}
-                    aria-label="Filter GitHub repositories"
-                  />
-
-                  <div className="github-repo-list">
-                    {reposLoading ? (
-                      <p className="github-empty">Loading repositories from GitHub…</p>
-                    ) : filteredRepos.length ? (
-                      filteredRepos.slice(0, 60).map((repository) => (
-                        <button
-                          key={repository.id}
-                          type="button"
-                          className={`github-repo ${selectedRepo?.id === repository.id ? 'selected' : ''}`}
-                          onClick={() => selectRepo(repository)}
-                        >
-                          <span className="github-repo-icon">
-                            <Github size={16} />
-                          </span>
-                          <span className="github-repo-text">
-                            <strong>{repository.fullName}</strong>
-                            <span>{repository.description || 'No description'}</span>
-                          </span>
-                          <span className="github-repo-meta">
-                            {repository.private ? (
-                              <Badge tone="warning">
-                                <Lock size={11} /> Private
-                              </Badge>
-                            ) : (
-                              <Badge tone="neutral">Public</Badge>
-                            )}
-                            {repository.language ? <span>{repository.language}</span> : null}
-                          </span>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="github-empty">No repositories match “{repoSearch}”.</p>
-                    )}
-                  </div>
+                  <Button variant="ghost" size="sm" icon={RefreshCw} onClick={loadGithubRepos} loading={reposLoading}>
+                    Refresh
+                  </Button>
                 </div>
 
-                {selectedRepo ? (
-                  <form className="panel" onSubmit={submitGithub}>
-                    <div className="panel-head">
-                      <h2>Import {selectedRepo.fullName}</h2>
-                      <p>Pick a branch and confirm the workspace name.</p>
-                    </div>
+                <Input
+                  icon={Search}
+                  placeholder="Filter by name or description…"
+                  value={repoSearch}
+                  onChange={(event) => setRepoSearch(event.target.value)}
+                  aria-label="Filter GitHub repositories"
+                />
 
-                    <div className="form-grid">
-                      <Input
-                        label="Workspace name"
-                        required
-                        value={name}
-                        maxLength={80}
-                        onChange={(event) => setName(event.target.value)}
-                      />
-                      <Select
-                        label={branchesLoading ? 'Loading branches…' : 'Branch'}
-                        value={branch}
-                        onChange={(event) => setBranch(event.target.value)}
-                        disabled={branchesLoading}
+                <div className="github-repo-list">
+                  {reposLoading ? (
+                    <p className="github-empty">Loading repositories from GitHub…</p>
+                  ) : filteredRepos.length ? (
+                    filteredRepos.slice(0, 60).map((repository) => (
+                      <button
+                        key={repository.id}
+                        type="button"
+                        className={`github-repo ${selectedRepo?.id === repository.id ? 'selected' : ''}`}
+                        onClick={() => selectRepo(repository)}
                       >
-                        {branches.length ? (
-                          branches.map((item) => (
-                            <option key={item.name} value={item.name}>
-                              {item.name}
-                              {item.protected ? ' (protected)' : ''}
-                            </option>
-                          ))
-                        ) : (
-                          <option value={branch || selectedRepo.defaultBranch}>
-                            {branch || selectedRepo.defaultBranch}
-                          </option>
-                        )}
-                      </Select>
-                    </div>
-
-                    <Textarea
-                      label="Description"
-                      rows={2}
-                      value={description}
-                      onChange={(event) => setDescription(event.target.value)}
-                    />
-
-                    <div className="github-selected-meta">
-                      <span>
-                        <GitBranch size={14} /> {branch || selectedRepo.defaultBranch}
-                      </span>
-                      <span>
-                        <Link2 size={14} /> {selectedRepo.htmlUrl || selectedRepo.fullName}
-                      </span>
-                      <span>{formatNumber(selectedRepo.stars || 0)} stars</span>
-                    </div>
-
-                    <Button type="submit" size="lg" loading={submitting} iconRight={ArrowRight}>
-                      Download and index
-                    </Button>
-                  </form>
-                ) : null}
-              </>
+                        <span className="github-repo-icon">
+                          <Github size={16} />
+                        </span>
+                        <span className="github-repo-text">
+                          <strong>{repository.fullName}</strong>
+                          <span>{repository.description || 'No description'}</span>
+                        </span>
+                        <span className="github-repo-meta">
+                          {repository.private ? (
+                            <Badge tone="warning">
+                              <Lock size={11} /> Private
+                            </Badge>
+                          ) : (
+                            <Badge tone="neutral">Public</Badge>
+                          )}
+                          {repository.language ? <span>{repository.language}</span> : null}
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <p className="github-empty">No repositories match “{repoSearch}”.</p>
+                  )}
+                </div>
+              </div>
             )}
+
+            {/* Selection/import panel stays below the repository list. */}
+            <RepositoryImportPanel
+              selectedRepository={selectedRepo}
+              connected={githubStatus.connected}
+              oauthConfigured={oauthConfigured}
+              onConnectOAuth={connectOAuth}
+              onOpenSettings={() => navigate('/settings')}
+              onImported={(repositoryId) => {
+                toast.success('GitHub repository queued', 'Downloading and indexing in the background.');
+                navigate(`/repositories/${repositoryId}`);
+              }}
+            />
           </div>
 
           <aside className="new-repo-side">
             <div className="panel panel-muted">
               <h3>GitHub access</h3>
               <p className="side-note">
-                OAuth requests <code>read:user</code> and <code>repo</code> so private repositories can be imported.
-                A fine-grained token needs <strong>Contents: Read</strong> and <strong>Metadata: Read</strong>; a
-                classic token needs the <code>repo</code> scope.
+                Public repositories import without an account. For private repositories, OAuth requests{' '}
+                <code>read:user</code> and <code>repo</code>; a fine-grained token needs <strong>Contents: Read</strong>{' '}
+                and <strong>Metadata: Read</strong>, while a classic token needs <code>repo</code>. OAuth/token
+                credentials stay on the server and are never exposed to the browser.
               </p>
             </div>
             <div className="panel panel-muted">

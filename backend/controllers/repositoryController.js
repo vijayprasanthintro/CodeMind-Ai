@@ -17,7 +17,12 @@ const { extractArchiveForRepository, removeFileIfExists } = require('../services
 const { tempDir } = require('../middleware/upload');
 const { startIndexing, isIndexing } = require('../indexing/indexer');
 const { getGithubToken } = require('../services/settingsService');
-const { getRepository: getGithubRepo, downloadZipball } = require('../github/githubService');
+const {
+  getRepository: getGithubRepo,
+  downloadZipball,
+  isValidGitHubSegment
+} = require('../github/githubService');
+const { trackEvent } = require('../services/activityService');
 const logger = require('../utils/logger');
 
 function assertZipSignature(filePath) {
@@ -50,6 +55,16 @@ const create = asyncHandler(async (req, res) => {
     description,
     source,
     github
+  });
+
+  await trackEvent({
+    user: req.user._id,
+    category: 'repository',
+    type: 'repository.created',
+    repository: repository._id,
+    repositoryName: repository.name,
+    message: `Created ${source} repository ${repository.name}`,
+    metadata: { source }
   });
 
   res.status(201).json({
@@ -109,6 +124,15 @@ const upload = asyncHandler(async (req, res) => {
     await repository.save();
 
     startIndexing(repository._id);
+    await trackEvent({
+      user: req.user._id,
+      category: 'indexing',
+      type: 'indexing.started',
+      repository: repository._id,
+      repositoryName: repository.name,
+      message: `Started indexing after ZIP upload (${extraction.fileCount} files)`,
+      metadata: { source: 'zip', fileCount: extraction.fileCount }
+    });
 
     res.status(202).json({
       success: true,
@@ -145,15 +169,16 @@ const connectGithub = asyncHandler(async (req, res) => {
     throw ApiError.conflict('Wait for the current indexing job to finish first');
   }
 
-  const token = await getGithubToken(req.user._id);
-  if (!token) {
-    throw new ApiError(400, 'Connect a GitHub token in Settings before importing a repository', {
-      code: 'GITHUB_NOT_CONNECTED'
-    });
+  const { owner, repo, branch, name } = req.body;
+  if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+    throw ApiError.badRequest('Invalid GitHub owner or repository name');
   }
 
-  const { owner, repo, branch, name } = req.body;
-  const metadata = await getGithubRepo(token, owner, repo);
+  const token = await getGithubToken(req.user._id);
+  const metadata = await getGithubRepo(token || undefined, owner, repo);
+  if (metadata.private && !token) {
+    throw ApiError.forbidden('This repository is private. Connect GitHub to import it.');
+  }
   const resolvedBranch = branch || metadata.default_branch || 'main';
 
   if (name && name.trim() !== repository.name) {
@@ -205,6 +230,15 @@ const connectGithub = asyncHandler(async (req, res) => {
     await repository.save();
 
     startIndexing(repository._id);
+    await trackEvent({
+      user: req.user._id,
+      category: 'repository',
+      type: 'repository.imported',
+      repository: repository._id,
+      repositoryName: repository.name,
+      message: `Imported GitHub repository ${owner}/${repo}`,
+      metadata: { source: 'github', branch: resolvedBranch, fileCount: extraction.fileCount }
+    });
 
     res.status(202).json({
       success: true,
@@ -243,6 +277,15 @@ const index = asyncHandler(async (req, res) => {
   if (isIndexing(repository._id)) throw ApiError.conflict('Indexing is already running');
 
   startIndexing(repository._id);
+  await trackEvent({
+    user: req.user._id,
+    category: 'indexing',
+    type: 'indexing.started',
+    repository: repository._id,
+    repositoryName: repository.name,
+    message: 'Re-indexing started',
+    metadata: { source: repository.source, indexVersion: repository.indexVersion }
+  });
 
   res.status(202).json({
     success: true,
@@ -276,6 +319,14 @@ const remove = asyncHandler(async (req, res) => {
     throw ApiError.conflict('Wait for indexing to finish before deleting this repository');
   }
   const result = await deleteRepository(req.user._id, repository._id);
+  await trackEvent({
+    user: req.user._id,
+    category: 'repository',
+    type: 'repository.deleted',
+    repositoryName: repository.name,
+    message: `Deleted repository ${repository.name}`,
+    metadata: { source: repository.source }
+  });
   logger.info(`Repository ${repository._id} deleted by user ${req.user._id}`);
   res.json({ success: true, data: result });
 });

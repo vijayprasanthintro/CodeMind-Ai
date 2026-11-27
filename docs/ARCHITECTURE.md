@@ -16,7 +16,7 @@ This document explains how CodeMind AI turns an archive into a searchable, expla
                               ▼                         ▼                      ▼
                     ┌──────────────────┐      ┌──────────────────┐   ┌──────────────────┐
                     │  MongoDB Atlas   │      │  Local storage   │   │  AI provider     │
-                    │  8 collections   │      │  extracted repos │   │  OpenAI-compatible│
+                    │  12 collections   │      │  extracted repos │   │  OpenAI-compatible│
                     └──────────────────┘      └──────────────────┘   └──────────────────┘
 ```
 
@@ -27,13 +27,17 @@ The backend is stateless apart from extracted source on disk. All durable state 
 | Model | Purpose | Key fields |
 | --- | --- | --- |
 | `User` | Account | `name`, `email`, `passwordHash` (bcrypt, `select:false`), `isActive`, `lastLoginAt`, reset token hash + expiry |
-| `UserSettings` | Per-user configuration | `theme` (`light` default, `dark`, `system`), `ai.*` (provider, baseUrl, model, embeddingModel, temperature, maxTokens, embeddingEnabled, `apiKeyEncrypted`), `github.*` (`tokenEncrypted`, `username`, `connectedAt`), `preferences.*`, `notifications.*` |
+| `UserSettings` | Per-user configuration | `theme` (`dark` default, `light`, `system`), `ai.*` (provider, baseUrl, model, embeddingModel, temperature, maxTokens, embeddingEnabled, `apiKeyEncrypted`), `github.*` (`tokenEncrypted`, `username`, `connectedAt`), `preferences.*`, `notifications.*` |
 | `Repository` | One indexed project | `owner`, `name`/`nameKey` (unique per owner), `source`, `status`, `stats` (file/chunk/line counts, language breakdown, embedding model/provider), `indexProgress`, `indexVersion`, `lastIndexedAt`, `errorMessage`, `warnings`, `localPath` (`select:false`), `github` metadata |
 | `RepositoryFile` | One parsed file | `path`, `language`, `size`, `lines`, `content` (`select:false`), `hash`, `imports`, `resolvedImports`, `exports`, `symbols`, `apiCalls`, `routes`, `isEntryPoint`, `layer` |
 | `CodeChunk` | Retrieval unit | `file`, `path`, `chunkIndex`, `startLine`, `endLine`, `content`, `tokenCount`, `keywords`, `embedding` (`select:false`), `embeddingModel`, `embeddingDim` |
 | `Conversation` | Chat thread | `user`, `repository`, `title`, `messageCount`, `lastMessagePreview`, `lastMessageAt` |
 | `Message` | One turn | `conversation`, `user`, `repository`, `role`, `content`, `sources[]` (path + line range + score + snippet), `provider`, `model`, `latencyMs`, `tokenUsage`, `warnings` |
 | `ArchitectureReport` | Generated report | `repository`, `summary`, `aiNarrative`, `sections`, `diagrams`, `metadata`, `generatedAt` |
+| `ActivityEvent` | Real observed operation | `user`, `category`, `type`, `status`, `repository`, `repositoryName`, `message`, whitelisted `metadata`, `createdAt` |
+| `TestPlan` | Generated suggested test cases | `user`, `repository`, `filePath`, `framework`, `generatedBy`, `status`, `caseCount`, `content`, `provider`, `model`, `warnings` |
+| `AdminAuditLog` | Append-only admin change record | `admin`, `action`, `targetUser`, `targetRepository`, `summary`, `metadata` |
+| `PlatformTheme` | Single global design override | `key: 'global'`, `preset`, `tokens.dark`, `tokens.light`, `updatedBy` |
 
 Indexes cover ownership and lookup paths: `Repository(owner, nameKey)` unique, `RepositoryFile(repository, path)` unique, `RepositoryFile(repository, resolvedImports)`, `CodeChunk(file, chunkIndex)` unique, `Message(conversation, createdAt)`.
 
@@ -44,7 +48,7 @@ Indexes cover ownership and lookup paths: `Repository(owner, nameKey)` unique, `
 ### 1. Acquire source
 
 - **ZIP**: `middleware/upload.js` accepts one file up to `MAX_UPLOAD_MB` into a temp directory. `repositoryController` verifies the ZIP magic bytes (`PK\x03\x04`, `PK\x05\x06`, `PK\x07\x08`).
-- **GitHub**: the stored PAT is decrypted, repository metadata is fetched, and the branch zipball is downloaded to a temp file.
+- **GitHub**: public repositories use unauthenticated GitHub API requests when no credential is stored; connected OAuth or encrypted PAT credentials are used for private repositories and higher rate limits. Repository metadata is fetched and the branch zipball is downloaded to a temp file.
 - `codebase/zipExtractor.js` extracts with `unzipper`:
   - normalizes entry names and rejects absolute paths, `..` segments and symlinks;
   - enforces the extraction root;
@@ -143,7 +147,15 @@ Files and chunks are upserted, stale documents from the previous index version a
 
 ## Test generation
 
-`ai/staticTestGenerator.js` produces a deterministic plan from parsed exports, symbols, routes, API calls and error handling patterns. `ai/ragService.js` uses the provider when available and falls back to the static generator on missing configuration or provider failure, always labeling the result `generatedBy: 'ai' | 'static-analysis'`.
+`ai/staticTestGenerator.js` produces a deterministic plan from parsed exports, symbols, routes, API calls and error handling patterns. `ai/ragService.js` uses the provider when available and falls back to the static generator on missing configuration or provider failure, always labeling the result `generatedBy: 'ai' | 'static-analysis'`. Each generation writes a `TestPlan` document and an `activity.testing.generated` event. Plans are suggested test cases, never executed results.
+
+## Activity, analytics and administration
+
+`services/activityService.js` centralizes best-effort event recording and filtering. `trackEvent()` never throws into the operation it observes. Events are written from auth, repository, indexing, AI, test, architecture, GitHub, account and admin controllers.
+
+`services/analyticsService.js` aggregates real `Repository`, `RepositoryFile`, `Conversation`, `ArchitectureReport`, `TestPlan` and `ActivityEvent` documents into metrics and chart series. It computes a comparison window only from stored timestamps; when no previous data exists, `trend` is `null` and the UI shows no invented percentage.
+
+`services/adminService.js` implements platform summaries, user management and audit logs. All admin routes are guarded by `protect` + `authorize('admin')`, reject self-lockout and protect the last active administrator. `services/themeService.js` stores one `PlatformTheme` override and resolves it against seven built-in presets for the public `/api/design/theme` endpoint.
 
 ## Failure and degradation strategy
 
