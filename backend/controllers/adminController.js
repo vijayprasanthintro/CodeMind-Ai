@@ -8,6 +8,9 @@ const {
   updateUser,
   listAdminActivity,
   listAuditLogs,
+  listPlatformProjects,
+  listPlatformAnalysis,
+  getPlatformAnalytics,
   recordAudit
 } = require('../services/adminService');
 const { trackEvent } = require('../services/activityService');
@@ -85,6 +88,39 @@ const auditLogs = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await listAuditLogs(req.query) });
 });
 
+const projects = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await listPlatformProjects(req.query) });
+});
+
+const analysis = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await listPlatformAnalysis(req.query) });
+});
+
+const analytics = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await getPlatformAnalytics(req.query) });
+});
+
+const platformSettings = asyncHandler(async (_req, res) => {
+  const theme = await getAdminTheme();
+  res.json({
+    success: true,
+    data: {
+      theme: {
+        preset: theme.preset,
+        activeTheme: theme.activeTheme,
+        label: theme.label,
+        updatedAt: theme.updatedAt
+      },
+      capabilities: {
+        designStudio: true,
+        userManagement: true,
+        auditLog: true,
+        platformAnalytics: true
+      }
+    }
+  });
+});
+
 const designSettings = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: await getAdminTheme() });
 });
@@ -142,6 +178,10 @@ module.exports = {
   updateUserRole,
   activity,
   auditLogs,
+  projects,
+  analysis,
+  analytics,
+  platformSettings,
   designSettings,
   updateDesign,
   resetDesign

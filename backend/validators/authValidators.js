@@ -17,7 +17,11 @@ const registerValidator = [
 
 const loginValidator = [
   body('email').trim().isEmail().withMessage('A valid email is required').normalizeEmail(),
-  body('password').isString().notEmpty().withMessage('Password is required')
+  body('password').isString().notEmpty().withMessage('Password is required'),
+  body('rememberMe')
+    .optional()
+    .isBoolean()
+    .withMessage('rememberMe must be a boolean')
 ];
 
 const forgotPasswordValidator = [

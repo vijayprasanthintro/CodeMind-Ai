@@ -25,6 +25,22 @@ export const adminService = {
     const response = await api.get('/admin/audit-logs', { params });
     return response.data.data;
   },
+  async projects(params = {}) {
+    const response = await api.get('/admin/projects', { params });
+    return response.data.data;
+  },
+  async analysis(params = {}) {
+    const response = await api.get('/admin/analysis', { params });
+    return response.data.data;
+  },
+  async analytics(params = {}) {
+    const response = await api.get('/admin/analytics', { params });
+    return response.data.data;
+  },
+  async settings() {
+    const response = await api.get('/admin/settings');
+    return response.data.data;
+  },
   design: {
     async get() {
       const response = await api.get('/admin/design');

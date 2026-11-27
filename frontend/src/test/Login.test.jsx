@@ -38,7 +38,34 @@ describe('Login page', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'supersecret');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    await waitFor(() => expect(login).toHaveBeenCalledWith('ada@example.com', 'supersecret'));
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith('ada@example.com', 'supersecret', { rememberMe: true })
+    );
+  });
+
+  it('offers Google and GitHub provider sign-in', () => {
+    renderLogin();
+
+    expect(screen.getByRole('link', { name: 'Continue with Google' }).getAttribute('href')).toMatch(
+      /\/api\/auth\/google$/
+    );
+    expect(screen.getByRole('link', { name: 'Continue with GitHub' }).getAttribute('href')).toMatch(
+      /\/api\/auth\/github$/
+    );
+  });
+
+  it('passes the remember-me preference to sign in', async () => {
+    login.mockResolvedValue({ token: 'token' });
+    renderLogin();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Remember me' }));
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'supersecret');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith('ada@example.com', 'supersecret', { rememberMe: false })
+    );
   });
 
   it('shows the API error message when sign in fails', async () => {

@@ -6,6 +6,7 @@ const Input = forwardRef(function Input(
 ) {
   const generatedId = useId();
   const inputId = id || generatedId;
+  const descriptionId = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
 
   return (
     <div className={`field ${className}`}>
@@ -16,10 +17,25 @@ const Input = forwardRef(function Input(
       ) : null}
       <div className={`field-control ${error ? 'has-error' : ''} ${Icon ? 'has-icon' : ''} ${mono ? 'is-mono' : ''}`}>
         {Icon ? <Icon size={16} className="field-icon" /> : null}
-        <input ref={ref} id={inputId} className="field-input" aria-invalid={Boolean(error)} {...props} />
+        <input
+          ref={ref}
+          id={inputId}
+          className="field-input"
+          aria-invalid={Boolean(error)}
+          aria-describedby={descriptionId}
+          {...props}
+        />
         {rightElement ? <div className="field-right">{rightElement}</div> : null}
       </div>
-      {error ? <p className="field-error">{error}</p> : hint ? <p className="field-hint">{hint}</p> : null}
+      {error ? (
+        <p id={descriptionId} className="field-error">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={descriptionId} className="field-hint">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 });

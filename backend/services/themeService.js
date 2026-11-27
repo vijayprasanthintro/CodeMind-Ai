@@ -3,13 +3,14 @@ const {
   DEFAULT_PLATFORM_THEME,
   PLATFORM_THEME_PRESETS,
   THEME_MODES,
-  THEME_TOKEN_KEYS
+  THEME_TOKEN_KEYS,
+  resolvePresetId
 } = require('../config/themePresets');
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 function presetData(preset) {
-  return PLATFORM_THEME_PRESETS[preset] || PLATFORM_THEME_PRESETS[DEFAULT_PLATFORM_THEME];
+  return PLATFORM_THEME_PRESETS[resolvePresetId(preset)];
 }
 
 function cloneTokens(preset) {
@@ -33,18 +34,41 @@ function normalizeTokenPatch(tokens = {}) {
 }
 
 function publicTheme(doc) {
-  const preset = presetData(doc?.preset || DEFAULT_PLATFORM_THEME);
-  const presetKey = PLATFORM_THEME_PRESETS[doc?.preset] ? doc.preset : DEFAULT_PLATFORM_THEME;
-  const defaults = preset.tokens;
-  const stored = doc?.tokens || {};
+  const preset = resolvePresetId(doc?.preset || DEFAULT_PLATFORM_THEME);
+  const presetConfig = presetData(preset);
+  const defaults = presetConfig.tokens;
+  const overrides = {
+    dark: normalizeTokenPatch(doc?.tokens?.dark),
+    light: normalizeTokenPatch(doc?.tokens?.light)
+  };
+
   return {
-    preset: presetKey,
-    label: preset.label,
-    description: preset.description,
+    preset,
+    activeTheme: preset,
+    label: presetConfig.label,
+    description: presetConfig.description,
+    identity: { ...presetConfig.identity, palette: [...presetConfig.identity.palette] },
+    glass: { ...presetConfig.glass },
+    motion: { ...presetConfig.motion },
     updatedAt: doc?.updatedAt || null,
     tokens: {
-      dark: { ...defaults.dark, ...normalizeTokenPatch(stored.dark) },
-      light: { ...defaults.light, ...normalizeTokenPatch(stored.light) }
+      dark: { ...defaults.dark, ...overrides.dark },
+      light: { ...defaults.light, ...overrides.light }
+    }
+  };
+}
+
+function catalogEntry(key, config) {
+  return {
+    key,
+    label: config.label,
+    description: config.description,
+    identity: { ...config.identity, palette: [...config.identity.palette] },
+    glass: { ...config.glass },
+    motion: { ...config.motion },
+    tokens: {
+      dark: { ...config.tokens.dark },
+      light: { ...config.tokens.light }
     }
   };
 }
@@ -55,52 +79,59 @@ async function getPlatformTheme() {
 }
 
 async function getAdminTheme() {
-  const current = await getPlatformTheme();
+  const theme = await getPlatformTheme();
   return {
-    ...current,
-    presets: Object.entries(PLATFORM_THEME_PRESETS).map(([key, value]) => ({
-      key,
-      label: value.label,
-      description: value.description,
-      tokens: value.tokens
-    })),
-    modes: THEME_MODES
+    ...theme,
+    presets: Object.entries(PLATFORM_THEME_PRESETS).map(([key, config]) => catalogEntry(key, config)),
+    modes: [...THEME_MODES]
   };
 }
 
 async function updatePlatformTheme({ preset, tokens, mode, updatedBy } = {}) {
-  const nextPreset = PLATFORM_THEME_PRESETS[preset] ? preset : DEFAULT_PLATFORM_THEME;
-  const existing = await PlatformTheme.findOne({ key: 'global' });
-  const base = existing ? publicTheme(existing).tokens : cloneTokens(nextPreset);
-  const nextTokens = existing && nextPreset === existing.preset ? { ...base } : cloneTokens(nextPreset);
+  const nextPreset = resolvePresetId(preset || DEFAULT_PLATFORM_THEME);
+  const existing = await PlatformTheme.findOne({ key: 'global' }).lean();
 
-  if (tokens && typeof tokens === 'object') {
-    if (THEME_MODES.includes(mode)) {
-      nextTokens[mode] = {
-        ...nextTokens[mode],
-        ...normalizeTokenPatch(tokens)
-      };
+  let nextTokens;
+  if (existing && nextPreset === resolvePresetId(existing.preset)) {
+    nextTokens = {
+      dark: { ...publicTheme(existing).tokens.dark },
+      light: { ...publicTheme(existing).tokens.light }
+    };
+  } else {
+    nextTokens = cloneTokens(nextPreset);
+  }
+
+  if (tokens && typeof tokens === 'object' && !Array.isArray(tokens)) {
+    const nestedModes = THEME_MODES.filter(
+      (candidate) => tokens[candidate] && typeof tokens[candidate] === 'object' && !Array.isArray(tokens[candidate])
+    );
+    if (nestedModes.length) {
+      for (const candidate of nestedModes) {
+        nextTokens[candidate] = { ...nextTokens[candidate], ...normalizeTokenPatch(tokens[candidate]) };
+      }
     } else {
-      for (const item of THEME_MODES) {
-        nextTokens[item] = { ...nextTokens[item], ...normalizeTokenPatch(tokens) };
+      const patch = normalizeTokenPatch(tokens);
+      if (THEME_MODES.includes(mode)) {
+        nextTokens[mode] = { ...nextTokens[mode], ...patch };
+      } else {
+        nextTokens.dark = { ...nextTokens.dark, ...patch };
+        nextTokens.light = { ...nextTokens.light, ...patch };
       }
     }
   }
 
-  const update = {
-    $set: {
-      preset: nextPreset,
-      tokens: nextTokens,
-      updatedBy: updatedBy || null
+  const doc = await PlatformTheme.findOneAndUpdate(
+    { key: 'global' },
+    {
+      $set: {
+        preset: nextPreset,
+        tokens: nextTokens,
+        updatedBy: updatedBy || null
+      },
+      $setOnInsert: { key: 'global' }
     },
-    $setOnInsert: { key: 'global' }
-  };
-
-  const doc = await PlatformTheme.findOneAndUpdate({ key: 'global' }, update, {
-    new: true,
-    upsert: true,
-    setDefaultsOnInsert: true
-  }).lean();
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  ).lean();
 
   return publicTheme(doc);
 }

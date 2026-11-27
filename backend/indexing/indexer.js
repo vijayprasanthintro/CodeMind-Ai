@@ -234,7 +234,7 @@ async function runIndexing(repositoryId, options = {}) {
     const totalLines = scan.files.reduce((sum, file) => sum + file.lines, 0);
     const completedAt = new Date();
 
-    await Repository.updateOne(
+    const updatedRepository = await Repository.findOneAndUpdate(
       { _id: repositoryId },
       {
         $set: {
@@ -257,8 +257,9 @@ async function runIndexing(repositoryId, options = {}) {
           'indexProgress.completedAt': completedAt
         },
         $inc: { indexVersion: 1 }
-      }
-    );
+      },
+      { new: true }
+    ).select('indexVersion');
 
     await trackEvent({
       user: repository.owner,
@@ -271,7 +272,7 @@ async function runIndexing(repositoryId, options = {}) {
       metadata: {
         fileCount: scan.files.length,
         chunkCount: chunkDocs.length,
-        indexVersion: repository.indexVersion + 1
+        indexVersion: updatedRepository?.indexVersion ?? repository.indexVersion + 1
       }
     });
 
@@ -340,4 +341,35 @@ function startIndexing(repositoryId) {
   return { started: true, repositoryId: key };
 }
 
-module.exports = { runIndexing, startIndexing, isIndexing, updateProgress };
+/**
+ * Converts indexing rows left behind by a crashed/restarted process into a
+ * visible failed state instead of showing them as perpetually active.
+ */
+async function recoverStaleIndexing() {
+  const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
+  const message = 'Indexing was interrupted by a server restart. Re-import the repository to retry.';
+  const result = await Repository.updateMany(
+    {
+      status: { $in: ['pending', 'queued', 'extracting', 'scanning', 'indexing'] },
+      $or: [
+        { 'indexProgress.startedAt': { $lt: staleBefore } },
+        { 'indexProgress.startedAt': { $exists: false }, updatedAt: { $lt: staleBefore } }
+      ]
+    },
+    {
+      $set: {
+        status: 'failed',
+        errorMessage: message,
+        'indexProgress.phase': 'failed',
+        'indexProgress.message': message,
+        'indexProgress.completedAt': new Date()
+      }
+    }
+  );
+  if (result.modifiedCount) {
+    logger.warn(`Recovered ${result.modifiedCount} interrupted indexing job(s)`);
+  }
+  return result.modifiedCount;
+}
+
+module.exports = { runIndexing, startIndexing, isIndexing, updateProgress, recoverStaleIndexing };

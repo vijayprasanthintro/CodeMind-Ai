@@ -79,7 +79,7 @@ function seriesFromDates(dates, buckets, valueFormatter) {
 }
 
 function stackedSeries(events, buckets) {
-  const categories = ['auth', 'repository', 'indexing', 'ai', 'testing', 'architecture', 'github', 'account'];
+  const categories = ['auth', 'repository', 'indexing', 'ai', 'testing', 'architecture', 'github', 'account', 'admin'];
   const rows = buckets.map((bucket) => ({
     name: bucket.label,
     key: bucket.key,
@@ -120,7 +120,9 @@ async function getWorkspaceAnalytics(options = {}) {
   const activeRepositoryQuery = { owner, archived: { $ne: true } };
 
   // Files and dependencies belong to repositories, not directly to users.
-  const ownedRepositoryIds = (await Repository.find({ owner }).select('_id').lean()).map((item) => item._id);
+  const ownedRepositoryIds = (await Repository.find(activeRepositoryQuery).select('_id').lean()).map(
+    (item) => item._id
+  );
   const ownedFilesQuery = { repository: { $in: ownedRepositoryIds } };
 
   const [
@@ -220,14 +222,11 @@ async function getWorkspaceAnalytics(options = {}) {
       bytes: repository.stats?.totalBytes || 0
     }));
 
-  const indexedDates = repositories
-    .filter((repository) => repository.lastIndexedAt && new Date(repository.lastIndexedAt) >= start && new Date(repository.lastIndexedAt) <= end)
-    .map((repository) => ({ date: repository.lastIndexedAt, value: 1 }))
-    .concat(
-      events
-        .filter((event) => event.category === 'indexing' && event.status === 'success')
-        .map((event) => ({ date: event.createdAt, value: 1 }))
-    );
+  // One successful run produces one event. Counting lastIndexedAt as well would
+  // double-count the same run, and indexing.started is not a completed run.
+  const indexedDates = events
+    .filter((event) => event.type === 'indexing.completed' && event.status === 'success')
+    .map((event) => ({ date: event.createdAt, value: 1 }));
 
   const stats = fileStats[0] || {};
   const metrics = [

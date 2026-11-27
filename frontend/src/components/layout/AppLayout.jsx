@@ -13,6 +13,9 @@ const QUICK_LINKS = [
   { label: 'All repositories', to: '/repositories' },
   { label: 'Add repository', to: '/repositories/new' },
   { label: 'AI conversations', to: '/conversations' },
+  { label: 'Analytics', to: '/analytics' },
+  { label: 'Deployments', to: '/github' },
+  { label: 'Profile', to: '/profile' },
   { label: 'Activity', to: '/activity' },
   { label: 'GitHub connections', to: '/github' },
   { label: 'Settings', to: '/settings' }
@@ -55,7 +58,15 @@ export default function AppLayout() {
   const quickLinks = useMemo(
     () =>
       user?.role === 'admin'
-        ? [...QUICK_LINKS, { label: 'Admin control center', to: '/admin' }]
+        ? [
+            ...QUICK_LINKS,
+            { label: 'Admin control center', to: '/admin' },
+            { label: 'Admin project management', to: '/admin/projects' },
+            { label: 'Admin analysis history', to: '/admin/analysis' },
+            { label: 'Admin analytics', to: '/admin/analytics' },
+            { label: 'Admin Design Studio', to: '/admin/design' },
+            { label: 'Admin settings', to: '/admin/settings' }
+          ]
         : QUICK_LINKS,
     [user?.role]
   );
@@ -70,7 +81,7 @@ export default function AppLayout() {
         )
       : repositories.slice(0, 6);
     const links = needle
-      ? QUICK_LINKS.filter((link) => link.label.toLowerCase().includes(needle))
+      ? quickLinks.filter((link) => link.label.toLowerCase().includes(needle))
       : quickLinks;
     return { repos: repos.slice(0, 8), links: links.slice(0, 5) };
   }, [query, repositories, quickLinks]);

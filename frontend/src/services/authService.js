@@ -1,6 +1,13 @@
 import api from './api';
 
+function oauthUrl(provider) {
+  const base = String(api.defaults.baseURL || '/api').replace(/\/+$/, '');
+  return `${base}/auth/${provider}`;
+}
+
 export const authService = {
+  oauthUrl,
+
   async register(payload) {
     const response = await api.post('/auth/register', payload);
     return response.data.data;

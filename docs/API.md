@@ -36,7 +36,7 @@ Send the JWT either as a header or rely on the httpOnly cookie set at login:
 Authorization: Bearer <token>
 ```
 
-All endpoints except `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /api/health`, `GET /api` and `GET /api/design/theme` require authentication.
+All endpoints except `POST /auth/register`, `POST /auth/login`, `GET /auth/google`, `GET /auth/google/callback`, `GET /auth/github`, `GET /auth/github/callback`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /api/health`, `GET /api` and `GET /api/design/theme` require authentication.
 
 ### Error codes
 
@@ -117,7 +117,27 @@ Also sets the httpOnly `cm_token` cookie.
 { "email": "ada@example.com", "password": "supersecret" }
 ```
 
-Returns the same `user` + `token` payload. Invalid credentials return `401 UNAUTHORIZED` with the generic message `Invalid email or password`.
+Returns the same `user` + `token` payload. Invalid credentials return `401 UNAUTHORIZED` with the generic message `Invalid email or password`. The optional `rememberMe` boolean controls auth storage lifetime; it is not required.
+
+### `GET /auth/google` and `GET /auth/google/callback`
+
+Public provider-login flow. `/auth/google` redirects to Google using `GOOGLE_CALLBACK_URL`. `/auth/google/callback` verifies single-use OAuth state, exchanges the code, creates or safely links the MongoDB user by verified email, sets the httpOnly `cm_token` cookie, and redirects to `FRONTEND_URL/login?auth=success&provider=google`. Errors redirect to `/login?auth=error&message=â€¦`; no token is placed in the URL.
+
+Production callback to register in Google Cloud Console:
+
+```
+https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/google/callback
+```
+
+### `GET /auth/github` and `GET /auth/github/callback`
+
+Public provider-login flow, separate from `GET /api/github/oauth/start`. Uses `GITHUB_CALLBACK_URL`, scopes `read:user user:email`, verified primary email selection through `/user/emails`, the same JWT/cookie session, and redirects to `/login?auth=success&provider=github`.
+
+Production callback to register in GitHub Developer Settings:
+
+```
+https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/github/callback
+```
 
 ### `GET /auth/me`
 
@@ -917,17 +937,34 @@ Authenticated and scoped to the caller's workspace. Query parameters: `days` (1â
 
 ### `GET /design/theme`
 
-Public. Returns the effective global palette. Never returns secrets.
+Public. Returns the single active global identity, its full presentation tokens and no secrets.
 
 ```json
 {
   "success": true,
   "data": {
-    "preset": "premium-dark",
-    "label": "Premium Dark",
+    "preset": "obsidian-glass",
+    "activeTheme": "obsidian-glass",
+    "label": "Obsidian Glass",
+    "description": "Deep midnight-navy glass with electric blue and cyan ambient lighting.",
+    "identity": {
+      "style": "Deep midnight-navy glass",
+      "surfaceStyle": "Transparent navy glass panels with electric-blue reflections",
+      "navigation": "Dark translucent navigation with glowing blue active states",
+      "typography": "Crisp professional typography on deep navy",
+      "buttonStyle": "Electric-blue gradient actions with soft cyan glow",
+      "inputStyle": "Smoked navy fields with glowing blue focus ring",
+      "modalStyle": "Layered midnight glass dialog with thin cyan hairline",
+      "hoverStyle": "Smooth elevated glass lift with cyan border highlight",
+      "animationStyle": "Flowing particle wave, glass border glow and elegant page reveals",
+      "palette": ["#030712", "#0b1220", "#111c30", "#38bdf8", "#22d3ee"]
+    },
+    "glass": { "blur": "22px", "background": "rgba(8, 17, 32, 0.68)", "border": "rgba(56, 189, 248, 0.20)", "opacity": 0.72 },
+    "motion": { "duration": 520, "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "reveal": "glass-rise", "hoverLift": -4 },
+    "updatedAt": null,
     "tokens": {
-      "dark": { "primary": "#7dd3c0" },
-      "light": { "primary": "#0f766e" }
+      "dark": { "primary": "#38bdf8", "background": "#030712", "surface": "#0b1220", "card": "rgba(9, 18, 33, 0.72)", "chartSeries": "#38bdf8, #22d3ee, #60a5fa, #818cf8, #34d399, #93c5fd" },
+      "light": { "primary": "#0284c7", "background": "#f4f9ff", "surface": "#ffffff" }
     }
   }
 }
@@ -963,14 +1000,30 @@ Same shape as `/activity`, but platform-wide. Supports `userId` in addition to t
 
 Returns append-only administrative audit records with pagination.
 
+### `GET /admin/projects`
+
+Query parameters: `page`, `limit`, `search`, `status`, `source`. Returns all indexed projects with owner, source, health, file counts and pagination.
+
+### `GET /admin/analysis`
+
+Query parameters: `page`, `limit`, `type`, `search`, `days`. Returns real AI conversations, architecture reports and test plans from the selected period.
+
+### `GET /admin/analytics`
+
+Query parameter: `days`. Returns platform metrics plus activity-by-day, activity-by-category and activity-by-status series derived from stored records.
+
+### `GET /admin/settings`
+
+Returns the active theme identity, enabled capabilities and the admin API surface. Never includes environment variables or secrets.
+
 ### `GET /admin/design`
 
-Returns the current theme plus all seven preset definitions and available modes.
+Returns the current theme plus exactly four preset definitions (`obsidian-glass`, `crystal-white`, `graphite-luxury`, `monochrome-fusion`) and available modes.
 
 ### `PUT /admin/design`
 
-Body: `{ "preset": "aurora", "mode": "dark", "tokens": { "primary": "#4ade80" } }`. `mode` is optional; when omitted, the token patch applies to both themes. Hex colors are validated server-side.
+Body: `{ "preset": "obsidian-glass", "mode": "dark", "tokens": { "primary": "#38bdf8" } }`. `preset` must be one of the four published ids. `mode` is optional; when omitted, the flat token patch applies to both themes. To patch both modes with different values in one atomic write, send `{ "tokens": { "dark": { "primary": "#38bdf8" }, "light": { "primary": "#0284c7" } } }`. Only allow-listed hex color keys are accepted; invalid presets, modes, keys or colors are rejected before any write, so the previous theme remains active. Every successful change is audited.
 
 ### `POST /admin/design/reset`
 
-Deletes the stored override and restores `premium-dark`. User-level `dark|light|system` preferences are unaffected.
+Deletes the stored override and restores `obsidian-glass`. User-level `dark|light|system` preferences are unaffected.

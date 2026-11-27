@@ -14,19 +14,18 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
-import { CHART_COLORS } from '../../utils/constants';
 import { formatBytes } from '../../utils/format';
 
 const STATUS_COLORS = {
-  ready: '#047857',
-  failed: '#b91c1c',
-  indexing: '#b45309',
-  other: '#64748b'
+  ready: 'var(--success, #047857)',
+  failed: 'var(--danger, #b91c1c)',
+  indexing: 'var(--warning, #b45309)',
+  other: 'var(--muted, #64748b)'
 };
 
-/* Analytics colours resolve through the active theme tokens so the charts
-   follow both dark-first defaults and custom workspace palettes. */
-const ANALYTICS_SERIES_COLORS = [
+/* All chart colours resolve through the active theme tokens so the charts
+   follow the published design identity in both dark and light modes. */
+const THEME_SERIES_COLORS = [
   'var(--chart-1)',
   'var(--chart-2)',
   'var(--chart-3)',
@@ -43,7 +42,8 @@ const ANALYTICS_CATEGORIES = [
   { key: 'testing', label: 'Testing', color: 'var(--chart-4)' },
   { key: 'architecture', label: 'Architecture', color: 'var(--chart-5)' },
   { key: 'github', label: 'GitHub', color: 'var(--chart-6)' },
-  { key: 'account', label: 'Account', color: 'var(--theme-muted, var(--text-dim))' }
+  { key: 'account', label: 'Account', color: 'var(--theme-muted, var(--text-dim))' },
+  { key: 'admin', label: 'Admin', color: 'var(--chart-7, var(--chart-2))' }
 ];
 
 function normalizeSeries(data) {
@@ -176,7 +176,7 @@ export function LanguageBarChart({ repositories = [] }) {
           <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
           <XAxis
             type="number"
-            tick={{ fill: '#8a929e', fontSize: 10 }}
+            tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 10 }}
             axisLine={false}
             tickLine={false}
           />
@@ -184,14 +184,14 @@ export function LanguageBarChart({ repositories = [] }) {
             type="category"
             dataKey="name"
             width={78}
-            tick={{ fill: '#5b6472', fontSize: 10.5 }}
+            tick={{ fill: 'var(--text-dim, #5b6472)', fontSize: 10.5 }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip content={<ChartTooltip suffix=" lines" />} cursor={{ fill: 'var(--bg-subtle)' }} />
           <Bar dataKey="lines" name="Lines" radius={[0, 4, 4, 0]} maxBarSize={18}>
             {data.map((entry, index) => (
-              <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+              <Cell key={entry.name} fill={THEME_SERIES_COLORS[index % THEME_SERIES_COLORS.length]} />
             ))}
           </Bar>
         </BarChart>
@@ -234,19 +234,19 @@ export function ActivityAreaChart({ activity = [] }) {
         <AreaChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: -18 }}>
           <defs>
             <linearGradient id="activityFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1f2937" stopOpacity={0.16} />
-              <stop offset="100%" stopColor="#1f2937" stopOpacity={0.01} />
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.16} />
+              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.01} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-          <XAxis dataKey="name" tick={{ fill: '#8a929e', fontSize: 10 }} axisLine={false} tickLine={false} />
-          <YAxis allowDecimals={false} tick={{ fill: '#8a929e', fontSize: 10 }} axisLine={false} tickLine={false} />
+          <XAxis dataKey="name" tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 10 }} axisLine={false} tickLine={false} />
+          <YAxis allowDecimals={false} tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 10 }} axisLine={false} tickLine={false} />
           <Tooltip content={<ChartTooltip suffix=" events" />} />
           <Area
             type="monotone"
             dataKey="events"
             name="Events"
-            stroke="#1f2937"
+            stroke="var(--chart-1)"
             strokeWidth={1.8}
             fill="url(#activityFill)"
           />
@@ -287,7 +287,7 @@ export function LanguageDonut({ languages = [] }) {
             strokeWidth={2}
           >
             {data.map((entry, index) => (
-              <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+              <Cell key={entry.name} fill={THEME_SERIES_COLORS[index % THEME_SERIES_COLORS.length]} />
             ))}
           </Pie>
           <Tooltip content={<ChartTooltip suffix=" lines" />} />
@@ -319,7 +319,7 @@ export function FileSizeBarChart({ files = [] }) {
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis
             dataKey="name"
-            tick={{ fill: '#8a929e', fontSize: 9.5 }}
+            tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 9.5 }}
             axisLine={false}
             tickLine={false}
             interval={0}
@@ -327,9 +327,9 @@ export function FileSizeBarChart({ files = [] }) {
             textAnchor="end"
             height={46}
           />
-          <YAxis tick={{ fill: '#8a929e', fontSize: 10 }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 10 }} axisLine={false} tickLine={false} />
           <Tooltip content={<ChartTooltip suffix=" KB" />} cursor={{ fill: 'var(--bg-subtle)' }} />
-          <Bar dataKey="kb" name="Size" fill="#475569" radius={[4, 4, 0, 0]} maxBarSize={34} />
+          <Bar dataKey="kb" name="Size" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={34} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -440,7 +440,7 @@ export function AnalyticsLanguageChart({ data = [], emptyMessage = 'No language 
             strokeWidth={2}
           >
             {series.map((entry, index) => (
-              <Cell key={entry.name} fill={ANALYTICS_SERIES_COLORS[index % ANALYTICS_SERIES_COLORS.length]} />
+              <Cell key={entry.name} fill={THEME_SERIES_COLORS[index % THEME_SERIES_COLORS.length]} />
             ))}
           </Pie>
           <Tooltip content={<ChartTooltip suffix=" files" />} />

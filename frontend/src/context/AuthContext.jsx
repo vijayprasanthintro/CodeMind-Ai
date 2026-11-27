@@ -14,9 +14,9 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const { setTheme } = useTheme();
 
-  const bootstrap = useCallback(async () => {
+  const bootstrap = useCallback(async (force = false) => {
     const stored = getStoredToken();
-    if (!stored) {
+    if (!stored && !force) {
       setUser(null);
       setSettings(null);
       setLoading(false);
@@ -59,9 +59,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(
-    async (email, password) => {
-      const data = await authService.login({ email, password });
-      setStoredToken(data.token);
+    async (email, password, options = {}) => {
+      const rememberMe = options.rememberMe !== false;
+      const data = await authService.login({ email, password, rememberMe });
+      setStoredToken(data.token, rememberMe);
       setToken(data.token);
       await bootstrap();
       return data;
@@ -72,7 +73,7 @@ export function AuthProvider({ children }) {
   const register = useCallback(
     async (payload) => {
       const data = await authService.register(payload);
-      setStoredToken(data.token);
+      setStoredToken(data.token, true);
       setToken(data.token);
       await bootstrap();
       return data;

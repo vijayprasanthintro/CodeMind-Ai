@@ -8,8 +8,14 @@ export default function AuthLayout({ title, subtitle, children, footer, backTo =
   return (
     <div className="auth-shell">
       <aside className="auth-aside animated-surface">
-        <AnimatedBackdrop variant="compact" />
+        <AnimatedBackdrop variant="compact" particle />
         <div className="auth-aside-glow" aria-hidden="true" />
+        <div className="auth-mirror-field" aria-hidden="true">
+          <span className="mirror-light mirror-light-one" />
+          <span className="mirror-light mirror-light-two" />
+          <span className="mirror-light mirror-light-three" />
+          <span className="mirror-wave" />
+        </div>
         <Link to="/" className="auth-brand">
           <Logo size={30} />
         </Link>
@@ -44,6 +50,7 @@ export default function AuthLayout({ title, subtitle, children, footer, backTo =
 
       <main className="auth-main">
         <div className="auth-card">
+          <div className="auth-card-shine" aria-hidden="true" />
           <Link to={backTo} className="auth-back">
             <ArrowLeft size={15} />
             Back

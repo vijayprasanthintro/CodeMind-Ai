@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -19,9 +19,11 @@ import {
   Network,
   Plus,
   RefreshCw,
+  Server,
   Settings,
   Sparkles,
-  UploadCloud
+  UploadCloud,
+  Users
 } from 'lucide-react';
 import AnimatedBackdrop from '../components/AnimatedBackdrop';
 import PageHeader from '../components/ui/PageHeader';
@@ -29,6 +31,7 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import { Skeleton, SkeletonCard } from '../components/ui/Skeleton';
+import IndexingProgress from '../components/ui/IndexingProgress';
 import {
   ActivityAreaChart,
   AnalyticsAreaChart,
@@ -41,7 +44,9 @@ import {
   RepositoryStatusLegend
 } from '../components/charts/Charts';
 import { useAuth } from '../context/AuthContext';
+import { adminService } from '../services/adminService';
 import { analyticsService } from '../services/analyticsService';
+import { dashboardService } from '../services/dashboardService';
 import { repositoryService } from '../services/repositoryService';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { usePolling } from '../hooks/usePolling';
@@ -55,6 +60,16 @@ function greeting() {
   if (hour < 12) return 'Good morning';
   if (hour < 18) return 'Good afternoon';
   return 'Good evening';
+}
+
+function formatUptime(seconds) {
+  if (!Number.isFinite(seconds)) return '—';
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days) return `${days}d ${hours}h`;
+  if (hours) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
 }
 
 const ACTIVITY_ICONS = {
@@ -121,6 +136,9 @@ export default function Dashboard() {
   const [analyticsError, setAnalyticsError] = useState('');
   const [rangeDays, setRangeDays] = useState(30);
   const [analyticsReload, setAnalyticsReload] = useState(0);
+  const [health, setHealth] = useState(null);
+  const [platformSummary, setPlatformSummary] = useState(null);
+  const wasIndexingRef = useRef(false);
 
   useDocumentTitle('Dashboard');
 
@@ -165,12 +183,41 @@ export default function Dashboard() {
     };
   }, [rangeDays, analyticsReload]);
 
+  useEffect(() => {
+    let active = true;
+    const loadWorkspaceFacts = async () => {
+      try {
+        const result = await dashboardService.health();
+        if (active) setHealth(result || null);
+      } catch (error) {
+        if (active) setHealth(null);
+      }
+      if (user?.role === 'admin') {
+        try {
+          const result = await adminService.summary();
+          if (active) setPlatformSummary(result || null);
+        } catch (error) {
+          if (active) setPlatformSummary(null);
+        }
+      }
+    };
+    loadWorkspaceFacts();
+    return () => {
+      active = false;
+    };
+  }, [user?.role]);
+
   const activeIndexing = useMemo(
     () => (data?.repositories || []).some((repository) => INDEX_ACTIVE_STATUSES.includes(repository.status)),
     [data]
   );
 
   usePolling(() => load(true), 3500, activeIndexing);
+
+  useEffect(() => {
+    if (wasIndexingRef.current && !activeIndexing) setAnalyticsReload((value) => value + 1);
+    wasIndexingRef.current = activeIndexing;
+  }, [activeIndexing]);
 
   const summary = data?.summary || {
     repositories: 0,
@@ -182,6 +229,13 @@ export default function Dashboard() {
   };
 
   const repositories = data?.repositories || [];
+  const indexingTarget = useMemo(
+    () =>
+      repositories.find((repository) => INDEX_ACTIVE_STATUSES.includes(repository.status)) ||
+      repositories.find((repository) => repository.status === 'failed') ||
+      repositories.find((repository) => repository.status === 'ready'),
+    [repositories]
+  );
   const activity = data?.activity || [];
   const recentConversations = data?.recentConversations || [];
   const analyticsCharts = analytics?.charts || {};
@@ -285,7 +339,7 @@ export default function Dashboard() {
   return (
     <div className="page dashboard-page">
       <div className="dash-hero animated-surface">
-        <AnimatedBackdrop variant="hero" />
+        <AnimatedBackdrop variant="hero" particle />
         <div className="dash-hero-text">
           <span className="eyebrow">Workspace overview</span>
           <h1>
@@ -309,48 +363,73 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="dash-metrics">
+      <div className="dash-metrics premium-metrics">
         <div className="metric-card">
           <div className="metric-card-top">
-            <span className="metric-card-label">Repositories</span>
+            <span className="metric-card-label">Total repositories</span>
             <span className="metric-icon">
               <FolderGit2 size={15} />
             </span>
           </div>
           <strong className="metric-value">{loading ? '—' : formatNumber(summary.repositories)}</strong>
-          <span className="metric-hint">{summary.readyRepositories} ready · {languageCount} languages</span>
+          <span className="metric-hint">{languageCount} languages indexed</span>
         </div>
         <div className="metric-card">
           <div className="metric-card-top">
-            <span className="metric-card-label">Indexed files</span>
-            <span className="metric-icon">
-              <FileCode2 size={15} />
-            </span>
-          </div>
-          <strong className="metric-value">{loading ? '—' : formatNumber(summary.indexedFiles)}</strong>
-          <span className="metric-hint">{formatNumber(summary.totalLines)} lines parsed</span>
-        </div>
-        <div className="metric-card">
-          <div className="metric-card-top">
-            <span className="metric-card-label">Code chunks</span>
+            <span className="metric-card-label">Active projects</span>
             <span className="metric-icon">
               <Layers3 size={15} />
             </span>
           </div>
-          <strong className="metric-value">{loading ? '—' : formatNumber(summary.codeChunks)}</strong>
-          <span className="metric-hint">Embedded for semantic retrieval</span>
+          <strong className="metric-value">{loading ? '—' : formatNumber(summary.readyRepositories)}</strong>
+          <span className="metric-hint">Ready for grounded AI answers</span>
         </div>
         <div className="metric-card">
           <div className="metric-card-top">
-            <span className="metric-card-label">AI conversations</span>
+            <span className="metric-card-label">System uptime</span>
             <span className="metric-icon">
-              <MessageSquare size={15} />
+              <Server size={15} />
             </span>
           </div>
-          <strong className="metric-value">{loading ? '—' : formatNumber(summary.conversations)}</strong>
-          <span className="metric-hint">{aiConfigured ? 'Grounded with citations' : 'AI not configured'}</span>
+          <strong className="metric-value">{health ? formatUptime(health.uptimeSeconds) : '—'}</strong>
+          <span className="metric-hint">{health?.status === 'ok' ? 'API running normally' : 'Health check unavailable'}</span>
+        </div>
+        <div className="metric-card">
+          <div className="metric-card-top">
+            <span className="metric-card-label">Total users</span>
+            <span className="metric-icon">
+              <Users size={15} />
+            </span>
+          </div>
+          <strong className="metric-value">
+            {platformSummary ? formatNumber(platformSummary.users?.total || 0) : '—'}
+          </strong>
+          <span className="metric-hint">
+            {user?.role === 'admin' ? `${platformSummary?.users?.active || 0} active accounts` : 'Administrator metric'}
+          </span>
         </div>
       </div>
+
+      {indexingTarget ? (
+        <section className="dash-panel premium-indexing" aria-labelledby="indexing-heading">
+          <div className="dash-panel-head">
+            <div>
+              <h2 id="indexing-heading">Repository indexing</h2>
+              <p>Live progress for {indexingTarget.name}.</p>
+            </div>
+            <Badge tone={activeIndexing ? 'warning' : indexingTarget.status === 'failed' ? 'danger' : 'success'} dot>
+              {indexingTarget.status === 'failed'
+                ? 'Needs attention'
+                : activeIndexing
+                  ? 'Indexing'
+                  : 'Up to date'}
+            </Badge>
+          </div>
+          <div className="dash-panel-body">
+            <IndexingProgress data={indexingTarget} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="analytics-section" aria-labelledby="analytics-heading">
         <div className="analytics-head">

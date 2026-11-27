@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import ParticleWave from './ParticleWave';
 
 function prefersLowPower() {
   if (typeof window === 'undefined') return false;
@@ -8,10 +9,10 @@ function prefersLowPower() {
 }
 
 /**
- * Original, lightweight ambient background inspired by premium flowing-wave
- * interfaces. CSS transforms only; no canvas loop and no interaction capture.
+ * Lightweight ambient background. CSS layers provide the base atmosphere and
+ * the optional canvas particle layer adds the real flowing wave where requested.
  */
-export default function AnimatedBackdrop({ variant = 'hero', className = '' }) {
+export default function AnimatedBackdrop({ variant = 'hero', className = '', particle = false }) {
   const lowPower = useMemo(prefersLowPower, []);
   const variants = String(variant)
     .split(/\s+/)
@@ -24,6 +25,7 @@ export default function AnimatedBackdrop({ variant = 'hero', className = '' }) {
       className={`animated-backdrop ${variants}${lowPower ? ' is-light' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
+      {particle ? <ParticleWave className="particle-wave--surface" /> : null}
       <div className="ambient-grid" />
       <div className="ambient-orb orb-one" />
       <div className="ambient-orb orb-two" />

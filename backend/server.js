@@ -2,6 +2,7 @@ const app = require('./app');
 const env = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const { ensureStorageDirs } = require('./services/storageService');
+const { recoverStaleIndexing } = require('./indexing/indexer');
 const logger = require('./utils/logger');
 
 let server;
@@ -10,6 +11,7 @@ async function start() {
   try {
     ensureStorageDirs();
     await connectDB();
+    await recoverStaleIndexing();
     server = app.listen(env.port, () => {
       logger.info(`CodeMind AI API listening on http://localhost:${env.port} (${env.nodeEnv})`);
     });

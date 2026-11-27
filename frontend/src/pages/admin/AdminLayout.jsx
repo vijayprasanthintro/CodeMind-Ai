@@ -1,15 +1,29 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { Activity, LayoutDashboard, Palette, ShieldCheck, Users } from 'lucide-react';
+import {
+  Activity,
+  BarChart3,
+  FolderGit2,
+  History,
+  LayoutDashboard,
+  Palette,
+  Settings,
+  ShieldCheck,
+  Users
+} from 'lucide-react';
 import AnimatedBackdrop from '../../components/AnimatedBackdrop';
 import { useAuth } from '../../context/AuthContext';
 import Badge from '../../components/ui/Badge';
 
 const LINKS = [
-  { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'User management', icon: Users },
-  { to: '/admin/activity', label: 'Activity monitoring', icon: Activity },
-  { to: '/admin/design', label: 'Design management', icon: Palette }
+  { to: '/admin/projects', label: 'Project management', icon: FolderGit2 },
+  { to: '/admin/analysis', label: 'Analysis history', icon: History },
+  { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/admin/activity', label: 'Activity & audit', icon: Activity },
+  { to: '/admin/design', label: 'Design Studio', icon: Palette },
+  { to: '/admin/settings', label: 'Settings', icon: Settings }
 ];
 
 export default function AdminLayout() {

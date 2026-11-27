@@ -35,7 +35,13 @@ const userSchema = new mongoose.Schema(
     },
     lastLoginAt: Date,
     resetPasswordTokenHash: { type: String, select: false },
-    resetPasswordExpires: { type: Date, select: false }
+    resetPasswordExpires: { type: Date, select: false },
+    // OAuth identity fields. Left undefined (not null) for password accounts so
+    // the sparse unique indexes do not collide on null values.
+    googleId: { type: String, trim: true },
+    githubId: { type: String, trim: true },
+    emailVerified: { type: Boolean, default: false },
+    avatarUrl: { type: String, trim: true, maxlength: 2048, default: '' }
   },
   {
     timestamps: true,
@@ -80,5 +86,7 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
 };
 
 userSchema.index({ createdAt: -1 });
+userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
+userSchema.index({ githubId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

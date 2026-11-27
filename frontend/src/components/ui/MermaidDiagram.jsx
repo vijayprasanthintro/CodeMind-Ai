@@ -6,7 +6,7 @@ import CopyButton from './CopyButton';
 import { downloadTextFile } from '../../utils/format';
 
 export default function MermaidDiagram({ title, code, description, filename = 'diagram' }) {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, activeDesign } = useTheme();
   const rawId = useId();
   const [svg, setSvg] = useState('');
   const [error, setError] = useState('');
@@ -20,18 +20,21 @@ export default function MermaidDiagram({ title, code, description, filename = 'd
     setLoading(true);
     setError('');
 
+    const palette = activeDesign?.tokens?.[resolvedTheme] || {};
+    const dark = resolvedTheme === 'dark';
+
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme: resolvedTheme === 'dark' ? 'dark' : 'default',
+      theme: dark ? 'dark' : 'default',
       fontFamily: 'Inter, system-ui, sans-serif',
       themeVariables: {
-        primaryColor: resolvedTheme === 'dark' ? '#1e232b' : '#f2f4f7',
-        primaryTextColor: resolvedTheme === 'dark' ? '#e2e8f0' : '#1e293b',
-        primaryBorderColor: resolvedTheme === 'dark' ? '#64748b' : '#475569',
-        lineColor: resolvedTheme === 'dark' ? '#64748b' : '#94a3b8',
-        secondaryColor: resolvedTheme === 'dark' ? '#232830' : '#e2e8f0',
-        tertiaryColor: resolvedTheme === 'dark' ? '#13161c' : '#ffffff',
+        primaryColor: palette.surface || (dark ? '#1e232b' : '#f2f4f7'),
+        primaryTextColor: palette.text || (dark ? '#e2e8f0' : '#1e293b'),
+        primaryBorderColor: palette.border || (dark ? '#64748b' : '#475569'),
+        lineColor: palette.muted || (dark ? '#64748b' : '#94a3b8'),
+        secondaryColor: palette.surfaceAlt || (dark ? '#232830' : '#e2e8f0'),
+        tertiaryColor: palette.background || (dark ? '#13161c' : '#ffffff'),
         fontSize: '14px'
       }
     });
@@ -53,7 +56,7 @@ export default function MermaidDiagram({ title, code, description, filename = 'd
     return () => {
       cancelled = true;
     };
-  }, [code, resolvedTheme, rawId]);
+  }, [code, resolvedTheme, activeDesign, rawId]);
 
   return (
     <div className={`mermaid-card ${expanded ? 'is-expanded' : ''}`} ref={containerRef}>

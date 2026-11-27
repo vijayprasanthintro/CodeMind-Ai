@@ -4,8 +4,10 @@ import { AlertTriangle, ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide
 import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import OAuthButton from '../components/ui/OAuthButton';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { authService } from '../services/authService';
 import { getErrorMessage } from '../utils/format';
 
 function passwordStrength(password) {
@@ -26,6 +28,7 @@ export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -49,6 +52,10 @@ export default function Register() {
     }
     if (form.password.length < 8) {
       setFieldErrors({ password: 'Use at least 8 characters' });
+      return;
+    }
+    if (!/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
+      setFieldErrors({ password: 'Include at least one letter and one number' });
       return;
     }
 
@@ -86,6 +93,15 @@ export default function Register() {
         </span>
       }
     >
+      <div className="oauth-stack">
+        <OAuthButton provider="google" href={authService.oauthUrl('google')} label="Sign up with Google" />
+        <OAuthButton provider="github" href={authService.oauthUrl('github')} label="Sign up with GitHub" />
+      </div>
+
+      <div className="auth-divider" aria-hidden="true">
+        <span>or create an account with email</span>
+      </div>
+
       <form className="auth-form" onSubmit={submit}>
         {error ? (
           <div className="inline-alert danger" role="alert">
@@ -152,7 +168,7 @@ export default function Register() {
 
         <Input
           label="Confirm password"
-          type={showPassword ? 'text' : 'password'}
+          type={showConfirm ? 'text' : 'password'}
           icon={Lock}
           autoComplete="new-password"
           required
@@ -160,6 +176,16 @@ export default function Register() {
           value={form.confirm}
           error={fieldErrors.confirm}
           onChange={(event) => setForm((current) => ({ ...current, confirm: event.target.value }))}
+          rightElement={
+            <button
+              type="button"
+              className="field-reveal"
+              onClick={() => setShowConfirm((value) => !value)}
+              aria-label={showConfirm ? 'Hide confirmation' : 'Show confirmation'}
+            >
+              {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          }
         />
 
         <Button type="submit" size="lg" fullWidth loading={loading} iconRight={ArrowRight}>

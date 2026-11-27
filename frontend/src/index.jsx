@@ -6,6 +6,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import './styles/index.css';
+import './styles/premium.css';
+import './styles/mirror.css';
 
 const container = document.getElementById('root');
 const root = createRoot(container);

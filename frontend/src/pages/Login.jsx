@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import OAuthButton from '../components/ui/OAuthButton';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { authService } from '../services/authService';
 import { getErrorMessage } from '../utils/format';
 
 export default function Login() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, refresh, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -27,15 +30,34 @@ export default function Login() {
   }, [isAuthenticated, navigate, redirectTo]);
 
   useEffect(() => {
-    if (location.state?.reset) setNotice('Password updated. Sign in with your new password.');
-  }, [location.state]);
+    const params = new URLSearchParams(location.search);
+    if (params.get('reset') === '1' || location.state?.reset) {
+      setNotice('Password updated. Sign in with your new password.');
+    }
+
+    const authState = params.get('auth');
+    if (authState === 'success') {
+      const provider = params.get('provider') || 'provider';
+      setNotice(`Signed in with ${provider === 'github' ? 'GitHub' : 'Google'}.`);
+      if (typeof refresh === 'function') {
+        refresh(true)
+          .then((data) => {
+            if (data?.user) navigate(redirectTo, { replace: true });
+          })
+          .catch(() => setError('The provider session could not be restored. Please try again.'));
+      }
+    } else if (authState === 'error') {
+      setError(params.get('message') || 'Social sign-in was cancelled or could not be completed.');
+    }
+  }, [location.search, location.state, navigate, redirectTo, refresh]);
 
   const submit = async (event) => {
     event.preventDefault();
     setError('');
+    setNotice('');
     setLoading(true);
     try {
-      await login(form.email.trim(), form.password);
+      await login(form.email.trim(), form.password, { rememberMe });
       navigate(redirectTo, { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Could not sign in'));
@@ -56,10 +78,19 @@ export default function Login() {
     >
       {notice ? (
         <div className="inline-alert success">
-          <CheckIcon />
+          <Check size={15} />
           <span>{notice}</span>
         </div>
       ) : null}
+
+      <div className="oauth-stack">
+        <OAuthButton provider="google" href={authService.oauthUrl('google')} />
+        <OAuthButton provider="github" href={authService.oauthUrl('github')} />
+      </div>
+
+      <div className="auth-divider" aria-hidden="true">
+        <span>or continue with email</span>
+      </div>
 
       <form className="auth-form" onSubmit={submit}>
         {error ? (
@@ -101,8 +132,18 @@ export default function Login() {
           }
         />
 
-        <div className="auth-row">
-          <span className="auth-hint">Use the email you registered with.</span>
+        <div className="auth-row remember-row">
+          <label className="remember-check">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(event) => setRememberMe(event.target.checked)}
+            />
+            <span className="remember-mark" aria-hidden="true">
+              <Check size={12} strokeWidth={3} />
+            </span>
+            <span>Remember me</span>
+          </label>
           <Link to="/forgot-password" className="auth-link">
             Forgot password?
           </Link>
@@ -113,13 +154,5 @@ export default function Login() {
         </Button>
       </form>
     </AuthLayout>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-      <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

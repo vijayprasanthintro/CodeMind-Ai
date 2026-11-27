@@ -48,6 +48,23 @@ describe('Workspace analytics API', () => {
     expect(response.body.data.recentActivity).toEqual([]);
   });
 
+  test('counts only successful completed indexing runs in the activity chart', async () => {
+    const user = await registerUser();
+    await createIndexedRepository(user);
+
+    const response = await request(app).get('/api/analytics/workspace').query({ days: 30 }).set(user.auth);
+    expect(response.status).toBe(200);
+
+    // One import emits repository.created, indexing.started and indexing.completed.
+    // Only the completed run is an indexing run; started events and lastIndexedAt
+    // must not inflate the chart.
+    const totalRuns = response.body.data.charts.indexingActivity.reduce(
+      (sum, point) => sum + Number(point.value || 0),
+      0
+    );
+    expect(totalRuns).toBe(1);
+  });
+
   test('builds real metrics and charts from indexed repository and generated report data', async () => {
     const user = await registerUser();
     const { repository, status } = await createIndexedRepository(user);

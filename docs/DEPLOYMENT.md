@@ -3,7 +3,7 @@
 Target topology:
 
 - **Frontend** — Vercel (static Vite build)
-- **Backend** — Railway (Node/Express service)
+- **Backend** — Suga (`https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run`) or Railway (Node/Express service)
 - **Database** — MongoDB Atlas
 
 Both deployment descriptors are committed:
@@ -22,6 +22,58 @@ Both deployment descriptors are committed:
 - Optional: an OpenAI-compatible API key for AI features.
 
 > This project is not automatically pushed or deployed. Follow these steps after reviewing the code locally.
+
+---
+
+## 0.1 Production target: Suga backend + Vercel frontend
+
+Use these exact values for the current deployment. The provider callback paths are implemented in `backend/routes/authRoutes.js` and `backend/routes/githubRoutes.js`; do not guess or change them.
+
+| Item | Exact value |
+| --- | --- |
+| Suga backend origin | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run` |
+| Vercel frontend origin | `https://ai-code-mind.vercel.app` |
+| Frontend API base (build-time) | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api` |
+| Google login callback | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/google/callback` |
+| GitHub login callback | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/github/callback` |
+| GitHub repository authorization callback | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/github/oauth/callback` |
+
+Required Suga backend variables (secrets are never committed):
+
+```env
+NODE_ENV=production
+MONGODB_URI=<your existing Atlas connection string>
+JWT_SECRET=<existing production secret; do not rotate unless intentional>
+JWT_EXPIRES_IN=7d
+ENCRYPTION_KEY=<existing production encryption key; do not rotate unless intentional>
+FRONTEND_URL=https://ai-code-mind.vercel.app
+BACKEND_URL=https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run
+CORS_ORIGIN=https://ai-code-mind.vercel.app
+
+GOOGLE_CLIENT_ID=<Google OAuth client id>
+GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
+GOOGLE_CALLBACK_URL=https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/google/callback
+GOOGLE_OAUTH_SCOPES=openid email profile
+
+GITHUB_CLIENT_ID=<GitHub OAuth app client id>
+GITHUB_CLIENT_SECRET=<GitHub OAuth app client secret>
+GITHUB_CALLBACK_URL=https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/github/callback
+GITHUB_LOGIN_SCOPES=read:user user:email
+
+GITHUB_OAUTH_CALLBACK_URL=https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/github/oauth/callback
+GITHUB_OAUTH_SCOPES=read:user repo
+
+# Leave COOKIE_DOMAIN unset unless you deliberately need a shared parent-domain cookie.
+# COOKIE_DOMAIN=
+```
+
+Vercel build variable:
+
+```env
+VITE_API_URL=https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api
+```
+
+Provider login sets the existing httpOnly `cm_token` cookie with `Secure` and `SameSite=None` in production, then redirects to `/login?auth=success&provider=...`. The SPA restores the session through `GET /api/auth/me` using that cookie; no token is placed in the URL. `COOKIE_DOMAIN` must stay empty because the backend and frontend are on different registrable domains.
 
 ---
 
@@ -133,7 +185,7 @@ The `/api` suffix is required. Vite inlines this at build time, so **redeploy af
 
 ### 3.3 Deploy
 
-After the first deployment, copy the production domain (e.g. `https://codemind-ai.vercel.app`) and set it as `FRONTEND_URL` in Railway, then redeploy the backend so CORS accepts the browser origin.
+After the first deployment, set `FRONTEND_URL` to the exact Vercel origin (currently `https://ai-code-mind.vercel.app`) and redeploy the backend so CORS accepts the browser origin.
 
 ---
 
@@ -142,14 +194,44 @@ After the first deployment, copy the production domain (e.g. `https://codemind-a
 The backend allow-list is derived from `FRONTEND_URL`, comma separated:
 
 ```
-FRONTEND_URL=https://codemind-ai.vercel.app,https://codemind-ai-git-main-you.vercel.app
+FRONTEND_URL=https://ai-code-mind.vercel.app,https://ai-code-mind-git-main-you.vercel.app
 ```
 
 - Localhost origins are automatically accepted only when `NODE_ENV !== 'production'`.
 - Requests from unlisted origins receive `403 FORBIDDEN`.
 - `credentials: true` is enabled so the httpOnly auth cookie works.
 
-Add every Vercel preview domain you intend to use, or disable preview deployments for the project.
+Add every Vercel preview domain you intend to use, or disable preview deployments for the project. `CORS_ORIGIN` can be used to add origins without changing the primary `FRONTEND_URL` redirect origin.
+
+---
+
+## 4.1 Provider login (Google and GitHub)
+
+These are sign-in/sign-up flows, distinct from GitHub repository authorization.
+
+### Google
+
+1. Google Cloud Console → **APIs & Services → Credentials → OAuth client ID**.
+2. Application type: **Web application**.
+3. Authorized JavaScript origins: `https://ai-code-mind.vercel.app` and `http://localhost:5173`.
+4. Authorized redirect URIs:
+   - `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/google/callback`
+   - `http://localhost:5000/api/auth/google/callback`
+5. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_CALLBACK_URL` on the backend.
+
+### GitHub
+
+Use a GitHub OAuth app for provider login. Its callback is **not** the repository integration callback.
+
+1. Homepage URL: `https://ai-code-mind.vercel.app`.
+2. Authorization callback URL:
+   - `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/github/callback`
+   - For local development: `http://localhost:5000/api/auth/github/callback`
+3. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `GITHUB_CALLBACK_URL` on the backend. GitHub login uses `read:user user:email` and requires a verified primary email; private emails are read through `/user/emails`.
+
+Existing MongoDB accounts are preserved: provider identities are linked only to a verified email that already exists, or a new user is created. OAuth state is signed, purpose-scoped, expiring and single-use.
+
+> The single-use nonce store is in memory. Keep the Suga service on one instance, or enable sticky sessions / move the store to Redis before scaling horizontally; otherwise a callback can land on a different instance and be rejected. An instance restart only invalidates in-flight sign-ins, which safely return to `/login?auth=error`.
 
 ---
 
@@ -199,7 +281,7 @@ Tokens are validated against the GitHub API, encrypted with AES-256-GCM on the s
 
 - [ ] `GET /api/health` returns `ok` and `database: connected`.
 - [ ] Register a new account on the Vercel URL.
-- [ ] Confirm the default theme is **Premium White/Light**; switch to dark and back in Settings and refresh to verify persistence.
+- [ ] Confirm the default published theme is **Obsidian Glass**; switch between dark, light and system in Settings and refresh to verify each preference persists.
 - [ ] Upload a small ZIP (without `node_modules`) and confirm indexing reaches **Ready**.
 - [ ] Open the **Dashboard** and confirm metrics come only from real repositories.
 - [ ] Open **Code** and confirm source renders with line numbers.
@@ -212,6 +294,9 @@ Tokens are validated against the GitHub API, encrypted with AES-256-GCM on the s
 - [ ] Disconnect GitHub and confirm private repository access stops.
 - [ ] Check charts on a phone viewport: labels and legends remain readable without horizontal overflow.
 - [ ] Toggle notification preferences and confirm they persist.
+- [ ] As an admin, open `/admin/design`: verify four large preview cards, try **Preview theme**, confirm only that session changes, then **Cancel preview**.
+- [ ] Apply each of the four identities in turn and confirm navigation, cards, charts, modals and animations update across the app; verify a second session picks up the published theme after refresh.
+- [ ] Verify `/admin/projects`, `/admin/analysis`, `/admin/analytics` and `/admin/settings` show real MongoDB-backed data; a non-admin receives `403`.
 
 ---
 

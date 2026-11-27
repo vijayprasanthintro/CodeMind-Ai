@@ -20,3 +20,6 @@ window.matchMedia =
   }));
 
 window.scrollTo = vi.fn();
+
+// jsdom has no canvas implementation; decorative canvases safely no-op in tests.
+HTMLCanvasElement.prototype.getContext = vi.fn(() => null);

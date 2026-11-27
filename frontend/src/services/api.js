@@ -18,18 +18,29 @@ const api = axios.create({
 
 export function getStoredToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
   } catch (error) {
     return null;
   }
 }
 
-export function setStoredToken(token) {
+export function setStoredToken(token, remember = true) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (!token) {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      return;
+    }
+
+    if (remember) {
+      localStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.removeItem(TOKEN_KEY);
+    } else {
+      sessionStorage.setItem(TOKEN_KEY, token);
+      localStorage.removeItem(TOKEN_KEY);
+    }
   } catch (error) {
-    // localStorage can be unavailable in private browsing; cookies still work.
+    // Storage can be unavailable in private browsing; the httpOnly cookie still works.
   }
 }
 

@@ -14,13 +14,17 @@ describe('Admin APIs', () => {
 
     const cases = [
       ['get', '/api/admin/summary'],
+      ['get', '/api/admin/analytics'],
+      ['get', '/api/admin/settings'],
+      ['get', '/api/admin/projects'],
+      ['get', '/api/admin/analysis'],
       ['get', '/api/admin/users'],
       ['get', `/api/admin/users/${target.user.id}`],
       ['patch', `/api/admin/users/${target.user.id}`, { role: 'admin' }],
       ['get', '/api/admin/activity'],
       ['get', '/api/admin/audit-logs'],
       ['get', '/api/admin/design'],
-      ['put', '/api/admin/design', { preset: 'aurora' }],
+      ['put', '/api/admin/design', { preset: 'obsidian-glass' }],
       ['post', '/api/admin/design/reset']
     ];
 

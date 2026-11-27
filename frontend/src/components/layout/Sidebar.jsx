@@ -2,11 +2,13 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  BarChart3,
   BrainCircuit,
   ChevronDown,
   ChevronRight,
   Code2,
   FolderGit2,
+  History,
   Github,
   LayoutDashboard,
   LogOut,
@@ -18,6 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   TestTube2,
+  UserRound,
   Users,
   X
 } from 'lucide-react';
@@ -65,6 +68,7 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
         items: [
           { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
           { to: '/repositories', label: 'Repositories', icon: FolderGit2, end: true },
+          { to: '/analytics', label: 'Analytics', icon: BarChart3 },
           { to: '/activity', label: 'Activity', icon: Activity }
         ]
       },
@@ -90,10 +94,10 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
           ? [
               { to: `/repositories/${repoId}/chat`, label: 'Repository chat', icon: BrainCircuit },
               { to: `/repositories/${repoId}/tests`, label: 'Test generation', icon: TestTube2 },
-              { to: '/conversations', label: 'All conversations', icon: MessageSquare }
+              { to: '/conversations', label: 'Agents', icon: MessageSquare }
             ]
           : [
-              { to: '/conversations', label: 'AI conversations', icon: MessageSquare },
+              { to: '/conversations', label: 'Agents', icon: MessageSquare },
               { to: '/repositories', label: 'Ask the codebase', icon: BrainCircuit }
             ]
       },
@@ -101,8 +105,9 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
         id: 'workspace',
         label: 'Workspace',
         items: [
-          { to: '/github', label: 'GitHub', icon: Github },
-          { to: '/settings', label: 'Settings', icon: Settings }
+          { to: '/github', label: 'Deployments', icon: Github },
+          { to: '/settings', label: 'Settings', icon: Settings },
+          { to: '/profile', label: 'Profile', icon: UserRound }
         ]
       },
       ...(user?.role === 'admin'
@@ -113,8 +118,12 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
               items: [
                 { to: '/admin', label: 'Control center', icon: ShieldCheck, end: true },
                 { to: '/admin/users', label: 'User management', icon: Users },
+                { to: '/admin/projects', label: 'Project management', icon: FolderGit2 },
+                { to: '/admin/analysis', label: 'Analysis history', icon: History },
+                { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
                 { to: '/admin/activity', label: 'Activity & audit', icon: Activity },
-                { to: '/admin/design', label: 'Design management', icon: Palette }
+                { to: '/admin/design', label: 'Design Studio', icon: Palette },
+                { to: '/admin/settings', label: 'Settings', icon: Settings }
               ]
             }
           ]

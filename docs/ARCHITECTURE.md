@@ -155,7 +155,7 @@ Files and chunks are upserted, stale documents from the previous index version a
 
 `services/analyticsService.js` aggregates real `Repository`, `RepositoryFile`, `Conversation`, `ArchitectureReport`, `TestPlan` and `ActivityEvent` documents into metrics and chart series. It computes a comparison window only from stored timestamps; when no previous data exists, `trend` is `null` and the UI shows no invented percentage.
 
-`services/adminService.js` implements platform summaries, user management and audit logs. All admin routes are guarded by `protect` + `authorize('admin')`, reject self-lockout and protect the last active administrator. `services/themeService.js` stores one `PlatformTheme` override and resolves it against seven built-in presets for the public `/api/design/theme` endpoint.
+`services/adminService.js` implements platform summaries, user, project, analysis, analytics and audit queries. All admin routes are guarded by `protect` + `authorize('admin')`, reject self-lockout and protect the last active administrator. `config/themePresets.js` is the single source of truth for exactly four complete design identities; `services/themeService.js` stores one validated `PlatformTheme` override, resolves legacy ids safely and publishes merged dark/light tokens through the public `/api/design/theme` endpoint. The React `ThemeContext` maps those tokens to global CSS variables so every page, chart, navigation surface, modal and animation follows the active identity; Design Studio preview is local-only until an admin calls `PUT /api/admin/design`.
 
 ## Failure and degradation strategy
 

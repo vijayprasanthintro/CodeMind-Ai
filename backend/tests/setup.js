@@ -12,6 +12,10 @@ process.env.LOG_LEVEL = 'error';
 process.env.GITHUB_CLIENT_ID = 'test-github-client-id';
 process.env.GITHUB_CLIENT_SECRET = 'test-github-client-secret';
 process.env.GITHUB_OAUTH_CALLBACK_URL = 'http://localhost:5000/api/github/oauth/callback';
+process.env.GITHUB_CALLBACK_URL = 'http://localhost:5000/api/auth/github/callback';
+process.env.GOOGLE_CLIENT_ID = 'test-google-client-id';
+process.env.GOOGLE_CLIENT_SECRET = 'test-google-client-secret';
+process.env.GOOGLE_CALLBACK_URL = 'http://localhost:5000/api/auth/google/callback';
 process.env.FRONTEND_URL = 'http://localhost:5173';
 
 const fs = require('fs');

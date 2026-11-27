@@ -1,0 +1,697 @@
+/* ============================================================
+   CodeMind AI — mirror glass system
+   Loaded last so it can unify radii, glass depth and auth surfaces
+   without changing the published four-preset theme identity.
+   ============================================================ */
+
+:root {
+  --radius-pill: 999px;
+  --radius-control: 999px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --radius-modal: 24px;
+  --radius-nav: 20px;
+  --shadow-mirror: 0 32px 90px -38px rgba(2, 6, 23, 0.82),
+    0 12px 34px -22px color-mix(in srgb, var(--primary) 24%, transparent);
+  --mirror-sheen: linear-gradient(
+    135deg,
+    color-mix(in srgb, #ffffff 16%, transparent),
+    transparent 36%,
+    color-mix(in srgb, #ffffff 5%, transparent) 72%,
+    transparent
+  );
+}
+
+/* ---------- Unified surfaces ---------- */
+
+.card,
+.panel,
+.metric-card,
+.stat-card,
+.admin-card,
+.analytics-panel,
+.dash-panel,
+.repo-card,
+.command-palette,
+.modal,
+.modal-content,
+.preview-window {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-mirror), inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent);
+}
+
+.dash-hero,
+.analytics-panel,
+.dash-panel,
+.preview-window,
+.chart-shell {
+  border-radius: var(--radius-panel);
+}
+
+.modal,
+.modal-content,
+.command-palette {
+  border-radius: var(--radius-modal);
+  animation: mirror-modal-in 220ms var(--design-easing, ease);
+}
+
+.badge,
+.chip,
+.hero-pill,
+.status-pill {
+  border-radius: var(--radius-pill);
+}
+
+.sidebar-link,
+.admin-nav-link,
+.topbar-dropdown,
+.dropdown-menu {
+  border-radius: var(--radius-nav);
+}
+
+.sidebar,
+.topbar,
+.auth-card {
+  backdrop-filter: blur(calc(var(--glass-blur, 18px) * 1.15)) saturate(140%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 18px) * 1.15)) saturate(140%);
+}
+
+/* ---------- Unified controls ---------- */
+
+.btn {
+  border-radius: var(--radius-pill) !important;
+  letter-spacing: 0.01em;
+}
+
+.btn-lg {
+  min-height: 50px;
+  padding-inline: 22px;
+}
+
+.btn-sm {
+  min-height: 32px;
+  padding-inline: 14px;
+}
+
+.btn.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.28) 48%, transparent 76%);
+  transform: translateX(-130%);
+  transition: transform 620ms var(--design-easing, ease);
+}
+
+.btn.btn-primary:hover:not(:disabled)::after {
+  transform: translateX(130%);
+}
+
+.btn.btn-primary > * {
+  position: relative;
+  z-index: 1;
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  transform: none !important;
+  box-shadow: none;
+}
+
+.field-control {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: var(--radius-control) !important;
+  background: var(--input-background) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
+  transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease,
+    transform 200ms ease;
+}
+
+.field-control:hover:not(:focus-within) {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border)) !important;
+}
+
+.field-control:focus-within {
+  transform: translateY(-1px);
+  border-color: var(--primary) !important;
+  background: color-mix(in srgb, var(--input-background) 82%, var(--primary) 18%) !important;
+}
+
+.field-control.has-error {
+  border-color: color-mix(in srgb, var(--danger) 70%, transparent) !important;
+}
+
+.field-icon,
+.field-reveal {
+  color: var(--muted);
+}
+
+.field-reveal {
+  border-radius: var(--radius-pill);
+  transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.field-reveal:hover,
+.field-reveal:focus-visible {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.progress,
+.progress-bar {
+  border-radius: var(--radius-pill);
+}
+
+.progress {
+  overflow: hidden;
+}
+
+.progress-bar {
+  position: relative;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent);
+  transition: width 500ms var(--design-easing, ease);
+}
+
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.32) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: mirror-progress 2.2s linear infinite;
+}
+
+.skeleton,
+.skeleton-card .skeleton,
+.analytics-skeleton .skeleton {
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--foreground) 6%, transparent) 20%,
+    color-mix(in srgb, var(--foreground) 13%, transparent) 42%,
+    color-mix(in srgb, var(--foreground) 6%, transparent) 64%
+  );
+  background-size: 220% 100%;
+  animation: mirror-skeleton 1.7s ease-in-out infinite;
+}
+
+/* ---------- Mirror glass auth shell ---------- */
+
+.auth-shell {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 30%),
+    radial-gradient(circle at 92% 86%, color-mix(in srgb, var(--cyan, var(--primary)) 10%, transparent), transparent 34%),
+    var(--background);
+}
+
+.auth-aside {
+  min-height: 100vh;
+  min-height: 100dvh;
+  border-right-color: var(--glass-border);
+}
+
+.auth-aside > :not(.animated-backdrop):not(.auth-mirror-field) {
+  position: relative;
+  z-index: 2;
+}
+
+.auth-mirror-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mirror-light {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(58px);
+  opacity: 0.42;
+  will-change: transform;
+}
+
+.mirror-light-one {
+  top: -14%;
+  left: -12%;
+  width: 46%;
+  height: 42%;
+  background: color-mix(in srgb, var(--primary) 42%, transparent);
+  animation: mirror-float-one 18s ease-in-out infinite alternate;
+}
+
+.mirror-light-two {
+  right: -18%;
+  bottom: -10%;
+  width: 52%;
+  height: 46%;
+  background: color-mix(in srgb, var(--cyan, var(--primary)) 30%, transparent);
+  animation: mirror-float-two 22s ease-in-out infinite alternate;
+}
+
+.mirror-light-three {
+  top: 34%;
+  left: 38%;
+  width: 28%;
+  height: 26%;
+  background: rgba(255, 255, 255, 0.14);
+  animation: mirror-float-one 26s ease-in-out infinite alternate-reverse;
+}
+
+.mirror-wave {
+  position: absolute;
+  inset: auto -20% -28% -20%;
+  height: 62%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--primary) 22%, transparent), transparent 68%);
+  filter: blur(34px);
+  animation: mirror-wave 14s ease-in-out infinite alternate;
+}
+
+.auth-main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(22px, 4vw, 52px);
+  overflow-y: auto;
+}
+
+.auth-card {
+  position: relative;
+  width: min(100%, 460px);
+  max-width: 460px;
+  padding: clamp(26px, 3.5vw, 38px);
+  border-radius: var(--radius-panel) !important;
+  overflow: hidden;
+  animation: mirror-card-in 620ms var(--design-easing, ease) both;
+}
+
+.auth-card-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--mirror-sheen);
+}
+
+.auth-card > :not(.auth-card-shine) {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-back {
+  margin-bottom: 22px;
+}
+
+.auth-card-head {
+  margin-bottom: 20px;
+}
+
+.auth-card-head h1 {
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: -0.04em;
+}
+
+.auth-card-head p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-form .field {
+  margin-bottom: 14px;
+}
+
+.auth-form .field-control {
+  min-height: 50px;
+  padding: 0 16px;
+}
+
+.auth-form .field-input {
+  padding: 0;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.auth-form .field-label {
+  margin-bottom: 2px;
+  color: var(--muted);
+}
+
+.inline-alert {
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
+}
+
+.remember-row {
+  margin: -2px 0 18px;
+}
+
+.remember-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 11.5px;
+  user-select: none;
+}
+
+.remember-check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.remember-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--input-background) 80%, transparent);
+  color: transparent;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.remember-check input:checked + .remember-mark {
+  border-color: var(--primary);
+  background: var(--accent-gradient);
+  color: var(--button-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.remember-check input:focus-visible + .remember-mark {
+  box-shadow: var(--focus-ring);
+}
+
+.oauth-stack {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.oauth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--input-background) 78%, transparent);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent),
+    0 10px 26px -20px rgba(2, 6, 23, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.oauth-btn:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 46%, transparent);
+  background: color-mix(in srgb, var(--input-background) 70%, var(--primary) 12%);
+  box-shadow: 0 16px 36px -22px color-mix(in srgb, var(--primary) 60%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent);
+}
+
+.oauth-btn:active {
+  transform: translateY(0);
+}
+
+.oauth-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.oauth-btn-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 18px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+}
+
+:root[data-theme='light'] .auth-card,
+:root[data-theme='light'] .oauth-btn {
+  --mirror-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.72), transparent 42%, rgba(255, 255, 255, 0.28));
+}
+
+/* ---------- Overflow hardening ---------- */
+
+.app-shell,
+.app-main,
+.app-content,
+.page,
+.repository-shell,
+.auth-card,
+.auth-form,
+.oauth-stack,
+.field,
+.field-control,
+.card,
+.panel,
+.metric-card,
+.stat-card,
+.admin-card,
+.repo-card,
+.analytics-panel,
+.dash-panel,
+.chart-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.auth-card h1,
+.auth-card h2,
+.auth-card p,
+.repo-description,
+.page-header-text h1,
+.field-hint,
+.field-error,
+.inline-alert span {
+  overflow-wrap: anywhere;
+}
+
+.table-wrap,
+.markdown-table-wrap,
+.code-block-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.mermaid-svg,
+.mermaid-svg svg {
+  max-width: 100%;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes mirror-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mirror-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mirror-float-one {
+  from {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(8%, 6%, 0) scale(1.12);
+  }
+}
+
+@keyframes mirror-float-two {
+  from {
+    transform: translate3d(4%, 5%, 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(-7%, -4%, 0) scale(1);
+  }
+}
+
+@keyframes mirror-wave {
+  from {
+    transform: translate3d(-4%, 0, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate3d(4%, 2%, 0) rotate(3deg);
+  }
+}
+
+@keyframes mirror-progress {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+@keyframes mirror-skeleton {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 980px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-aside {
+    display: none;
+  }
+
+  .auth-main {
+    min-height: 100dvh;
+    padding: 24px 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 28px 22px;
+  }
+
+  .card,
+  .panel,
+  .metric-card,
+  .stat-card,
+  .admin-card,
+  .repo-card {
+    border-radius: 20px;
+  }
+
+  .analytics-panel,
+  .dash-panel,
+  .chart-shell {
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 430px) {
+  .auth-main {
+    padding: 18px 14px;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+  }
+
+  .oauth-btn {
+    min-height: 46px;
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+
+  .auth-divider {
+    font-size: 9.5px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .auth-card {
+    max-width: 480px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .modal,
+  .modal-content,
+  .command-palette {
+    animation: none !important;
+  }
+
+  .mirror-light,
+  .mirror-wave,
+  .progress-bar::after,
+  .skeleton,
+  .btn.btn-primary::after {
+    animation: none !important;
+  }
+
+  .oauth-btn:hover,
+  .btn:hover:not(:disabled),
+  .field-control:focus-within {
+    transform: none !important;
+  }
+}

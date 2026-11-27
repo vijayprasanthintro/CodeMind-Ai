@@ -343,8 +343,8 @@ export default function Settings() {
             </div>
             <div className="theme-options">
               {[
-                { value: 'light', label: 'Light', description: 'White-first neutral surfaces. Default.' },
-                { value: 'dark', label: 'Dark', description: 'Low-light neutral charcoal workspace.' },
+                { value: 'light', label: 'Light', description: 'Bright blue-tinted glass surfaces.' },
+                { value: 'dark', label: 'Dark', description: 'Deep midnight navy with electric-blue ambient lighting. Default.' },
                 { value: 'system', label: 'System', description: 'Follow your operating system preference.' }
               ].map((option) => (
                 <button

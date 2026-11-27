@@ -107,6 +107,8 @@ GitHub OAuth strengthens this flow:
 - `POST /github/disconnect` clears the stored token.
 - Public repository import uses unauthenticated GitHub API requests when no token exists. Owner/repo segments are validated before proxying, and upstream rate-limit/not-found responses are surfaced rather than hidden.
 - Global design tokens are non-secret values only. No OAuth client secret, AI key or stored token is included in `/api/admin/design` or `/api/design/theme`.
+- Theme publication is admin-only and validated against exactly four preset ids plus a small allow-list of hex color keys; invalid input is rejected before any database write, leaving the previously published theme intact.
+- Design Studio preview is a browser-local React state change. It never calls `PUT /api/admin/design`, so other users and subsequent sessions continue to see the published theme until an admin explicitly applies it.
 
 > Changing `ENCRYPTION_KEY` invalidates all stored user secrets.
 

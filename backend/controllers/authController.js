@@ -82,7 +82,9 @@ const login = asyncHandler(async (req, res) => {
   });
 
   const token = signAccessToken(user);
-  res.cookie(cookieName, token, cookieOptions());
+  // Absent rememberMe keeps the original 7-day cookie for existing API clients;
+  // the login UI always sends an explicit boolean for its Remember me control.
+  res.cookie(cookieName, token, cookieOptions({ rememberMe: req.body.rememberMe }));
 
   res.json({
     success: true,

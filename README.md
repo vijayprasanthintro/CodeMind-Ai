@@ -48,7 +48,7 @@ Built as a production-shaped MERN application: React + Vite frontend, Express + 
 | Relationships | Interactive import graph with depth control, focus mode, degree ranking, reverse-dependency impact scoring and suggestions |
 | Tests | Jest, Vitest, Mocha and Pytest targets; persisted AI/static suggested plans with generated-not-executed status; download as a test file |
 | Settings | Profile, account, GitHub connection, AI provider, dark-first/light/system theme, persisted notification preferences, security facts, current session |
-| UX | Dark-first premium design with a polished light theme, original ambient animations, grouped collapsible sidebar, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
+| UX | One globally published design identity from four complete presets (Obsidian Glass, Crystal White, Graphite Luxury, Monochrome Fusion), dark/light/system preference, admin-only Design Studio with local preview, original ambient animations, grouped collapsible sidebar, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
 
 ## How the RAG pipeline works
 
@@ -183,8 +183,15 @@ The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `V
 | `MONGODB_URI` | **Production** | local MongoDB | Database connection string |
 | `JWT_SECRET` | **Production** | dev fallback | JWT signing secret, 32+ chars |
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime |
-| `FRONTEND_URL` | **Production** | `http://localhost:5173` | CORS allow-list and OAuth redirect origin, comma separated |
-| `BACKEND_URL` | No | `http://localhost:5000` | Public backend origin used to derive the OAuth callback URL |
+| `FRONTEND_URL` | **Production** | `http://localhost:5173` | Primary CORS/OAuth/password-reset redirect origin, comma separated |
+| `CORS_ORIGIN` | No | empty | Additional comma-separated browser origins; does not change redirects |
+| `BACKEND_URL` | No | `http://localhost:5000` | Public backend origin used to derive OAuth callback URLs |
+| `COOKIE_DOMAIN` | No | empty | Optional shared cookie domain; leave unset for cross-domain Vercel/Suga auth |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No | empty | Google provider login credentials |
+| `GOOGLE_CALLBACK_URL` | No | `${BACKEND_URL}/api/auth/google/callback` | Must match Google Cloud Console exactly |
+| `GOOGLE_OAUTH_SCOPES` | No | `openid email profile` | Google login scopes |
+| `GITHUB_CALLBACK_URL` | No | `${BACKEND_URL}/api/auth/github/callback` | GitHub **login** callback, distinct from repository OAuth |
+| `GITHUB_LOGIN_SCOPES` | No | `read:user user:email` | GitHub login scopes; private email requires `user:email` |
 | `AI_PROVIDER` | No | `openai` | `openai`, `ollama`, `custom`, `none` |
 | `AI_API_KEY` | No | empty | Server-level AI key fallback |
 | `AI_BASE_URL` | No | `https://api.openai.com/v1` | OpenAI-compatible base URL |
@@ -212,12 +219,24 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # ENC
 
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | Yes | `http://localhost:5000/api` | API base URL **including** `/api` |
+| `VITE_API_URL` | Yes | `http://localhost:5000/api` | API base URL **including** `/api`; use `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api` for the current production build |
+
+### Provider sign-in (Google / GitHub)
+
+Provider login is separate from GitHub repository connection. Register these exact production callbacks:
+
+| Provider | Callback URL |
+| --- | --- |
+| Google | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/google/callback` |
+| GitHub login | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/auth/github/callback` |
+| GitHub repository authorization | `https://kz2znqcpupmw-production-1z4l7yvu.us-central1.suga.run/api/github/oauth/callback` |
+
+Successful provider sign-in sets the httpOnly `cm_token` cookie and redirects to `/login?auth=success`; the SPA restores the session with `/api/auth/me`. No token is placed in the URL. See `docs/DEPLOYMENT.md` for the complete Suga/Vercel variable list and provider setup steps.
 
 ### GitHub connection
 
 - **Public import:** paste a GitHub URL or `owner/repo`; public repositories can be imported without a stored token. The UI shows parsed details, branches and import progress.
-- **Method A — OAuth (preferred):** create a GitHub OAuth app with Homepage URL `FRONTEND_URL` and Callback URL `GITHUB_OAUTH_CALLBACK_URL`, set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` on the backend, then use **Connect with GitHub** in Settings or the GitHub page. OAuth is required for private repository access unless a PAT is supplied.
+- **Method A — OAuth (preferred):** create a GitHub OAuth app with Homepage URL `FRONTEND_URL` and Callback URL `GITHUB_OAUTH_CALLBACK_URL`, set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` on the backend, then use **Connect with GitHub** in Settings or the GitHub page. OAuth is required for private repository access unless a PAT is supplied. This repository authorization flow is separate from the **Continue with GitHub** login button, which uses `GITHUB_CALLBACK_URL`.
 - **Method B — PAT fallback:** use a classic personal access token with `repo` for private repositories (or minimum required public scopes). Tokens are validated and AES-256-GCM encrypted server-side; they are never stored in the browser or returned by the API.
 - The exact 17-step PAT guide, official documentation link and warning are shown inline wherever a token is requested and documented in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#5-github-oauth-and-personal-access-tokens).
 
@@ -304,18 +323,22 @@ All responses use a consistent envelope:
 | `GET` | `/api/admin/summary` | Admin-only platform overview |
 | `GET` | `/api/admin/users` | Admin-only user list |
 | `PATCH` | `/api/admin/users/:id` | Admin-only role and status update |
+| `GET` | `/api/admin/projects` | Admin-only project management list |
+| `GET` | `/api/admin/analysis` | Admin-only AI/architecture/test-plan history |
+| `GET` | `/api/admin/analytics` | Admin-only real platform analytics |
+| `GET` | `/api/admin/settings` | Admin-only read-only platform settings |
 | `GET` | `/api/admin/activity` | Admin-only platform activity |
 | `GET` | `/api/admin/audit-logs` | Admin-only audit log |
-| `GET/PUT` | `/api/admin/design` | Admin-only global design settings |
-| `POST` | `/api/admin/design/reset` | Reset global design settings |
+| `GET/PUT` | `/api/admin/design` | Admin-only four-preset Design Studio |
+| `POST` | `/api/admin/design/reset` | Restore the default published identity |
 
 Full request/response examples: [`docs/API.md`](docs/API.md).
 
 ## Testing
 
 ```bash
-cd backend && npm test     # 58 tests: auth, repositories, AI, architecture, settings, GitHub, admin, design, activity, analytics, tenant scoping
-cd frontend && npm test    # 53 tests: formatting, graphs, charts, UI primitives, routing, login, admin/theme, GitHub guide, file tree
+cd backend && npm test     # 61 tests: auth, repositories, AI, architecture, settings, GitHub, admin, four-preset design, activity, analytics, tenant scoping
+cd frontend && npm test    # 59 tests: formatting, graphs, charts, UI primitives, routing, login, admin/theme, Design Studio, GitHub guide, file tree
 ```
 
 Backend tests use `mongodb-memory-server` (no external database required) and exercise a real ZIP upload + indexing run. Frontend tests use jsdom and Testing Library.
@@ -337,7 +360,7 @@ Backend tests use `mongodb-memory-server` (no external database required) and ex
 - Repository access is scoped to the owning user on every query.
 - Admin routes require a server-assigned `role: 'admin'`; there is no seeded admin credential. Self-demotion/self-deactivation and removal of the last active administrator are rejected.
 - Administrative role/status changes and design changes are written to an append-only audit log.
-- Global theme tokens are non-secret design values; no API key, OAuth secret or token is exposed through design/admin responses.
+- Global theme tokens are non-secret design values; no API key, OAuth secret or token is exposed through design/admin responses. Only the four published preset ids and validated hex token overrides are accepted by the design validator.
 
 See [`docs/SECURITY.md`](docs/SECURITY.md) for details and operational guidance.
 

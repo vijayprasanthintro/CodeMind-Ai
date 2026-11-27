@@ -347,7 +347,7 @@ function FlowDiagramInner({
               pannable
               zoomable
               nodeStrokeWidth={2}
-              nodeColor="#94a3b8"
+              nodeColor="var(--primary)"
               maskColor="rgba(255,255,255,0.72)"
               style={{ width: 130, height: 84 }}
             />
