@@ -17,7 +17,7 @@ async function getOrCreateSettings(userId) {
   if (!settings) {
     settings = await UserSettings.create({
       user: userId,
-      theme: 'dark',
+      theme: 'light',
       ai: defaultAISettings()
     });
     settings = await UserSettings.findById(settings._id).select('+ai.apiKeyEncrypted +github.tokenEncrypted');
@@ -51,6 +51,11 @@ function publicSettings(settings) {
     preferences: {
       defaultRepository: settings.preferences?.defaultRepository || null,
       compactSidebar: Boolean(settings.preferences?.compactSidebar)
+    },
+    notifications: {
+      indexingAlerts: settings.notifications?.indexingAlerts !== false,
+      productUpdates: Boolean(settings.notifications?.productUpdates),
+      weeklyDigest: Boolean(settings.notifications?.weeklyDigest)
     },
     updatedAt: settings.updatedAt
   };

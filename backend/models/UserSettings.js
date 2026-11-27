@@ -12,7 +12,7 @@ const settingsSchema = new mongoose.Schema(
     theme: {
       type: String,
       enum: ['dark', 'light', 'system'],
-      default: 'dark'
+      default: 'light'
     },
     ai: {
       provider: {
@@ -36,6 +36,11 @@ const settingsSchema = new mongoose.Schema(
     preferences: {
       defaultRepository: { type: mongoose.Schema.Types.ObjectId, ref: 'Repository' },
       compactSidebar: { type: Boolean, default: false }
+    },
+    notifications: {
+      indexingAlerts: { type: Boolean, default: true },
+      productUpdates: { type: Boolean, default: false },
+      weeklyDigest: { type: Boolean, default: false }
     }
   },
   {

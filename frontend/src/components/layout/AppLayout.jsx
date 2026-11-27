@@ -12,6 +12,8 @@ const QUICK_LINKS = [
   { label: 'All repositories', to: '/repositories' },
   { label: 'Add repository', to: '/repositories/new' },
   { label: 'AI conversations', to: '/conversations' },
+  { label: 'Activity', to: '/activity' },
+  { label: 'GitHub connections', to: '/github' },
   { label: 'Settings', to: '/settings' }
 ];
 

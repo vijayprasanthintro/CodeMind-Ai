@@ -32,7 +32,8 @@ const updateSettings = asyncHandler(async (req, res) => {
     newPassword,
     ai,
     githubToken,
-    disconnectGithub
+    disconnectGithub,
+    notifications
   } = req.body;
 
   if (name) user.name = name;
@@ -50,6 +51,18 @@ const updateSettings = asyncHandler(async (req, res) => {
   }
 
   if (theme) settings.theme = theme;
+
+  if (notifications && typeof notifications === 'object') {
+    if (typeof notifications.indexingAlerts === 'boolean') {
+      settings.notifications.indexingAlerts = notifications.indexingAlerts;
+    }
+    if (typeof notifications.productUpdates === 'boolean') {
+      settings.notifications.productUpdates = notifications.productUpdates;
+    }
+    if (typeof notifications.weeklyDigest === 'boolean') {
+      settings.notifications.weeklyDigest = notifications.weeklyDigest;
+    }
+  }
 
   if (ai && typeof ai === 'object') {
     if (ai.provider) settings.ai.provider = ai.provider;

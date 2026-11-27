@@ -63,14 +63,20 @@ Add these in **Variables**:
 | `JWT_SECRET` | 48+ random bytes, hex |
 | `JWT_EXPIRES_IN` | `7d` |
 | `ENCRYPTION_KEY` | 32+ random bytes, hex |
-| `FRONTEND_URL` | `https://your-app.vercel.app` (comma separate preview domains) |
+| `FRONTEND_URL` | `https://your-app.vercel.app` (comma separate preview domains); also the OAuth app Homepage URL |
+| `BACKEND_URL` | `https://<your-service>.up.railway.app` (used to derive the callback URL) |
 | `AI_PROVIDER` | `openai` (or `ollama` / `custom` / `none`) |
 | `AI_API_KEY` | server-level key (optional) |
 | `AI_BASE_URL` | `https://api.openai.com/v1` |
 | `AI_MODEL` | `gpt-4o-mini` |
 | `AI_EMBEDDING_MODEL` | `text-embedding-3-small` |
+| `GITHUB_CLIENT_ID` | OAuth app client ID (optional; enables OAuth connect) |
+| `GITHUB_CLIENT_SECRET` | OAuth app client secret (optional) |
+| `GITHUB_OAUTH_CALLBACK_URL` | `https://<your-service>.up.railway.app/api/github/oauth/callback` (must match GitHub exactly) |
+| `GITHUB_OAUTH_SCOPES` | `read:user repo` (needed for private repositories) |
 | `MAX_UPLOAD_MB` | `50` |
 | `MAX_INDEX_FILES` | `4000` |
+| `MAX_FILE_BYTES` | `400000` |
 | `LOG_LEVEL` | `info` |
 
 Generate secrets locally:
@@ -147,23 +153,69 @@ Add every Vercel preview domain you intend to use, or disable preview deployment
 
 ---
 
-## 5. Post-deployment checklist
+## 5. GitHub OAuth and personal access tokens
+
+### 5.1 OAuth app (preferred)
+
+1. In GitHub, open **Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. Set **Application name** to `CodeMind AI`.
+3. Set **Homepage URL** to the frontend origin, e.g. `https://your-app.vercel.app`.
+4. Set **Authorization callback URL** to the backend callback, e.g. `https://<your-service>.up.railway.app/api/github/oauth/callback`.
+5. Register the application, copy the **Client ID**, generate a **Client secret**, and set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `GITHUB_OAUTH_CALLBACK_URL` on the backend.
+6. Redeploy the backend. **Connect with GitHub** now appears in Settings, the GitHub page and New Repository.
+7. For local development, register `http://localhost:5173` as the homepage and `http://localhost:5000/api/github/oauth/callback` as the callback.
+
+The OAuth state is a signed JWT with purpose `github-oauth` and a 10-minute expiry. The callback is public because GitHub redirects the browser there, but it never returns tokens to the browser: the backend encrypts the token at rest and redirects to `/github` with connection status only.
+
+### 5.2 Personal access token (fallback)
+
+Use this only when an OAuth app is unavailable. The exact in-app guide and these 17 steps are shown wherever a token is requested:
+
+1. Open GitHub: https://github.com
+2. Log in to your GitHub account.
+3. Click your profile picture.
+4. Open Settings.
+5. Scroll down and select Developer settings.
+6. Select Personal access tokens.
+7. Select Tokens (classic).
+8. Click Generate new token.
+9. Select Generate new token (classic).
+10. Enter a descriptive token name, such as CodeMind AI.
+11. Set an appropriate expiration date.
+12. Select the minimum permissions required for your intended repository access.
+13. For private repository read access, select the appropriate repo permission.
+14. Generate the token.
+15. Copy the token immediately.
+16. Paste it into the CodeMind AI GitHub connection form.
+17. Click Connect GitHub.
+
+> **GitHub only displays the complete token once. Store it securely. Never share your token with anyone.**
+
+Official documentation: [Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
+
+Tokens are validated against the GitHub API, encrypted with AES-256-GCM on the server, never returned by any endpoint, and never written to localStorage. **Disconnect GitHub** clears the stored token.
+
+## 6. Post-deployment checklist
 
 - [ ] `GET /api/health` returns `ok` and `database: connected`.
 - [ ] Register a new account on the Vercel URL.
+- [ ] Confirm the default theme is **Premium White/Light**; switch to dark and back in Settings and refresh to verify persistence.
 - [ ] Upload a small ZIP (without `node_modules`) and confirm indexing reaches **Ready**.
+- [ ] Open the **Dashboard** and confirm metrics come only from real repositories.
 - [ ] Open **Code** and confirm source renders with line numbers.
 - [ ] If AI is configured: send a chat message and confirm citations link to lines.
 - [ ] If AI is not configured: chat shows the configuration notice, architecture still generates.
-- [ ] Generate architecture diagrams (six tabs render).
-- [ ] Open **Relationships**, focus a file, confirm impact analysis appears.
+- [ ] Generate architecture: five React Flow tabs render without node overlap; try zoom, fit, fullscreen, search, collapse, PNG/SVG/JSON export. ER and sequence diagrams still render with Mermaid.
+- [ ] Open **Relationships**, focus a file, confirm impact analysis and the interactive graph appear.
 - [ ] Generate a test plan and download it.
-- [ ] Connect GitHub in Settings and list repositories.
-- [ ] Change theme, refresh, confirm persistence.
+- [ ] Connect GitHub with OAuth (or PAT fallback), list repositories, select a branch, and import one repository.
+- [ ] Disconnect GitHub and confirm private repository access stops.
+- [ ] Check charts on a phone viewport: labels and legends remain readable without horizontal overflow.
+- [ ] Toggle notification preferences and confirm they persist.
 
 ---
 
-## 6. Operational notes
+## 7. Operational notes
 
 ### Uploads and indexing
 
@@ -190,7 +242,7 @@ Add every Vercel preview domain you intend to use, or disable preview deployment
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -203,4 +255,8 @@ Add every Vercel preview domain you intend to use, or disable preview deployment
 | Indexing stuck | Process restarted mid-run | Re-index; ensure the volume is mounted |
 | `REPORT_NOT_FOUND` | Architecture not generated yet | Click **Generate architecture** |
 | GitHub import fails | Token lacks scopes | Fine-grained: Contents (read) + Metadata (read); Classic: `repo` |
+| `GITHUB_OAUTH_NOT_CONFIGURED` | OAuth client vars missing | Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, then redeploy backend |
+| GitHub OAuth returns `redirect_uri_mismatch` | Callback URL differs from GitHub app registration | Make `GITHUB_OAUTH_CALLBACK_URL` exactly match the registered callback |
+| `GitHub connection state expired` | OAuth flow took over 10 minutes or state was tampered with | Retry **Connect with GitHub** |
+| `GitHub token is invalid or revoked` | Token was revoked or removed | Disconnect and reconnect; the stored token is cleared automatically |
 | Mongo connection timeout | Atlas IP allow-list | Add `0.0.0.0/0` or Railway egress IPs |

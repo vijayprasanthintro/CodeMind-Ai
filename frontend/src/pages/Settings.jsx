@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
   CheckCircle2,
   Github,
+  Globe2,
   KeyRound,
+  Laptop,
   Lock,
+  MonitorSmartphone,
   Palette,
   Save,
   Server,
@@ -24,6 +28,8 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { settingsService } from '../services/settingsService';
+import { githubService } from '../services/githubService';
+import GitHubPatGuide from '../components/GitHubPatGuide';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { AI_PROVIDERS } from '../utils/constants';
 import { formatDateTime, getErrorMessage } from '../utils/format';
@@ -33,7 +39,8 @@ const SECTIONS = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'ai', label: 'AI provider', icon: Sparkles },
   { id: 'github', label: 'GitHub', icon: Github },
-  { id: 'security', label: 'Password', icon: Lock }
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'security', label: 'Security', icon: Lock }
 ];
 
 export default function Settings() {
@@ -45,6 +52,13 @@ export default function Settings() {
   const [testing, setTesting] = useState(false);
   const [aiConfigured, setAiConfigured] = useState(false);
   const [github, setGithub] = useState({ connected: false, username: '', connectedAt: null });
+  const [oauthConfigured, setOauthConfigured] = useState(false);
+  const [connectingGithub, setConnectingGithub] = useState(false);
+  const [notifications, setNotifications] = useState({
+    indexingAlerts: true,
+    productUpdates: false,
+    weeklyDigest: false
+  });
   const [error, setError] = useState('');
   const [testResult, setTestResult] = useState(null);
   const [profile, setProfile] = useState({ name: '', email: '' });
@@ -73,8 +87,15 @@ export default function Settings() {
         if (cancelled) return;
         setAiConfigured(Boolean(data.aiConfigured));
         setGithub(data.settings.github || { connected: false });
+        setNotifications(
+          data.settings.notifications || { indexingAlerts: true, productUpdates: false, weeklyDigest: false }
+        );
         setProfile({ name: user?.name || '', email: user?.email || '' });
         setAi((current) => ({ ...current, ...data.settings.ai }));
+        githubService
+          .status()
+          .then((status) => setOauthConfigured(Boolean(status.oauthConfigured)))
+          .catch(() => setOauthConfigured(false));
       })
       .catch((requestError) => setError(getErrorMessage(requestError, 'Could not load settings')))
       .finally(() => {
@@ -98,6 +119,7 @@ export default function Settings() {
       setAiConfigured(Boolean(data.aiConfigured));
       setGithub(data.settings.github || github);
       setAi((current) => ({ ...current, ...data.settings.ai, apiKey: '' }));
+      if (data.settings.notifications) setNotifications(data.settings.notifications);
       setGithubToken('');
       if (data.user) setProfile({ name: data.user.name, email: data.user.email });
       await refresh();
@@ -189,6 +211,52 @@ export default function Settings() {
     await save({ theme: nextTheme }, 'Theme updated');
   };
 
+  const saveNotifications = async (event) => {
+    event.preventDefault();
+    await save({ notifications }, 'Notification preferences saved');
+  };
+
+  const startGithubOAuth = async () => {
+    setConnectingGithub(true);
+    setError('');
+    try {
+      const data = await githubService.oauthStart();
+      window.location.href = data.url;
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, 'GitHub OAuth is not configured on this server'));
+      setConnectingGithub(false);
+    }
+  };
+
+  const sessionInfo = useMemo(() => {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const browser = /Edg\//.test(ua)
+      ? 'Microsoft Edge'
+      : /Chrome\//.test(ua)
+        ? 'Google Chrome'
+        : /Firefox\//.test(ua)
+          ? 'Mozilla Firefox'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : 'Current browser';
+    const platform = /Windows/.test(ua)
+      ? 'Windows'
+      : /Mac OS/.test(ua)
+        ? 'macOS'
+        : /Android/.test(ua)
+          ? 'Android'
+          : /iPhone|iPad/.test(ua)
+            ? 'iOS'
+            : 'Desktop';
+    let timezone = 'Unknown';
+    try {
+      timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown';
+    } catch (error) {
+      timezone = 'Unknown';
+    }
+    return { browser, platform, timezone };
+  }, []);
+
   if (loading) {
     return (
       <div className="page">
@@ -275,9 +343,9 @@ export default function Settings() {
             </div>
             <div className="theme-options">
               {[
-                { value: 'dark', label: 'Dark', description: 'Deep navy, the default workspace.' },
-                { value: 'light', label: 'Light', description: 'High-contrast light surfaces.' },
-                { value: 'system', label: 'System', description: 'Follow your OS preference.' }
+                { value: 'light', label: 'Light', description: 'White-first neutral surfaces. Default.' },
+                { value: 'dark', label: 'Dark', description: 'Low-light neutral charcoal workspace.' },
+                { value: 'system', label: 'System', description: 'Follow your operating system preference.' }
               ].map((option) => (
                 <button
                   key={option.value}
@@ -448,11 +516,32 @@ export default function Settings() {
                 <h2>
                   <Github size={17} /> GitHub
                 </h2>
-                <p>Import public or private repositories through a personal access token.</p>
+                <p>Connect with GitHub OAuth, or use a personal access token as a fallback.</p>
               </div>
               <Badge tone={github.connected ? 'success' : 'neutral'} dot>
                 {github.connected ? github.username || 'Connected' : 'Not connected'}
               </Badge>
+            </div>
+
+            <div className="github-connect-actions" style={{ justifyContent: 'flex-start', marginBottom: 16 }}>
+              <Button
+                icon={Github}
+                onClick={startGithubOAuth}
+                loading={connectingGithub}
+                disabled={!oauthConfigured}
+                title={
+                  oauthConfigured
+                    ? 'Authorize CodeMind with GitHub'
+                    : 'Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET on the backend to enable OAuth'
+                }
+              >
+                {github.connected ? 'Reconnect with GitHub' : 'Connect with GitHub'}
+              </Button>
+              {!oauthConfigured ? (
+                <span style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>
+                  OAuth is not configured on this deployment — use a token below.
+                </span>
+              ) : null}
             </div>
 
             {github.connected ? (
@@ -489,10 +578,12 @@ export default function Settings() {
               />
               <div className="settings-actions">
                 <Button type="submit" icon={ShieldCheck} loading={saving}>
-                  {github.connected ? 'Replace token' : 'Connect GitHub'}
+                  {github.connected ? 'Replace token' : 'Connect with token'}
                 </Button>
               </div>
             </form>
+
+            <GitHubPatGuide />
 
             <div className="settings-note">
               <ShieldCheck size={15} />
@@ -500,7 +591,72 @@ export default function Settings() {
                 <strong>Token handling</strong>
                 <p>
                   The token is validated against the GitHub API, encrypted with AES-256-GCM and never sent back to
-                  the browser. Revoke it on GitHub at any time.
+                  the browser. Revoke it on GitHub at any time. OAuth access tokens follow the same storage rules.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="panel" id="notifications">
+            <div className="panel-head">
+              <h2>
+                <Bell size={17} /> Notifications
+              </h2>
+              <p>Choose which workspace events should reach you. Preferences are stored with your account.</p>
+            </div>
+            <form onSubmit={saveNotifications} className="settings-form">
+              <label className="toggle-field">
+                <input
+                  type="checkbox"
+                  checked={notifications.indexingAlerts}
+                  onChange={(event) =>
+                    setNotifications((current) => ({ ...current, indexingAlerts: event.target.checked }))
+                  }
+                />
+                <span>
+                  <strong>Indexing alerts</strong>
+                  <span>Notify me when a repository finishes indexing or fails.</span>
+                </span>
+              </label>
+              <label className="toggle-field">
+                <input
+                  type="checkbox"
+                  checked={notifications.productUpdates}
+                  onChange={(event) =>
+                    setNotifications((current) => ({ ...current, productUpdates: event.target.checked }))
+                  }
+                />
+                <span>
+                  <strong>Product updates</strong>
+                  <span>Occasional notes about new CodeMind capabilities.</span>
+                </span>
+              </label>
+              <label className="toggle-field">
+                <input
+                  type="checkbox"
+                  checked={notifications.weeklyDigest}
+                  onChange={(event) =>
+                    setNotifications((current) => ({ ...current, weeklyDigest: event.target.checked }))
+                  }
+                />
+                <span>
+                  <strong>Weekly digest</strong>
+                  <span>A summary of repository and AI activity in your workspace.</span>
+                </span>
+              </label>
+              <div className="settings-actions">
+                <Button type="submit" icon={Save} loading={saving}>
+                  Save notifications
+                </Button>
+              </div>
+            </form>
+            <div className="settings-note">
+              <Server size={15} />
+              <div>
+                <strong>Delivery</strong>
+                <p>
+                  Preferences are persisted now. Outbound email delivery requires an SMTP provider in the backend
+                  environment; until then, critical indexing status is always visible in the app.
                 </p>
               </div>
             </div>
@@ -509,8 +665,65 @@ export default function Settings() {
           <section className="panel" id="security">
             <div className="panel-head">
               <h2>
-                <Lock size={17} /> Change password
+                <Lock size={17} /> Security
               </h2>
+              <p>Update your password and review how credentials are protected.</p>
+            </div>
+
+            <div className="security-facts" style={{ marginBottom: 18 }}>
+              <div className="security-fact">
+                <ShieldCheck size={15} />
+                <div>
+                  <strong>Password hashing</strong>
+                  <span>bcrypt with a per-user salt; plaintext is never stored.</span>
+                </div>
+              </div>
+              <div className="security-fact">
+                <KeyRound size={15} />
+                <div>
+                  <strong>Encrypted secrets</strong>
+                  <span>AI keys and GitHub tokens use AES-256-GCM at rest.</span>
+                </div>
+              </div>
+              <div className="security-fact">
+                <MonitorSmartphone size={15} />
+                <div>
+                  <strong>Scoped sessions</strong>
+                  <span>JWT sessions expire automatically and are bound to your account.</span>
+                </div>
+              </div>
+              <div className="security-fact">
+                <Globe2 size={15} />
+                <div>
+                  <strong>No token exposure</strong>
+                  <span>Secrets are never returned by the API or written to the browser.</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="panel-head" style={{ marginTop: 8 }}>
+              <h3 style={{ fontSize: 14 }}>Current session</h3>
+              <p>This device is signed in to your CodeMind workspace.</p>
+            </div>
+            <div className="session-row">
+              <span className="session-icon">
+                <Laptop size={16} />
+              </span>
+              <div className="session-text">
+                <strong>
+                  {sessionInfo.browser} on {sessionInfo.platform}
+                </strong>
+                <span>
+                  {sessionInfo.timezone} · signed in as {user?.email || 'your account'}
+                </span>
+              </div>
+              <Badge tone="success" dot>
+                Active
+              </Badge>
+            </div>
+
+            <div className="panel-head" style={{ marginTop: 20 }}>
+              <h3 style={{ fontSize: 14 }}>Change password</h3>
               <p>You must confirm your current password before setting a new one.</p>
             </div>
             <form onSubmit={savePassword} className="settings-form">

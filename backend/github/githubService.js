@@ -4,8 +4,10 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const ApiError = require('../utils/ApiError');
 const logger = require('../utils/logger');
+const env = require('../config/env');
 
 const API_BASE = 'https://api.github.com';
+const OAUTH_BASE = 'https://github.com/login/oauth';
 
 function headers(token) {
   const result = {
@@ -116,6 +118,59 @@ async function downloadZipball(token, owner, repo, branch, destination) {
   return { size: stat.size };
 }
 
+function oauthConfigured() {
+  return Boolean(env.github.clientId && env.github.clientSecret);
+}
+
+function getOAuthAuthorizeUrl(state) {
+  if (!oauthConfigured()) {
+    throw new ApiError(400, 'GitHub OAuth is not configured on this server', {
+      code: 'GITHUB_OAUTH_NOT_CONFIGURED'
+    });
+  }
+  const params = new URLSearchParams({
+    client_id: env.github.clientId,
+    redirect_uri: env.github.callbackUrl,
+    scope: env.github.scopes,
+    state,
+    allow_signup: 'true'
+  });
+  return `${OAUTH_BASE}/authorize?${params.toString()}`;
+}
+
+async function exchangeOAuthCode(code) {
+  if (!oauthConfigured()) {
+    throw new ApiError(400, 'GitHub OAuth is not configured on this server', {
+      code: 'GITHUB_OAUTH_NOT_CONFIGURED'
+    });
+  }
+  const response = await fetch(`${OAUTH_BASE}/access_token`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client_id: env.github.clientId,
+      client_secret: env.github.clientSecret,
+      code,
+      redirect_uri: env.github.callbackUrl
+    })
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch (error) {
+    payload = null;
+  }
+
+  if (!response.ok || payload?.error || !payload?.access_token) {
+    throw ApiError.badGateway(
+      `GitHub OAuth exchange failed: ${payload?.error_description || payload?.error || response.status}`
+    );
+  }
+
+  return payload.access_token;
+}
+
 function resolveToken(userSettings) {
   const { decryptSecret } = require('../utils/crypto');
   return decryptSecret(userSettings?.github?.tokenEncrypted) || '';
@@ -129,5 +184,8 @@ module.exports = {
   listBranches,
   downloadZipball,
   resolveToken,
+  oauthConfigured,
+  getOAuthAuthorizeUrl,
+  exchangeOAuthCode,
   API_BASE
 };

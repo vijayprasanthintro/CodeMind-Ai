@@ -17,7 +17,10 @@ const updateSettingsValidator = [
   body('ai.embeddingEnabled').optional().isBoolean().toBoolean(),
   body('ai.clearApiKey').optional().isBoolean().toBoolean(),
   body('githubToken').optional().isString().isLength({ max: 600 }),
-  body('disconnectGithub').optional().isBoolean().toBoolean()
+  body('disconnectGithub').optional().isBoolean().toBoolean(),
+  body('notifications.indexingAlerts').optional().isBoolean().toBoolean(),
+  body('notifications.productUpdates').optional().isBoolean().toBoolean(),
+  body('notifications.weeklyDigest').optional().isBoolean().toBoolean()
 ];
 
 const passwordChangeValidator = [

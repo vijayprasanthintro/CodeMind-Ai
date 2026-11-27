@@ -20,7 +20,10 @@ import Relationships from './pages/repository/Relationships';
 import Tests from './pages/repository/Tests';
 import Conversations from './pages/Conversations';
 import Settings from './pages/Settings';
+import ActivityPage from './pages/Activity';
+import GitHub from './pages/GitHub';
 import EmptyState from './components/ui/EmptyState';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -51,6 +54,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <ErrorBoundary>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
@@ -69,6 +73,8 @@ export default function App() {
           <Route path="/repositories" element={<Repositories />} />
           <Route path="/repositories/new" element={<NewRepository />} />
           <Route path="/conversations" element={<Conversations />} />
+          <Route path="/activity" element={<ActivityPage />} />
+          <Route path="/github" element={<GitHub />} />
           <Route path="/settings" element={<Settings />} />
 
           <Route path="/repositories/:id" element={<RepositoryLayout />}>
@@ -83,6 +89,7 @@ export default function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </ErrorBoundary>
     </>
   );
 }

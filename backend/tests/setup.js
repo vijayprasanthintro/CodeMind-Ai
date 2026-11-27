@@ -9,6 +9,10 @@ process.env.BCRYPT_ROUNDS = '4';
 process.env.AI_API_KEY = '';
 process.env.AI_PROVIDER = 'openai';
 process.env.LOG_LEVEL = 'error';
+process.env.GITHUB_CLIENT_ID = 'test-github-client-id';
+process.env.GITHUB_CLIENT_SECRET = 'test-github-client-secret';
+process.env.GITHUB_OAUTH_CALLBACK_URL = 'http://localhost:5000/api/github/oauth/callback';
+process.env.FRONTEND_URL = 'http://localhost:5173';
 
 const fs = require('fs');
 const mongoose = require('mongoose');

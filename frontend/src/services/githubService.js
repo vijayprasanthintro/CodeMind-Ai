@@ -5,6 +5,14 @@ export const githubService = {
     const response = await api.get('/github/status');
     return response.data.data;
   },
+  async oauthStart() {
+    const response = await api.get('/github/oauth/start');
+    return response.data.data;
+  },
+  async disconnect() {
+    const response = await api.post('/github/disconnect');
+    return response.data.data;
+  },
   async account() {
     const response = await api.get('/github/account');
     return response.data.data;

@@ -26,12 +26,12 @@ export default function MermaidDiagram({ title, code, description, filename = 'd
       theme: resolvedTheme === 'dark' ? 'dark' : 'default',
       fontFamily: 'Inter, system-ui, sans-serif',
       themeVariables: {
-        primaryColor: resolvedTheme === 'dark' ? '#1e293b' : '#eef2ff',
+        primaryColor: resolvedTheme === 'dark' ? '#1e232b' : '#f2f4f7',
         primaryTextColor: resolvedTheme === 'dark' ? '#e2e8f0' : '#1e293b',
-        primaryBorderColor: '#6366f1',
+        primaryBorderColor: resolvedTheme === 'dark' ? '#64748b' : '#475569',
         lineColor: resolvedTheme === 'dark' ? '#64748b' : '#94a3b8',
-        secondaryColor: '#8b5cf6',
-        tertiaryColor: resolvedTheme === 'dark' ? '#0b1220' : '#f8fafc',
+        secondaryColor: resolvedTheme === 'dark' ? '#232830' : '#e2e8f0',
+        tertiaryColor: resolvedTheme === 'dark' ? '#13161c' : '#ffffff',
         fontSize: '14px'
       }
     });

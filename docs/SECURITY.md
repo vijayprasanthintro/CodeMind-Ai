@@ -94,7 +94,14 @@ When no provider is configured, AI endpoints return `AI_NOT_CONFIGURED` instead 
 - Auth tag stored alongside ciphertext (`v1:iv:tag:data`).
 - Decryption failures return `null` rather than throwing.
 
-`publicSettings()` exposes only booleans and metadata (`apiKeySet`, `keySource`, `github.connected`, `username`). Raw keys and tokens are never returned by any endpoint.
+`publicSettings()` exposes only booleans and metadata (`apiKeySet`, `keySource`, `github.connected`, `username`). Raw keys and tokens are never returned by any endpoint, and no secret is written to localStorage or other frontend storage.
+
+GitHub OAuth strengthens this flow:
+
+- `GET /github/oauth/start` creates a JWT `state` with `purpose: 'github-oauth'`, the user id and a 10-minute expiry, signed with `JWT_SECRET`.
+- The public callback verifies state before exchanging the code, then encrypts the token server-side and redirects with status only.
+- `GET /github/status` validates the stored token with GitHub. A 401 clears the token, username and connection timestamp.
+- `POST /github/disconnect` clears the stored token.
 
 > Changing `ENCRYPTION_KEY` invalidates all stored user secrets.
 
@@ -139,4 +146,7 @@ Limits are disabled in the test environment. For multi-instance deployments, mov
 - Rate limiting is in-memory per instance.
 - The app does not scan dependencies for vulnerabilities or execute repository code.
 - AI provider data handling is governed by the provider you configure; review its retention and training policies.
-- The GitHub OAuth environment variables are reserved; the implemented flow uses encrypted personal access tokens.
+- GitHub App installations are not implemented. OAuth uses a standard OAuth app; a personal access token remains available as a fallback.
+- Private repository access depends on the OAuth scope (`repo`) or PAT permissions granted by the user.
+- Notification preferences are persisted but no outbound email is sent.
+- Advanced dashboard comparisons, saved AI answers, and real remote session revocation require APIs/data that are not present, so they are intentionally omitted rather than faked.

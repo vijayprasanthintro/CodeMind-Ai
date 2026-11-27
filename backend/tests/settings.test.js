@@ -6,7 +6,7 @@ describe('Settings and profile management', () => {
 
     const initial = await request(app).get('/api/settings').set(user.auth);
     expect(initial.status).toBe(200);
-    expect(initial.body.data.settings.theme).toBe('dark');
+    expect(initial.body.data.settings.theme).toBe('light');
     expect(initial.body.data.settings.ai.apiKeySet).toBe(false);
     expect(initial.body.data.settings.ai.apiKey).toBeUndefined();
     expect(initial.body.data.settings.ai.apiKeyEncrypted).toBeUndefined();
@@ -25,6 +25,11 @@ describe('Settings and profile management', () => {
           apiKey: 'sk-test-secret-value',
           temperature: 0.4,
           maxTokens: 1200
+        },
+        notifications: {
+          indexingAlerts: false,
+          productUpdates: true,
+          weeklyDigest: true
         }
       });
 
@@ -35,6 +40,11 @@ describe('Settings and profile management', () => {
     expect(updated.body.data.settings.ai.keySource).toBe('user');
     expect(JSON.stringify(updated.body)).not.toContain('sk-test-secret-value');
     expect(updated.body.data.settings.ai.apiKeyEncrypted).toBeUndefined();
+    expect(updated.body.data.settings.notifications).toEqual({
+      indexingAlerts: false,
+      productUpdates: true,
+      weeklyDigest: true
+    });
 
     const me = await request(app).get('/api/auth/me').set(user.auth);
     expect(me.body.data.user.name).toBe('Updated Name');

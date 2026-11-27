@@ -11,9 +11,11 @@ const LABELS = {
   code: 'Code explorer',
   chat: 'AI Chat',
   architecture: 'Architecture',
-  relationships: 'Relationships',
+  relationships: 'Dependencies',
   tests: 'Test generation',
-  new: 'Add repository'
+  new: 'Add repository',
+  activity: 'Activity',
+  github: 'GitHub'
 };
 
 function useCrumbs() {

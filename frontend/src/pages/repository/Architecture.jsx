@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import MermaidDiagram from '../../components/ui/MermaidDiagram';
+import FlowDiagram from '../../components/graph/FlowDiagram';
+import { isFlowchart, parseMermaidFlowchart } from '../../components/graph/mermaidGraph';
 import Markdown from '../../components/ui/Markdown';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -94,6 +96,8 @@ export default function Architecture() {
   const sections = report?.sections || null;
   const activeDiagram = DIAGRAMS.find((item) => item.id === diagram) || DIAGRAMS[0];
   const mermaidCode = report?.diagrams?.[diagram] || '';
+  const interactive = isFlowchart(mermaidCode);
+  const flowGraph = interactive ? parseMermaidFlowchart(mermaidCode) : null;
 
   if (loading) {
     return (
@@ -194,7 +198,7 @@ export default function Architecture() {
           </div>
           <div className="diagram-download">
             <Download size={14} />
-            <span>Export as .mmd or .svg from each diagram</span>
+            <span>{interactive ? 'Interactive canvas · PNG and SVG export' : 'Export as .mmd or .svg'}</span>
           </div>
         </div>
 
@@ -205,13 +209,24 @@ export default function Architecture() {
           ariaLabel="Architecture diagrams"
         />
 
-        <MermaidDiagram
-          key={`${report._id}-${diagram}`}
-          title={`${activeDiagram.label} diagram`}
-          description={activeDiagram.description}
-          code={mermaidCode}
-          filename={`${repository.name}-${diagram}`}
-        />
+        {interactive ? (
+          <FlowDiagram
+            key={`${report._id}-${diagram}`}
+            graph={flowGraph}
+            title={`${activeDiagram.label} diagram`}
+            description={activeDiagram.description}
+            filename={`${repository.name}-${diagram}`}
+            emptyMessage="This diagram has no renderable nodes."
+          />
+        ) : (
+          <MermaidDiagram
+            key={`${report._id}-${diagram}`}
+            title={`${activeDiagram.label} diagram`}
+            description={activeDiagram.description}
+            code={mermaidCode}
+            filename={`${repository.name}-${diagram}`}
+          />
+        )}
       </section>
 
       {report.aiNarrative ? (

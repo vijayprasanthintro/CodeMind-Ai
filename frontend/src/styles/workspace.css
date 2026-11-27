@@ -191,7 +191,7 @@
   gap: 8px;
   padding: 8px 12px;
   border-radius: 9px;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(31, 41, 55, 0.3);
   background: var(--accent-soft);
   color: var(--text-muted);
   font-size: 11.5px;
@@ -231,8 +231,8 @@
 .explain-panel {
   padding: 16px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(99, 102, 241, 0.28);
-  background: linear-gradient(140deg, rgba(99, 102, 241, 0.08), transparent 60%), var(--bg-panel);
+  border: 1px solid rgba(31, 41, 55, 0.28);
+  background: linear-gradient(140deg, rgba(31, 41, 55, 0.08), transparent 60%), var(--bg-panel);
   animation: fade-up 0.25s ease;
 }
 
@@ -475,7 +475,7 @@
 
 .chat-conversation.active {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(31, 41, 55, 0.2);
 }
 
 .chat-conversation-icon {
@@ -646,7 +646,7 @@
 
 .chat-message.assistant .chat-avatar {
   background: var(--accent-soft);
-  border-color: rgba(99, 102, 241, 0.24);
+  border-color: rgba(31, 41, 55, 0.24);
   color: var(--accent);
 }
 
@@ -670,8 +670,8 @@
 
 .chat-message.user .chat-bubble {
   border-top-right-radius: 4px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(139, 92, 246, 0.12));
-  border-color: rgba(99, 102, 241, 0.3);
+  background: linear-gradient(135deg, rgba(31, 41, 55, 0.18), rgba(51, 65, 85, 0.12));
+  border-color: rgba(31, 41, 55, 0.3);
 }
 
 .chat-bubble-head {
@@ -1039,8 +1039,8 @@
 }
 
 .method-post {
-  background: rgba(99, 102, 241, 0.14);
-  color: #a5b4fc;
+  background: rgba(31, 41, 55, 0.14);
+  color: #475569;
 }
 
 .method-put,
@@ -1059,7 +1059,7 @@
 }
 
 :root[data-theme='light'] .method-post {
-  color: #4338ca;
+  color: #334155;
 }
 
 :root[data-theme='light'] .method-put,
@@ -1600,7 +1600,7 @@
 .tests-file.selected {
   background: var(--accent-soft);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(31, 41, 55, 0.22);
 }
 
 .tests-file svg {
@@ -2349,7 +2349,7 @@
 
 .github-repo.selected {
   background: var(--accent-soft);
-  border-color: rgba(99, 102, 241, 0.3);
+  border-color: rgba(31, 41, 55, 0.3);
 }
 
 .github-repo-icon {

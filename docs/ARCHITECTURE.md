@@ -8,7 +8,8 @@ This document explains how CodeMind AI turns an archive into a searchable, expla
 ┌──────────────────────────────┐        ┌──────────────────────────────────┐
 │  React SPA (Vercel)          │  HTTPS │  Express API (Railway)           │
 │  React Router · Axios        │ ─────► │  JWT · Helmet · rate limits      │
-│  Mermaid · Prism             │        │  Controllers → services          │
+│  React Flow · Mermaid        │        │  Controllers → services          │
+│  Recharts · Prism            │        │                                  │
 └──────────────────────────────┘        └───────────────┬──────────────────┘
                                                         │
                               ┌─────────────────────────┼──────────────────────┐
@@ -26,7 +27,7 @@ The backend is stateless apart from extracted source on disk. All durable state 
 | Model | Purpose | Key fields |
 | --- | --- | --- |
 | `User` | Account | `name`, `email`, `passwordHash` (bcrypt, `select:false`), `isActive`, `lastLoginAt`, reset token hash + expiry |
-| `UserSettings` | Per-user configuration | `theme`, `ai.*` (provider, baseUrl, model, embeddingModel, temperature, maxTokens, embeddingEnabled, `apiKeyEncrypted`), `github.*` (`tokenEncrypted`, `username`, `connectedAt`) |
+| `UserSettings` | Per-user configuration | `theme` (`light` default, `dark`, `system`), `ai.*` (provider, baseUrl, model, embeddingModel, temperature, maxTokens, embeddingEnabled, `apiKeyEncrypted`), `github.*` (`tokenEncrypted`, `username`, `connectedAt`), `preferences.*`, `notifications.*` |
 | `Repository` | One indexed project | `owner`, `name`/`nameKey` (unique per owner), `source`, `status`, `stats` (file/chunk/line counts, language breakdown, embedding model/provider), `indexProgress`, `indexVersion`, `lastIndexedAt`, `errorMessage`, `warnings`, `localPath` (`select:false`), `github` metadata |
 | `RepositoryFile` | One parsed file | `path`, `language`, `size`, `lines`, `content` (`select:false`), `hash`, `imports`, `resolvedImports`, `exports`, `symbols`, `apiCalls`, `routes`, `isEntryPoint`, `layer` |
 | `CodeChunk` | Retrieval unit | `file`, `path`, `chunkIndex`, `startLine`, `endLine`, `content`, `tokenCount`, `keywords`, `embedding` (`select:false`), `embeddingModel`, `embeddingDim` |
@@ -130,7 +131,7 @@ Files and chunks are upserted, stale documents from the previous index version a
 - **Tests** — test file count and locations.
 - **Recommendations** — rule-based suggestions (missing tests, missing env example, risky patterns).
 
-`architecture/diagrams.js` converts the structural sections into six Mermaid documents: system flow, frontend flow, backend flow, ER diagram, API map and auth sequence. Diagrams are always available; `aiNarrative` is optional.
+`architecture/diagrams.js` produces six diagram documents. The five flowcharts (system, frontend, backend, API map and auth flow) are parsed by `frontend/src/components/graph/mermaidGraph.js` and rendered with React Flow + Dagre auto-layout: drag/pan/zoom/fit/fullscreen, search/highlight, node details, group collapse, restrained semantic node accents, and PNG/SVG/JSON export. ER and sequence diagrams remain Mermaid diagrams. All diagrams are deterministic and available without an AI key; `aiNarrative` is optional.
 
 ## Relationships and impact
 

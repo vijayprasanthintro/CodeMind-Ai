@@ -23,6 +23,7 @@ import Select from '../components/ui/Select';
 import Tabs from '../components/ui/Tabs';
 import ProgressBar from '../components/ui/ProgressBar';
 import Badge from '../components/ui/Badge';
+import GitHubPatGuide from '../components/GitHubPatGuide';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { repositoryService } from '../services/repositoryService';
@@ -60,6 +61,9 @@ export default function NewRepository() {
 
   const [repos, setRepos] = useState([]);
   const [reposLoading, setReposLoading] = useState(false);
+  const [githubStatus, setGithubStatus] = useState({ connected: Boolean(githubConnected), validationError: '' });
+  const [oauthConfigured, setOauthConfigured] = useState(false);
+  const [connectingGithub, setConnectingGithub] = useState(false);
   const [repoSearch, setRepoSearch] = useState('');
   const [selectedRepo, setSelectedRepo] = useState(null);
   const [branches, setBranches] = useState([]);
@@ -69,7 +73,7 @@ export default function NewRepository() {
   useDocumentTitle('Add repository');
 
   const loadGithubRepos = useCallback(async () => {
-    if (!githubConnected) return;
+    if (!githubStatus.connected) return;
     setReposLoading(true);
     try {
       const data = await githubService.repositories(1);
@@ -79,11 +83,40 @@ export default function NewRepository() {
     } finally {
       setReposLoading(false);
     }
-  }, [githubConnected, toast]);
+  }, [githubStatus.connected, toast]);
 
   useEffect(() => {
-    if (tab === 'github') loadGithubRepos();
-  }, [tab, loadGithubRepos]);
+    if (tab !== 'github') return;
+    githubService
+      .status()
+      .then((data) => {
+        setGithubStatus({
+          connected: Boolean(data.connected),
+          validationError: data.validationError || ''
+        });
+        setOauthConfigured(Boolean(data.oauthConfigured));
+        if (data.validationError) setError(data.validationError);
+      })
+      .catch(() => {
+        setGithubStatus({ connected: false, validationError: '' });
+        setOauthConfigured(false);
+      });
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab === 'github' && githubStatus.connected) loadGithubRepos();
+  }, [tab, githubStatus.connected, loadGithubRepos]);
+
+  const connectOAuth = async () => {
+    setConnectingGithub(true);
+    try {
+      const data = await githubService.oauthStart();
+      window.location.href = data.url;
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, 'GitHub OAuth is not configured on this server'));
+      setConnectingGithub(false);
+    }
+  };
 
   const selectRepo = async (repository) => {
     setSelectedRepo(repository);
@@ -369,19 +402,40 @@ export default function NewRepository() {
       ) : (
         <div className="new-repo-grid">
           <div className="new-repo-main">
-            {!githubConnected ? (
+            {!githubStatus.connected ? (
               <div className="panel github-connect">
                 <span className="github-connect-icon">
                   <Github size={26} />
                 </span>
                 <h2>Connect GitHub to import repositories</h2>
                 <p>
-                  Add a personal access token in Settings. CodeMind stores it encrypted and never returns it to the
-                  browser. Public repositories work with a token too.
+                  Authorize with GitHub OAuth, or connect a personal access token in Settings. Credentials are
+                  encrypted on the server and never returned to the browser.
                 </p>
-                <Button icon={Settings} onClick={() => navigate('/settings')}>
-                  Open settings
-                </Button>
+                <div className="github-connect-actions">
+                  <Button
+                    icon={Github}
+                    onClick={connectOAuth}
+                    loading={connectingGithub}
+                    disabled={!oauthConfigured}
+                    title={
+                      oauthConfigured
+                        ? 'Authorize with GitHub'
+                        : 'Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET on the backend to enable OAuth'
+                    }
+                  >
+                    Connect with GitHub
+                  </Button>
+                  <Button variant="secondary" icon={Settings} onClick={() => navigate('/settings')}>
+                    Token settings
+                  </Button>
+                </div>
+                {!oauthConfigured ? (
+                  <p style={{ marginTop: 10, fontSize: 11.5 }}>
+                    OAuth is not configured on this deployment. Use a personal access token in Settings.
+                  </p>
+                ) : null}
+                <GitHubPatGuide />
               </div>
             ) : (
               <>
@@ -504,10 +558,11 @@ export default function NewRepository() {
 
           <aside className="new-repo-side">
             <div className="panel panel-muted">
-              <h3>GitHub token scopes</h3>
+              <h3>GitHub access</h3>
               <p className="side-note">
-                A fine-grained token needs <strong>Contents: Read</strong> and <strong>Metadata: Read</strong>. A
-                classic token needs the <code>repo</code> scope for private repositories.
+                OAuth requests <code>read:user</code> and <code>repo</code> so private repositories can be imported.
+                A fine-grained token needs <strong>Contents: Read</strong> and <strong>Metadata: Read</strong>; a
+                classic token needs the <code>repo</code> scope.
               </p>
             </div>
             <div className="panel panel-muted">

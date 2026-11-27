@@ -3,16 +3,16 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 const ThemeContext = createContext(null);
 
 function getSystemTheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
+  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     try {
-      return localStorage.getItem('cm_theme') || 'dark';
+      return localStorage.getItem('cm_theme') || 'light';
     } catch (error) {
-      return 'dark';
+      return 'light';
     }
   });
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);

@@ -17,6 +17,7 @@ import {
   XCircle
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
+import { FileSizeBarChart, LanguageDonut } from '../../components/charts/Charts';
 import IndexingProgress from '../../components/ui/IndexingProgress';
 import ProgressBar from '../../components/ui/ProgressBar';
 import Button from '../../components/ui/Button';
@@ -136,6 +137,29 @@ export default function RepositoryOverview() {
         <StatCard icon={Layers3} label="Code chunks" value={formatNumber(stats.chunkCount || 0)} hint={stats.embeddingModel ? `Embedded with ${stats.embeddingModel}` : 'Awaiting embeddings'} accent="violet" />
         <StatCard icon={Boxes} label="Languages" value={formatNumber(languages.length)} hint={languages.slice(0, 2).map((language) => language.name).join(', ') || 'None detected'} accent="cyan" />
         <StatCard icon={MessageSquare} label="Conversations" value={formatNumber(recentConversations.length)} hint="AI chat history for this repo" accent="emerald" />
+      </div>
+
+      <div className="repo-chart-grid">
+        <div className="repo-chart-card">
+          <h3>
+            <Layers3 size={15} /> Language mix
+          </h3>
+          <p>Share of indexed lines by language.</p>
+          <LanguageDonut
+            languages={languages.map((language) => ({
+              language: language.name,
+              lines: language.lines,
+              files: language.files
+            }))}
+          />
+        </div>
+        <div className="repo-chart-card">
+          <h3>
+            <FileCode2 size={15} /> Largest files
+          </h3>
+          <p>Size in kilobytes — useful refactor candidates.</p>
+          <FileSizeBarChart files={files} />
+        </div>
       </div>
 
       {!ready && !active ? (

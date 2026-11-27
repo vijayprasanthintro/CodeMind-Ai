@@ -9,45 +9,49 @@ export const STATUS_META = {
 };
 
 export const LAYER_META = {
-  frontend: { label: 'Frontend', color: '#8b5cf6' },
-  backend: { label: 'Backend', color: '#6366f1' },
-  database: { label: 'Data', color: '#22d3ee' },
-  shared: { label: 'Shared', color: '#34d399' },
-  docs: { label: 'Docs', color: '#fbbf24' },
-  config: { label: 'Config', color: '#94a3b8' },
+  frontend: { label: 'Frontend', color: '#1f2937' },
+  backend: { label: 'Backend', color: '#475569' },
+  database: { label: 'Data', color: '#0f766e' },
+  shared: { label: 'Shared', color: '#047857' },
+  docs: { label: 'Docs', color: '#b45309' },
+  config: { label: 'Config', color: '#8a929e' },
   other: { label: 'Other', color: '#64748b' }
 };
 
+/* Muted, professional data colours. Kept deliberately desaturated so
+   charts and graphs read as enterprise analytics rather than decoration. */
 export const LANGUAGE_COLORS = {
-  javascript: '#f7df1e',
-  typescript: '#3178c6',
-  json: '#a3a3a3',
-  markdown: '#60a5fa',
-  css: '#38bdf8',
-  scss: '#f472b6',
-  less: '#f472b6',
-  html: '#f97316',
-  python: '#3776ab',
-  java: '#f89820',
-  kotlin: '#a97bff',
-  go: '#00add8',
-  ruby: '#ef4444',
-  php: '#777bb4',
-  csharp: '#9b4f96',
-  cpp: '#00599c',
-  c: '#00599c',
-  rust: '#dea584',
-  swift: '#fa7343',
-  vue: '#41b883',
-  svelte: '#ff3e00',
-  sql: '#e38c00',
-  graphql: '#e535ab',
-  yaml: '#cb171e',
-  toml: '#9c4221',
-  shell: '#89e051',
-  dotenv: '#ecd53f',
-  text: '#94a3b8'
+  javascript: '#a16207',
+  typescript: '#1e3a5f',
+  json: '#6b7280',
+  markdown: '#475569',
+  css: '#0f766e',
+  scss: '#92400e',
+  less: '#92400e',
+  html: '#9a3412',
+  python: '#1e3a5f',
+  java: '#92400e',
+  kotlin: '#475569',
+  go: '#0f766e',
+  ruby: '#991b1b',
+  php: '#334155',
+  csharp: '#0f766e',
+  cpp: '#1e3a5f',
+  c: '#1e3a5f',
+  rust: '#7c2d12',
+  swift: '#b45309',
+  vue: '#047857',
+  svelte: '#9a3412',
+  sql: '#a16207',
+  graphql: '#b45309',
+  yaml: '#7f1d1d',
+  toml: '#7c2d12',
+  shell: '#3f6212',
+  dotenv: '#a16207',
+  text: '#8a929e'
 };
+
+export const CHART_COLORS = ['#1f2937', '#475569', '#0f766e', '#b45309', '#7f1d1d', '#64748b'];
 
 export const SUGGESTED_QUESTIONS = [
   'Explain the entire project and how the main pieces fit together.',

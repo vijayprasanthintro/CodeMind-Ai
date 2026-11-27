@@ -50,7 +50,8 @@ All endpoints except `POST /auth/register`, `POST /auth/login`, `POST /auth/forg
 | `AI_NOT_CONFIGURED` | No usable AI provider/key is configured |
 | `AI_PROVIDER_ERROR` | The upstream model call failed |
 | `GITHUB_NOT_CONNECTED` | No GitHub token stored for this user |
-| `INVALID_GITHUB_TOKEN` | GitHub rejected the supplied token |
+| `GITHUB_OAUTH_NOT_CONFIGURED` | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` are not set on the server |
+| `INVALID_GITHUB_TOKEN` | GitHub rejected the supplied token (invalid, expired or revoked) |
 | `REPORT_NOT_FOUND` | No architecture report has been generated yet |
 
 ### Rate limits
@@ -128,7 +129,7 @@ Returns the current user plus settings and integration status.
   "data": {
     "user": { "_id": "…", "name": "Ada", "email": "ada@example.com" },
     "settings": {
-      "theme": "dark",
+      "theme": "light",
       "ai": {
         "provider": "openai",
         "baseUrl": "https://api.openai.com/v1",
@@ -140,7 +141,8 @@ Returns the current user plus settings and integration status.
         "apiKeySet": true,
         "keySource": "user"
       },
-      "github": { "connected": true, "username": "ada", "connectedAt": "…" }
+      "github": { "connected": true, "username": "ada", "connectedAt": "…" },
+      "notifications": { "indexingAlerts": true, "productUpdates": false, "weeklyDigest": false }
     },
     "aiConfigured": true,
     "githubConnected": true
@@ -273,7 +275,7 @@ The ZIP signature is validated, extraction rejects path traversal, and indexing 
 
 ### `POST /repositories/:id/connect-github`
 
-Requires a stored GitHub token.
+Requires a stored GitHub token from OAuth or a personal access token.
 
 ```json
 { "owner": "acme", "repo": "service", "branch": "main", "name": "Optional display name" }
@@ -651,7 +653,7 @@ Regenerates the report from the current index and stores it. Returns `201` with 
   "success": true,
   "data": {
     "settings": {
-      "theme": "dark",
+      "theme": "light",
       "ai": {
         "provider": "openai",
         "baseUrl": "https://api.openai.com/v1",
@@ -663,7 +665,8 @@ Regenerates the report from the current index and stores it. Returns `201` with 
         "apiKeySet": true,
         "keySource": "user"
       },
-      "github": { "connected": true, "username": "ada", "connectedAt": "…" }
+      "github": { "connected": true, "username": "ada", "connectedAt": "…" },
+      "notifications": { "indexingAlerts": true, "productUpdates": false, "weeklyDigest": false }
     },
     "aiConfigured": true,
     "githubConnected": true
@@ -692,7 +695,12 @@ All fields optional. Profile, password, theme, AI and GitHub can be combined.
     "embeddingEnabled": true,
     "apiKey": "sk-…"
   },
-  "githubToken": "ghp_…"
+  "githubToken": "ghp_…",
+  "notifications": {
+    "indexingAlerts": true,
+    "productUpdates": false,
+    "weeklyDigest": false
+  }
 }
 ```
 
@@ -700,6 +708,7 @@ Special flags:
 
 - `ai.clearApiKey: true` removes the stored key.
 - `disconnectGithub: true` removes the stored token.
+- Theme accepts `light`, `dark` or `system`; `light` is the default. Notification preferences are persisted but do not send email.
 
 Returns the refreshed `settings`, updated `user`, `aiConfigured` and `githubConnected`.
 
@@ -719,8 +728,39 @@ Returns `400 AI_NOT_CONFIGURED` if no provider is available, or `AI_PROVIDER_ERR
 
 ### `GET /github/status`
 
+Checks the stored token against GitHub, refreshes the username, and clears the token when GitHub reports it invalid or revoked.
+
 ```json
-{ "success": true, "data": { "connected": true, "username": "ada", "connectedAt": "…" } }
+{
+  "success": true,
+  "data": {
+    "connected": true,
+    "username": "ada",
+    "connectedAt": "…",
+    "validationError": "",
+    "oauthConfigured": true
+  }
+}
+```
+
+### `GET /github/oauth/start`
+
+Authenticated. Returns an authorize URL containing a signed, purpose-scoped `state` token that expires in 10 minutes. Returns `400 GITHUB_OAUTH_NOT_CONFIGURED` when the server has no OAuth client credentials.
+
+```json
+{ "success": true, "data": { "url": "https://github.com/login/oauth/authorize?…", "configured": true } }
+```
+
+### `GET /github/oauth/callback`
+
+Public GitHub redirect target. Exchanges the code, encrypts the token server-side, then redirects to `${FRONTEND_URL}/github?github=connected&username=…`. Failures redirect with `github=error&message=…`. Tampered or expired state is rejected.
+
+### `POST /github/disconnect`
+
+Authenticated. Removes the stored GitHub token and username.
+
+```json
+{ "success": true, "data": { "connected": false } }
 ```
 
 ### `GET /github/account`

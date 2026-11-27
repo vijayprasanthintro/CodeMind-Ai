@@ -48,7 +48,7 @@ describe('Authentication API', () => {
     const me = await request(app).get('/api/auth/me').set(user.auth);
     expect(me.status).toBe(200);
     expect(me.body.data.user.email).toBe('login@example.com');
-    expect(me.body.data.settings.theme).toBe('dark');
+    expect(me.body.data.settings.theme).toBe('light');
 
     const bad = await request(app).post('/api/auth/login').send({
       email: 'login@example.com',

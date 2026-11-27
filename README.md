@@ -27,11 +27,11 @@ Built as a production-shaped MERN application: React + Vite frontend, Express + 
 
 ## What it does
 
-1. **Create a repository** — upload a `.zip` of a project or connect GitHub with a personal access token (public or private repositories, any branch).
+1. **Create a repository** — upload a `.zip` of a project or connect GitHub with OAuth (preferred) or an encrypted personal access token (public or private repositories, any branch).
 2. **Index it** — the backend safely extracts the archive, skips `node_modules`, `.git`, `dist`, `build`, binaries and oversized files, parses source with language-aware rules, chunks code with exact line numbers, and stores embeddings.
 3. **Explore it** — browse the file tree, read source with syntax highlighting and line numbers, search code and paths, jump to any cited line.
 4. **Ask it** — chat is retrieval-augmented: relevant chunks are retrieved, the model is instructed to answer only from that context, and every answer carries citations. Prompt-injection defenses wrap repository content as untrusted data.
-5. **Understand it** — six Mermaid diagrams (system, frontend, backend, database, API, auth flow), detected routes, models and relationships, plus dependency and impact analysis.
+5. **Understand it** — five interactive React Flow diagrams with Dagre auto-layout (system, frontend, backend, API, auth flow), plus Mermaid ER and sequence diagrams, detected routes, models and relationships, and dependency/impact analysis.
 6. **Test it** — generate a test plan and runnable skeleton for any file, using either the configured model or a deterministic static fallback.
 
 ## Feature highlights
@@ -39,15 +39,16 @@ Built as a production-shaped MERN application: React + Vite frontend, Express + 
 | Area | What is included |
 | --- | --- |
 | Auth | Register, login, logout, forgot/reset password, JWT in `Authorization: Bearer` or httpOnly cookie, bcrypt hashing, rate-limited auth endpoints |
-| Repositories | ZIP upload, GitHub import, branch selection, re-index, delete, live indexing progress, per-repository warnings |
+| Repositories | ZIP upload, GitHub import via OAuth or encrypted PAT, branch selection, re-index, delete, live indexing progress, per-repository warnings |
+| Dashboard | Real repository metrics, indexing status, language mix, activity timeline, AI insights, setup checklist and quick actions |
 | Code explorer | Full file tree, language-aware syntax highlighting, line numbers, symbol list, exports, routes, API calls, imports/importers |
 | Search | Path and content search over indexed chunks with line-accurate snippets |
 | AI chat | Conversations persisted per repository, retrieval metadata, token usage, latency, model/provider, citation chips |
-| Architecture | Deterministic analyzer + Mermaid diagrams + optional AI narrative, route table, model cards, security checks, recommendations |
-| Relationships | Import graph with depth control, focus mode, degree ranking, reverse-dependency impact scoring and suggestions |
+| Architecture | Deterministic analyzer + interactive React Flow diagrams (Dagre auto-layout) + Mermaid ER/sequence diagrams + optional AI narrative |
+| Relationships | Interactive import graph with depth control, focus mode, degree ranking, reverse-dependency impact scoring and suggestions |
 | Tests | Jest, Vitest, Mocha and Pytest targets; AI or static generation; download as a test file |
-| Settings | Profile, theme, encrypted AI provider keys, connection test, encrypted GitHub token management |
-| UX | Dark/light themes, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
+| Settings | Profile, account, GitHub connection, AI provider, white-first/light/dark theme, persisted notification preferences, security facts, current session |
+| UX | Premium White default, optional dark theme, grouped collapsible sidebar, command palette (`Ctrl/⌘ K`), toasts, skeletons, empty states, responsive layout, accessible controls |
 
 ## How the RAG pipeline works
 
@@ -83,7 +84,7 @@ question ──► query embedding ──► cosine / lexical retrieval ──�
 
 ## Tech stack
 
-**Frontend:** React 18, Vite 6, React Router 6, Axios, React Markdown + remark-gfm, Mermaid 11, PrismJS, lucide-react, custom CSS design system.
+**Frontend:** React 18, Vite 6, React Router 6, Axios, React Markdown + remark-gfm, React Flow (`@xyflow/react`) + Dagre, Recharts, Mermaid 11, PrismJS, lucide-react, custom CSS design system.
 
 **Backend:** Node.js 18+, Express 4, Mongoose 8, MongoDB, JWT (`jsonwebtoken`), bcryptjs, Multer, unzipper, express-validator, Helmet, express-rate-limit, hpp, compression.
 
@@ -181,14 +182,17 @@ The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `V
 | `MONGODB_URI` | **Production** | local MongoDB | Database connection string |
 | `JWT_SECRET` | **Production** | dev fallback | JWT signing secret, 32+ chars |
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime |
-| `FRONTEND_URL` | **Production** | `http://localhost:5173` | CORS allow-list, comma separated |
+| `FRONTEND_URL` | **Production** | `http://localhost:5173` | CORS allow-list and OAuth redirect origin, comma separated |
+| `BACKEND_URL` | No | `http://localhost:5000` | Public backend origin used to derive the OAuth callback URL |
 | `AI_PROVIDER` | No | `openai` | `openai`, `ollama`, `custom`, `none` |
 | `AI_API_KEY` | No | empty | Server-level AI key fallback |
 | `AI_BASE_URL` | No | `https://api.openai.com/v1` | OpenAI-compatible base URL |
 | `AI_MODEL` | No | `gpt-4o-mini` | Chat model |
 | `AI_EMBEDDING_MODEL` | No | `text-embedding-3-small` | Embedding model |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | No | empty | Reserved for the documented OAuth flow |
-| `ENCRYPTION_KEY` | **Production** | dev fallback | AES-256-GCM key for user secrets, 32+ chars |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | No | empty | GitHub OAuth app credentials; enables OAuth connect |
+| `GITHUB_OAUTH_CALLBACK_URL` | No | `${BACKEND_URL}/api/github/oauth/callback` | Must exactly match the callback registered with GitHub |
+| `GITHUB_OAUTH_SCOPES` | No | `read:user repo` | OAuth scopes (private repository access requires `repo`) |
+| `ENCRYPTION_KEY` | **Production** | dev fallback | AES-256-GCM key for user AI keys and GitHub tokens, 32+ chars |
 | `STORAGE_DIR` | No | `backend/storage` | Archive storage directory |
 | `MAX_UPLOAD_MB` | No | `50` | ZIP upload limit |
 | `MAX_INDEX_FILES` | No | `4000` | Files indexed per repository |
@@ -208,6 +212,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # ENC
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
 | `VITE_API_URL` | Yes | `http://localhost:5000/api` | API base URL **including** `/api` |
+
+### GitHub connection
+
+- **Method A — OAuth (preferred):** create a GitHub OAuth app with Homepage URL `FRONTEND_URL` and Callback URL `GITHUB_OAUTH_CALLBACK_URL`, set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` on the backend, then use **Connect with GitHub** in Settings or the GitHub page.
+- **Method B — PAT fallback:** use a classic personal access token with `repo` for private repositories (or minimum required public scopes). Tokens are validated and AES-256-GCM encrypted server-side; they are never stored in the browser or returned by the API.
+- The exact 17-step PAT guide, official documentation link and warning are shown inline wherever a token is requested and documented in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#5-github-oauth-and-personal-access-tokens).
 
 ## Scripts
 
@@ -271,7 +281,10 @@ All responses use a consistent envelope:
 | `POST` | `/api/architecture/:repositoryId/generate` | Generate report + diagrams |
 | `GET/PUT` | `/api/settings` | Read / update settings |
 | `POST` | `/api/settings/ai/test` | Test the configured AI connection |
-| `GET` | `/api/github/status` | Connection status |
+| `GET` | `/api/github/status` | Connection status, live token validation, OAuth availability |
+| `GET` | `/api/github/oauth/start` | Create signed OAuth state and return the authorize URL |
+| `GET` | `/api/github/oauth/callback` | Public OAuth callback; redirects to `/github` |
+| `POST` | `/api/github/disconnect` | Remove the stored token |
 | `GET` | `/api/github/account` | GitHub account |
 | `GET` | `/api/github/repos` | List repositories |
 | `GET` | `/api/github/repos/:owner/:repo` | Repository detail |
@@ -282,8 +295,8 @@ Full request/response examples: [`docs/API.md`](docs/API.md).
 ## Testing
 
 ```bash
-cd backend && npm test     # 35 tests: auth, repositories, AI, architecture, settings, indexing
-cd frontend && npm test    # 39 tests: formatting, UI primitives, routing, login, file tree
+cd backend && npm test     # 40 tests: auth, repositories, AI, architecture, settings, GitHub, indexing
+cd frontend && npm test    # 48 tests: formatting, graphs, charts, UI primitives, routing, login, GitHub guide, file tree
 ```
 
 Backend tests use `mongodb-memory-server` (no external database required) and exercise a real ZIP upload + indexing run. Frontend tests use jsdom and Testing Library.
@@ -298,8 +311,10 @@ Backend tests use `mongodb-memory-server` (no external database required) and ex
 - ZIP path-traversal protection: entries are normalized and rejected if they escape the extraction root; absolute paths, `..` segments and symlinks are refused.
 - Ignore rules exclude `.git`, `node_modules`, `dist`, `build`, binaries and oversized files.
 - Passwords hashed with bcrypt; JWT accepted via Bearer header or httpOnly cookie.
-- User AI keys and GitHub tokens encrypted with AES-256-GCM using `ENCRYPTION_KEY`; secrets are never returned by the API.
+- User AI keys and GitHub tokens encrypted with AES-256-GCM using `ENCRYPTION_KEY`; secrets are never returned by the API or stored in frontend/browser storage.
+- GitHub OAuth uses a signed, purpose-scoped state token (10-minute expiry); revoked or invalid tokens are cleared on the next status check.
 - Prompt-injection defense: retrieved code is delimited and explicitly labeled as untrusted data.
+- Notification preferences are persisted per user; outbound email delivery is not implemented.
 - Repository access is scoped to the owning user on every query.
 
 See [`docs/SECURITY.md`](docs/SECURITY.md) for details and operational guidance.
@@ -309,8 +324,9 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for details and operational guidance.
 - **Frontend → Vercel**: `frontend/vercel.json` provides SPA rewrites and asset caching.
 - **Backend → Railway**: `backend/railway.json` configures the Node build, health check and restart policy.
 - **Database → MongoDB Atlas**.
+- **GitHub → OAuth app (optional)**: callback URL points to the backend `/api/github/oauth/callback`; PAT remains available as a fallback.
 
-Step-by-step instructions, including environment variables and CORS setup, are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Step-by-step instructions, including environment variables, GitHub setup and CORS configuration, are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Behavior without an AI key
 

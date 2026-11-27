@@ -52,7 +52,11 @@ const env = {
   },
   github: {
     clientId: process.env.GITHUB_CLIENT_ID || '',
-    clientSecret: process.env.GITHUB_CLIENT_SECRET || ''
+    clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
+    callbackUrl:
+      process.env.GITHUB_OAUTH_CALLBACK_URL ||
+      `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/github/oauth/callback`,
+    scopes: process.env.GITHUB_OAUTH_SCOPES || 'read:user repo'
   },
   encryptionKey,
   storageDir: process.env.STORAGE_DIR

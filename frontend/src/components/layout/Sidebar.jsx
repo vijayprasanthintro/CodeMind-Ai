@@ -1,14 +1,21 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useCallback, useMemo, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Activity,
+  BrainCircuit,
+  ChevronDown,
   ChevronRight,
+  Code2,
   FolderGit2,
+  Github,
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  Network,
   Plus,
   Settings,
   Sparkles,
+  TestTube2,
   X
 } from 'lucide-react';
 import Logo from '../Logo';
@@ -16,16 +23,88 @@ import Badge from '../ui/Badge';
 import { useAuth } from '../../context/AuthContext';
 import { initials } from '../../utils/format';
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/repositories', label: 'Repositories', icon: FolderGit2 },
-  { to: '/conversations', label: 'AI Conversations', icon: MessageSquare },
-  { to: '/settings', label: 'Settings', icon: Settings }
-];
+const STORAGE_KEY = 'cm_nav_groups';
+
+function readCollapsed() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+  } catch (error) {
+    return {};
+  }
+}
 
 export default function Sidebar({ open, onClose, repositories = [] }) {
   const { user, logout, aiConfigured } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+
+  const repoMatch = pathname.match(/^\/repositories\/([a-f0-9]{24})/i);
+  const repoId = repoMatch?.[1] || '';
+
+  const toggleGroup = useCallback((id) => {
+    setCollapsed((current) => {
+      const next = { ...current, [id]: !current[id] };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (error) {
+        // storage is optional
+      }
+      return next;
+    });
+  }, []);
+
+  const groups = useMemo(
+    () => [
+      {
+        id: 'overview',
+        label: 'Overview',
+        items: [
+          { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
+          { to: '/repositories', label: 'Repositories', icon: FolderGit2, end: true },
+          { to: '/activity', label: 'Activity', icon: Activity }
+        ]
+      },
+      {
+        id: 'intelligence',
+        label: 'Code intelligence',
+        items: repoId
+          ? [
+              { to: `/repositories/${repoId}`, label: 'Repository overview', icon: LayoutDashboard, end: true },
+              { to: `/repositories/${repoId}/code`, label: 'Code explorer', icon: Code2 },
+              { to: `/repositories/${repoId}/architecture`, label: 'Architecture', icon: Network },
+              { to: `/repositories/${repoId}/relationships`, label: 'Dependencies', icon: GitBranchIcon }
+            ]
+          : [
+              { to: '/repositories', label: 'Browse repositories', icon: FolderGit2, end: true },
+              { to: '/repositories/new', label: 'Import repository', icon: Plus }
+            ]
+      },
+      {
+        id: 'ai',
+        label: 'AI tools',
+        items: repoId
+          ? [
+              { to: `/repositories/${repoId}/chat`, label: 'Repository chat', icon: BrainCircuit },
+              { to: `/repositories/${repoId}/tests`, label: 'Test generation', icon: TestTube2 },
+              { to: '/conversations', label: 'All conversations', icon: MessageSquare }
+            ]
+          : [
+              { to: '/conversations', label: 'AI conversations', icon: MessageSquare },
+              { to: '/repositories', label: 'Ask the codebase', icon: BrainCircuit }
+            ]
+      },
+      {
+        id: 'workspace',
+        label: 'Workspace',
+        items: [
+          { to: '/github', label: 'GitHub', icon: Github },
+          { to: '/settings', label: 'Settings', icon: Settings }
+        ]
+      }
+    ],
+    [repoId]
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -46,44 +125,65 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          <span className="sidebar-section-label">Workspace</span>
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={onClose}
-              className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            >
-              <item.icon size={17} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-
-          <span className="sidebar-section-label sidebar-section-spaced">Recent repositories</span>
-          {repositories.length ? (
-            <div className="sidebar-repos">
-              {repositories.slice(0, 5).map((repository) => (
-                <NavLink
-                  key={repository._id}
-                  to={`/repositories/${repository._id}`}
-                  onClick={onClose}
-                  className="sidebar-repo"
-                  title={repository.name}
+          {groups.map((group) => {
+            const isCollapsed = Boolean(collapsed[group.id]);
+            return (
+              <div key={group.id} className="sidebar-group">
+                <button
+                  type="button"
+                  className="sidebar-group-toggle"
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleGroup(group.id)}
                 >
-                  <span className={`sidebar-repo-dot status-${repository.status}`} />
-                  <span className="sidebar-repo-name">{repository.name}</span>
-                  <ChevronRight size={13} />
-                </NavLink>
-              ))}
-            </div>
-          ) : (
-            <p className="sidebar-empty">No repositories yet.</p>
-          )}
+                  <span>{group.label}</span>
+                  <ChevronDown size={13} />
+                </button>
+                {!isCollapsed ? (
+                  <div className="sidebar-group-items">
+                    {group.items.map((item) => (
+                      <NavLink
+                        key={`${group.id}-${item.to}-${item.label}`}
+                        to={item.to}
+                        end={item.end}
+                        onClick={onClose}
+                        className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+                      >
+                        <item.icon size={16} />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
 
-          <NavLink to="/repositories/new" onClick={onClose} className="sidebar-add">
-            <Plus size={15} />
-            <span>Add repository</span>
-          </NavLink>
+          <div className="sidebar-group">
+            <span className="sidebar-section-label">Recent repositories</span>
+            {repositories.length ? (
+              <div className="sidebar-repos">
+                {repositories.slice(0, 5).map((repository) => (
+                  <NavLink
+                    key={repository._id}
+                    to={`/repositories/${repository._id}`}
+                    onClick={onClose}
+                    className="sidebar-repo"
+                    title={repository.name}
+                  >
+                    <span className={`sidebar-repo-dot status-${repository.status}`} />
+                    <span className="sidebar-repo-name">{repository.name}</span>
+                    <ChevronRight size={13} />
+                  </NavLink>
+                ))}
+              </div>
+            ) : (
+              <p className="sidebar-empty">No repositories yet.</p>
+            )}
+            <NavLink to="/repositories/new" onClick={onClose} className="sidebar-add">
+              <Plus size={15} />
+              <span>Add repository</span>
+            </NavLink>
+          </div>
         </nav>
 
         <div className="sidebar-footer">
@@ -110,4 +210,10 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
       </aside>
     </>
   );
+}
+
+/* lucide does not export a single dependency glyph we want everywhere; keep
+   the name local so the nav definition stays readable. */
+function GitBranchIcon(props) {
+  return <Network {...props} />;
 }
