@@ -63,7 +63,7 @@ export default function Conversations() {
   };
 
   return (
-    <div className="page conversations-page">
+    <div className="page conversations-page cm-stagger">
       <PageHeader
         eyebrow="AI workspace"
         title="Conversations"

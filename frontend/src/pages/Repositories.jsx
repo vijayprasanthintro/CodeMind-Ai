@@ -93,7 +93,7 @@ export default function Repositories() {
   };
 
   return (
-    <div className="page repositories-page">
+    <div className="page repositories-page cm-stagger">
       <PageHeader
         eyebrow="Library"
         title="Repositories"

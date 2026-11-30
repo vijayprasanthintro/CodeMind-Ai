@@ -228,7 +228,7 @@ export default function Tests() {
   }
 
   return (
-    <div className="tests-page">
+    <div className="tests-page cm-stagger">
       <div className="tests-hero animated-surface">
         <AnimatedBackdrop variant="compact" className="tests-hero-backdrop" />
         <PageHeader

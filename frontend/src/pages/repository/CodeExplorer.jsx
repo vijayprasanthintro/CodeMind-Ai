@@ -187,7 +187,7 @@ export default function CodeExplorer() {
   }, [related]);
 
   return (
-    <div className="code-explorer">
+    <div className="code-explorer cm-stagger">
       <aside className={`code-sidebar ${searchMode ? 'searching' : ''}`}>
         <div className="code-sidebar-head">
           <div className="segmented">

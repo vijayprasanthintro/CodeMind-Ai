@@ -129,7 +129,7 @@ export default function RepositoryOverview() {
   const sections = report?.sections || null;
 
   return (
-    <div className="repository-overview">
+    <div className="repository-overview cm-stagger">
       <IndexingProgress data={status} onRetry={reindex} />
 
       <div className="stats-grid">

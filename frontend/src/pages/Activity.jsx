@@ -188,7 +188,7 @@ export default function ActivityPage() {
   const lastVisible = Math.min(pagination.page * pagination.limit, pagination.total);
 
   return (
-    <div className="page activity-page animated-surface">
+    <div className="page activity-page animated-surface cm-stagger">
       <AnimatedBackdrop variant="compact" />
 
       <PageHeader

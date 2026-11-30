@@ -130,7 +130,7 @@ export default function RepositoryLayout() {
   };
 
   return (
-    <div className="repository-shell">
+    <div className="repository-shell cm-stagger">
       <div className="repository-head animated-surface">
         <AnimatedBackdrop variant="surface" />
         <div className="repository-head-top">

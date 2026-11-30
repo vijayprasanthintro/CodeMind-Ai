@@ -132,7 +132,7 @@ export default function Relationships() {
   }
 
   return (
-    <div className="relationships-page">
+    <div className="relationships-page cm-stagger">
       <PageHeader
         eyebrow="Dependency intelligence"
         title="Relationships & impact"

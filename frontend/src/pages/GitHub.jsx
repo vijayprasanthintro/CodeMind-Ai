@@ -182,7 +182,7 @@ export default function GitHub() {
   }
 
   return (
-    <div className="page github-page">
+    <div className="page github-page cm-stagger">
       <PageHeader
         eyebrow="Workspace"
         title="GitHub"

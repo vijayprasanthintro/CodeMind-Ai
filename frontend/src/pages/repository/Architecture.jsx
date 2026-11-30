@@ -667,7 +667,7 @@ export default function Architecture() {
   }
 
   return (
-    <div className="architecture-page">
+    <div className="architecture-page cm-stagger">
       <div className="arch-hero animated-surface">
         <AnimatedBackdrop variant="compact" className="arch-hero-backdrop" />
         <PageHeader

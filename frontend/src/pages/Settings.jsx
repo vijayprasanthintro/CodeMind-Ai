@@ -266,7 +266,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="page settings-page">
+    <div className="page settings-page cm-stagger">
       <PageHeader
         eyebrow="Configuration"
         title="Settings"

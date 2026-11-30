@@ -182,7 +182,7 @@ export default function NewRepository() {
   };
 
   return (
-    <div className="page new-repository-page">
+    <div className="page new-repository-page cm-stagger">
       <PageHeader
         eyebrow="Add repository"
         title="Bring in a codebase"

@@ -337,7 +337,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="page dashboard-page">
+    <div className="page dashboard-page cm-stagger">
       <div className="dash-hero animated-surface">
         <AnimatedBackdrop variant="hero" particle />
         <div className="dash-hero-text">

@@ -11,6 +11,7 @@ import './styles/premium.css';
 import './styles/mirror.css';
 import './styles/foundation.css';
 import './styles/public-pages.css';
+import './styles/authenticated-pages.css';
 
 const container = document.getElementById('root');
 const root = createRoot(container);

@@ -10,7 +10,7 @@ export default function Profile() {
   const { user, aiConfigured, githubConnected } = useAuth();
 
   return (
-    <div className="page profile-page">
+    <div className="page profile-page cm-stagger">
       <div className="dash-hero animated-surface">
         <AnimatedBackdrop variant="hero" particle />
         <div className="dash-hero-text">
