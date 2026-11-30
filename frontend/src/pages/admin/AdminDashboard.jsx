@@ -80,7 +80,7 @@ export default function AdminDashboard() {
   const readyPercent = total ? Math.round((ready / total) * 100) : 0;
 
   return (
-    <div className="admin-section">
+    <div className="admin-section cm-stagger">
       <div className="section-heading">
         <div>
           <h2>Platform overview</h2>

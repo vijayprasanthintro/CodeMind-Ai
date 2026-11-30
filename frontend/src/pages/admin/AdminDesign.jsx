@@ -258,7 +258,7 @@ export default function AdminDesign() {
   }
 
   return (
-    <div className="admin-section design-studio">
+    <div className="admin-section design-studio cm-stagger">
       <div className="section-heading">
         <div>
           <h2>Design Studio</h2>

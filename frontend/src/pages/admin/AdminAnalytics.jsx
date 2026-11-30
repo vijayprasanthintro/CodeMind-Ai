@@ -56,7 +56,7 @@ export default function AdminAnalytics() {
   );
 
   return (
-    <section className="admin-section">
+    <section className="admin-section cm-stagger">
       <div className="section-heading">
         <div>
           <h2>Platform analytics</h2>

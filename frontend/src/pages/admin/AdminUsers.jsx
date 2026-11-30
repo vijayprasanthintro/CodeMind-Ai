@@ -79,7 +79,7 @@ export default function AdminUsers() {
   const isSelf = selected && String(selected.id || selected._id) === String(currentUser?._id);
 
   return (
-    <div className="admin-section">
+    <div className="admin-section cm-stagger">
       <div className="section-heading">
         <div>
           <h2>User management</h2>

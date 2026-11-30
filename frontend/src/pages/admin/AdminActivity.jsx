@@ -62,7 +62,7 @@ export default function AdminActivity() {
   const summary = activityData?.summary || { total: 0, failures: 0, categories: {} };
 
   return (
-    <div className="admin-section">
+    <div className="admin-section cm-stagger">
       <div className="section-heading">
         <div>
           <h2>Activity monitoring</h2>

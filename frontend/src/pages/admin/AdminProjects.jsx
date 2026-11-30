@@ -47,7 +47,7 @@ export default function AdminProjects() {
   const update = (key, value) => setFilters((current) => ({ ...current, [key]: value, page: 1 }));
 
   return (
-    <section className="admin-section">
+    <section className="admin-section cm-stagger">
       <div className="section-heading">
         <div>
           <h2>Project management</h2>

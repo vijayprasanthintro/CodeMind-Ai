@@ -30,7 +30,7 @@ export default function AdminLayout() {
   const { user } = useAuth();
 
   return (
-    <div className="page admin-page animated-surface">
+    <div className="page admin-page animated-surface cm-stagger">
       <AnimatedBackdrop variant="compact" />
       <header className="admin-hero">
         <div>

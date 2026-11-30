@@ -68,7 +68,7 @@ export default function WorkspaceAnalytics() {
   const period = data?.period;
 
   return (
-    <div className="page analytics-page">
+    <div className="page analytics-page cm-stagger">
       <div className="dash-hero animated-surface">
         <AnimatedBackdrop variant="hero" particle />
         <div className="dash-hero-text">
