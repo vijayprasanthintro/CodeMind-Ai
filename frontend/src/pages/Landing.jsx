@@ -116,7 +116,7 @@ export default function Landing() {
         <AnimatedBackdrop />
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-grid" aria-hidden="true" />
-        <div className="hero-inner">
+        <div className="hero-inner cm-stagger">
           <span className="hero-pill">
             <Sparkles size={14} />
             Retrieval-augmented code intelligence
@@ -235,7 +235,7 @@ export default function Landing() {
             when the model cannot ground an answer.
           </p>
         </div>
-        <div className="feature-grid">
+        <div className="feature-grid cm-stagger">
           {FEATURES.map((feature) => (
             <article key={feature.title} className="feature-card">
               <span className="feature-icon">
@@ -261,7 +261,7 @@ export default function Landing() {
           <span className="eyebrow">How it works</span>
           <h2>Three steps from archive to insight</h2>
         </div>
-        <div className="steps">
+        <div className="steps cm-stagger">
           {STEPS.map((step, index) => (
             <div key={step.title} className="step-card">
               <span className="step-number">0{index + 1}</span>
@@ -287,7 +287,7 @@ export default function Landing() {
               Retrieval sends only the retrieved chunks needed to answer a question, and repository contents are
               treated as untrusted data — not instructions.
             </p>
-            <div className="security-points">
+            <div className="security-points cm-stagger">
               {[
                 { icon: ShieldCheck, text: 'Helmet, CORS allow-list and HPP protection' },
                 { icon: Database, text: 'NoSQL injection sanitisation on every request' },

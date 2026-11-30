@@ -28,7 +28,7 @@ export default function AuthLayout({ title, subtitle, children, footer, backTo =
             Index a real repository and get grounded answers with file and line citations, architecture diagrams
             and impact analysis.
           </p>
-          <ul className="auth-points">
+          <ul className="auth-points cm-stagger">
             {[
               'Grounded RAG — never fabricated answers',
               'Six generated Mermaid architecture diagrams',
