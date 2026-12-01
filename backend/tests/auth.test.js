@@ -1,4 +1,5 @@
 const { app, request, registerUser } = require('./helpers');
+const User = require('../models/User');
 
 describe('Authentication API', () => {
   test('registers a user, hashes the password and returns a JWT', async () => {
@@ -58,6 +59,55 @@ describe('Authentication API', () => {
 
     const unauthorized = await request(app).get('/api/auth/me');
     expect(unauthorized.status).toBe(401);
+  });
+
+  test('admin login verifies the MongoDB role before issuing a session', async () => {
+    const admin = await registerUser({ email: 'admin-login@example.com' });
+    await User.updateOne({ _id: admin.user.id }, { $set: { role: 'admin' } });
+    const regular = await registerUser({ email: 'regular-admin-attempt@example.com' });
+
+    const regularAttempt = await request(app).post('/api/auth/admin/login').send({
+      email: regular.email,
+      password: regular.password
+    });
+    expect(regularAttempt.status).toBe(401);
+    expect(regularAttempt.body.error.message).toBe('Invalid administrator credentials');
+    expect(regularAttempt.body.data).toBeUndefined();
+
+    const badPassword = await request(app).post('/api/auth/admin/login').send({
+      email: admin.email,
+      password: 'WrongPassword1'
+    });
+    expect(badPassword.status).toBe(401);
+    expect(badPassword.body.error.message).toBe('Invalid administrator credentials');
+
+    const adminLogin = await request(app).post('/api/auth/admin/login').send({
+      email: admin.email,
+      password: admin.password,
+      rememberMe: false
+    });
+    expect(adminLogin.status).toBe(200);
+    expect(adminLogin.body.data.token).toBeTruthy();
+    expect(adminLogin.body.data.user.role).toBe('admin');
+    expect(adminLogin.body.data.user.passwordHash).toBeUndefined();
+    expect(adminLogin.headers['set-cookie']?.join(';')).toContain('cm_token');
+
+    const summary = await request(app)
+      .get('/api/admin/summary')
+      .set('Authorization', `Bearer ${adminLogin.body.data.token}`);
+    expect(summary.status).toBe(200);
+  });
+
+  test('admin API authorization reads the current MongoDB role, not a stale token', async () => {
+    const user = await registerUser({ email: 'role-change@example.com' });
+
+    const before = await request(app).get('/api/admin/summary').set(user.auth);
+    expect(before.status).toBe(403);
+
+    await User.updateOne({ _id: user.user.id }, { $set: { role: 'admin' } });
+
+    const after = await request(app).get('/api/admin/summary').set(user.auth);
+    expect(after.status).toBe(200);
   });
 
   test('supports forgot-password and reset-password', async () => {

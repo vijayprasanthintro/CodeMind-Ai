@@ -18,6 +18,7 @@ import SourceList from '../../components/ui/SourceList';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
+import ThinkingDots from '../../components/ui/ThinkingDots';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -318,11 +319,7 @@ export default function Chat() {
                       <strong>CodeMind</strong>
                       <span>retrieving context…</span>
                     </div>
-                    <div className="typing">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
+                    <ThinkingDots label="CodeMind is retrieving context" />
                   </div>
                 </article>
               ) : null}

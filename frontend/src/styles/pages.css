@@ -53,25 +53,43 @@
 
 .hero-glow {
   position: absolute;
-  top: -180px;
+  top: -220px;
   left: 50%;
   transform: translateX(-50%);
-  width: 900px;
-  height: 560px;
+  width: min(1100px, 92vw);
+  height: 640px;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(31, 41, 55, 0.22), rgba(51, 65, 85, 0.08) 45%, transparent 70%);
-  filter: blur(20px);
+  background: radial-gradient(ellipse, rgba(139, 53, 255, 0.22), rgba(40, 107, 255, 0.12) 38%, rgba(0, 229, 255, 0.08) 55%, transparent 75%);
+  filter: blur(24px);
   pointer-events: none;
 }
 
 .hero-grid {
   position: absolute;
   inset: -40px 0 0;
-  background-image: linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(139, 53, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.08) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(ellipse at 50% 20%, black 30%, transparent 72%);
   pointer-events: none;
+}
+
+.landing-particle-wave {
+  position: absolute !important;
+  inset: auto 0 0 0 !important;
+  width: 100% !important;
+  height: min(420px, 55vh) !important;
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.auth-particle-wave {
+  position: absolute !important;
+  inset: auto -10% -10% -10% !important;
+  width: 120% !important;
+  height: 60% !important;
+  opacity: 0.55;
+  z-index: 0;
 }
 
 .hero-inner {
@@ -674,6 +692,9 @@
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   min-height: 100vh;
+  background: radial-gradient(1200px 600px at 20% 10%, rgba(139, 53, 255, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 80% 30%, rgba(40, 107, 255, 0.10), transparent 55%),
+    linear-gradient(180deg, var(--hf-bg-0, #050713), var(--hf-bg-1, #080D1B) 55%, var(--hf-bg-2, #10172A));
 }
 
 .auth-aside {
@@ -683,8 +704,8 @@
   justify-content: space-between;
   gap: 30px;
   padding: 34px 44px;
-  border-right: 1px solid var(--border);
-  background: linear-gradient(165deg, rgba(12, 19, 34, 0.98), rgba(6, 10, 19, 0.99));
+  border-right: 1px solid rgba(139, 53, 255, 0.18);
+  background: linear-gradient(165deg, rgba(8, 13, 27, 0.86), rgba(5, 7, 19, 0.92));
   overflow: hidden;
 }
 
@@ -699,8 +720,8 @@
   width: 640px;
   height: 520px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(31, 41, 55, 0.26), transparent 65%);
-  filter: blur(20px);
+  background: radial-gradient(circle, rgba(139, 53, 255, 0.28), rgba(40, 107, 255, 0.12) 55%, transparent 70%);
+  filter: blur(24px);
   pointer-events: none;
 }
 
@@ -768,8 +789,14 @@
 
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   animation: fade-up 0.35s ease;
+  padding: 26px 26px 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(139, 53, 255, 0.20);
+  background: rgba(20, 30, 60, 0.58);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 30px 90px -60px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 229, 255, 0.08);
 }
 
 .auth-back {
@@ -959,6 +986,25 @@
 }
 
 /* ==================== Dashboard ==================== */
+.dash-particle-wave {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: -10% !important;
+  width: 100% !important;
+  height: 65% !important;
+  opacity: 0.75;
+  z-index: 0;
+}
+
+.dash-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(139, 53, 255, 0.18);
+  background: rgba(20, 30, 60, 0.35);
+  backdrop-filter: blur(10px);
+}
 
 .setup-banner {
   display: flex;

@@ -16,6 +16,7 @@ const QUICK_LINKS = [
   { label: 'Analytics', to: '/analytics' },
   { label: 'Deployments', to: '/github' },
   { label: 'Profile', to: '/profile' },
+  { label: 'Help and Support', to: '/help' },
   { label: 'Activity', to: '/activity' },
   { label: 'GitHub connections', to: '/github' },
   { label: 'Settings', to: '/settings' }
@@ -61,9 +62,14 @@ export default function AppLayout() {
         ? [
             ...QUICK_LINKS,
             { label: 'Admin control center', to: '/admin' },
-            { label: 'Admin project management', to: '/admin/projects' },
+            { label: 'Admin user management', to: '/admin/users' },
+            { label: 'Admin repository management', to: '/admin/repositories' },
+            { label: 'Admin AI usage', to: '/admin/ai-usage' },
             { label: 'Admin analysis history', to: '/admin/analysis' },
             { label: 'Admin analytics', to: '/admin/analytics' },
+            { label: 'Admin activity logs', to: '/admin/activity' },
+            { label: 'Admin system health', to: '/admin/system-health' },
+            { label: 'Admin security', to: '/admin/security' },
             { label: 'Admin Design Studio', to: '/admin/design' },
             { label: 'Admin settings', to: '/admin/settings' }
           ]

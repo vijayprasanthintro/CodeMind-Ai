@@ -1,5 +1,6 @@
 const { body, param, query } = require('express-validator');
 const {
+  DERIVED_THEME_TOKEN_KEYS,
   PLATFORM_THEME_PRESETS,
   THEME_MODES,
   THEME_TOKEN_KEYS
@@ -66,6 +67,7 @@ const analysisQueryValidator = [
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const tokenFields = THEME_TOKEN_KEYS;
+const roundTripTokenFields = [...THEME_TOKEN_KEYS, ...DERIVED_THEME_TOKEN_KEYS];
 const themeIds = Object.keys(PLATFORM_THEME_PRESETS);
 
 const updateDesignValidator = [
@@ -84,7 +86,7 @@ const updateDesignValidator = [
       const flatKeys = Object.keys(tokens).filter((key) => !THEME_MODES.includes(key));
       const validateKeys = (keys) => {
         for (const key of keys) {
-          if (!tokenFields.includes(key)) throw new Error(`Unsupported theme token: ${key}`);
+          if (!roundTripTokenFields.includes(key)) throw new Error(`Unsupported theme token: ${key}`);
         }
       };
       validateKeys(flatKeys);

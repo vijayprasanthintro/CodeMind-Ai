@@ -6,7 +6,6 @@ import {
   Download,
   FileCode2,
   Info,
-  Loader2,
   RefreshCw,
   Search,
   Sparkles,
@@ -21,6 +20,7 @@ import Markdown from '../../components/ui/Markdown';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
+import ThinkingDots from '../../components/ui/ThinkingDots';
 import Select from '../../components/ui/Select';
 import { fileService } from '../../services/fileService';
 import { aiService } from '../../services/aiService';
@@ -356,7 +356,7 @@ export default function Tests() {
 
           {generating ? (
             <div className="tests-loading">
-              <Loader2 size={20} className="spin" />
+              <ThinkingDots label="Building suggested test cases" compact />
               <span>Analysing exports and building suggested cases…</span>
             </div>
           ) : result ? (
@@ -407,7 +407,14 @@ export default function Tests() {
                 </div>
               ) : null}
 
-              <Markdown className="tests-markdown">{result.content}</Markdown>
+              <div
+                key={result.testPlanId || result.content.slice(0, 64)}
+                className="tests-plan-reveal"
+              >
+                <Markdown className="tests-markdown" codeReveal>
+                  {result.content}
+                </Markdown>
+              </div>
 
               <div className="tests-actions">
                 <Button variant="secondary" icon={Download} onClick={() => download(result)}>
@@ -560,9 +567,11 @@ export default function Tests() {
                     </div>
                   ) : null}
 
-                  <Markdown className="tests-markdown">
-                    {selectedPlan.content || 'No generated content is stored for this plan.'}
-                  </Markdown>
+                  <div key={selectedPlan._id} className="tests-plan-reveal">
+                    <Markdown className="tests-markdown" codeReveal>
+                      {selectedPlan.content || 'No generated content is stored for this plan.'}
+                    </Markdown>
+                  </div>
 
                   <div className="tests-actions">
                     <Button variant="secondary" icon={Download} onClick={() => download(selectedPlan)}>

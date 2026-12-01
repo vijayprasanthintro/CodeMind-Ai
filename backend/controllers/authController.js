@@ -16,6 +16,45 @@ function authPayload(user, token) {
   };
 }
 
+async function verifyPasswordUser(email, password, messages) {
+  const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
+
+  const reject = async () => {
+    await trackEvent({
+      user: user?._id,
+      category: 'auth',
+      type: messages.failureType,
+      status: 'failed',
+      message: messages.failureMessage
+    });
+    throw ApiError.unauthorized(messages.errorMessage);
+  };
+
+  if (!user || !user.isActive) await reject();
+
+  const matches = await user.comparePassword(password);
+  if (!matches) await reject();
+
+  return user;
+}
+
+async function issueSession(user, req, res, event) {
+  user.lastLoginAt = new Date();
+  await user.save();
+  await trackEvent({
+    user: user._id,
+    category: 'auth',
+    type: event.type,
+    message: event.message
+  });
+
+  const token = signAccessToken(user);
+  // Absent rememberMe keeps the original 7-day cookie for existing API clients;
+  // the login UI always sends an explicit boolean for its Remember me control.
+  res.cookie(cookieName, token, cookieOptions({ rememberMe: req.body.rememberMe }));
+  return token;
+}
+
 const register = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
 
@@ -46,45 +85,46 @@ const register = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const user = await verifyPasswordUser(req.body.email, req.body.password, {
+    failureType: 'auth.login.failed',
+    failureMessage: 'Sign-in attempt failed',
+    errorMessage: 'Invalid email or password'
+  });
 
-  const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
-  if (!user || !user.isActive) {
-    await trackEvent({
-      user: user?._id,
-      category: 'auth',
-      type: 'auth.login.failed',
-      status: 'failed',
-      message: 'Sign-in attempt failed'
-    });
-    throw ApiError.unauthorized('Invalid email or password');
-  }
-
-  const matches = await user.comparePassword(password);
-  if (!matches) {
-    await trackEvent({
-      user: user._id,
-      category: 'auth',
-      type: 'auth.login.failed',
-      status: 'failed',
-      message: 'Sign-in attempt failed'
-    });
-    throw ApiError.unauthorized('Invalid email or password');
-  }
-
-  user.lastLoginAt = new Date();
-  await user.save();
-  await trackEvent({
-    user: user._id,
-    category: 'auth',
+  const token = await issueSession(user, req, res, {
     type: 'auth.login',
     message: 'Signed in'
   });
 
-  const token = signAccessToken(user);
-  // Absent rememberMe keeps the original 7-day cookie for existing API clients;
-  // the login UI always sends an explicit boolean for its Remember me control.
-  res.cookie(cookieName, token, cookieOptions({ rememberMe: req.body.rememberMe }));
+  res.json({
+    success: true,
+    data: authPayload(user, token)
+  });
+});
+
+const adminLogin = asyncHandler(async (req, res) => {
+  const user = await verifyPasswordUser(req.body.email, req.body.password, {
+    failureType: 'auth.admin.login.failed',
+    failureMessage: 'Administrator sign-in attempt failed',
+    errorMessage: 'Invalid administrator credentials'
+  });
+
+  if (user.role !== 'admin') {
+    await trackEvent({
+      user: user._id,
+      category: 'auth',
+      type: 'auth.admin.login.failed',
+      status: 'failed',
+      message: 'Administrator sign-in attempt failed',
+      metadata: { reason: 'not_admin' }
+    });
+    throw ApiError.unauthorized('Invalid administrator credentials');
+  }
+
+  const token = await issueSession(user, req, res, {
+    type: 'auth.admin.login',
+    message: 'Signed in to admin console'
+  });
 
   res.json({
     success: true,
@@ -191,6 +231,7 @@ const resetPassword = asyncHandler(async (req, res) => {
 module.exports = {
   register,
   login,
+  adminLogin,
   me,
   logout,
   forgotPassword,

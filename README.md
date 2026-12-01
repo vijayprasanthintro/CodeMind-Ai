@@ -133,7 +133,7 @@ codemind-ai/
 ### Prerequisites
 
 - Node.js **18.18+** (20 LTS or 22 recommended)
-- MongoDB **6+** locally, or a MongoDB Atlas connection string
+- MongoDB Atlas connection string in `backend/.env` as `MONGODB_URI` (required for development and production; there is no silent local fallback)
 - Optional: an OpenAI-compatible API key for AI chat (the app runs without one)
 
 ### 1. Backend
@@ -142,7 +142,7 @@ codemind-ai/
 cd backend
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
-# edit .env: MONGODB_URI, JWT_SECRET, ENCRYPTION_KEY
+# edit .env: MONGODB_URI (Atlas), JWT_SECRET, ENCRYPTION_KEY
 npm run dev                 # http://localhost:5000
 ```
 
@@ -170,7 +170,7 @@ The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `V
 3. Upload a ZIP of a small project (without `node_modules`) or connect GitHub.
 4. Wait for indexing to reach **Ready**.
 5. Open **Code**, **Chat**, **Architecture**, **Relationships** and **Tests**.
-6. Review **Activity** and **Analytics** on the dashboard. To open `/admin`, an existing account must be assigned `role: "admin"` directly in MongoDB; there is no seeded admin login.
+6. Review **Activity** and **Analytics** on the dashboard. To open `/admin`, provision an administrator with the secure bootstrap command below; there is no seeded admin login.
 
 ## Environment variables
 
@@ -180,7 +180,7 @@ The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `V
 | --- | --- | --- | --- |
 | `PORT` | No | `5000` | HTTP port |
 | `NODE_ENV` | No | `development` | `production` enables strict config checks |
-| `MONGODB_URI` | **Production** | local MongoDB | Database connection string |
+| `MONGODB_URI` | **Yes** | none | MongoDB Atlas connection string; there is no silent local fallback |
 | `JWT_SECRET` | **Production** | dev fallback | JWT signing secret, 32+ chars |
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime |
 | `FRONTEND_URL` | **Production** | `http://localhost:5173` | Primary CORS/OAuth/password-reset redirect origin, comma separated |
@@ -242,7 +242,26 @@ Successful provider sign-in sets the httpOnly `cm_token` cookie and redirects to
 
 ### Administrator access
 
-There is no seeded admin account or password. To create the first administrator, set `role: "admin"` on an existing user directly in MongoDB, then sign in again. The admin panel appears in the sidebar and is protected by both client routing and server-side RBAC. Full instructions are in [`docs/PLATFORM.md`](docs/PLATFORM.md#administration).
+There is no seeded admin account, default password, or public admin registration. Open `/admin/login` to sign in with an existing administrator account, or `/admin` to restore an existing admin session. The backend rechecks `role: "admin"` and `isActive: true` from MongoDB on every admin request.
+
+Create the **first** administrator from Windows PowerShell with the secure one-time bootstrap. Use the same Atlas URI already configured for the backend:
+
+```powershell
+$env:MONGODB_URI = "mongodb+srv://<user>:<password>@<cluster>/<database>?retryWrites=true&w=majority"
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_PASSWORD = "<your-strong-password>"
+$env:CONFIRM_ADMIN_BOOTSTRAP = "yes"
+cd backend
+npm run admin:bootstrap
+```
+
+- If the email does not exist, the script creates a bcrypt-hashed `User` with `role: "admin"` and `isActive: true`.
+- If the email already exists, omit `ADMIN_PASSWORD` to promote that account while preserving its existing password.
+- The script refuses to overwrite an existing password unless `OVERWRITE_ADMIN_PASSWORD=yes` is explicitly set, and refuses to add another administrator while one is active unless `ALLOW_ADDITIONAL_ADMIN=yes` is explicitly set.
+- Passwords are never hardcoded, printed, sent to React, or accepted through a public API.
+- After provisioning, sign out and sign in again so the JWT is issued with the refreshed MongoDB role.
+
+The old `npm run admin:promote` remains as a compatibility alias. Full instructions are in [`docs/PLATFORM.md`](docs/PLATFORM.md#administration).
 
 ## Scripts
 
@@ -254,6 +273,8 @@ There is no seeded admin account or password. To create the first administrator,
 | `npm start` | Start production process |
 | `npm test` | Run Jest + Supertest with an in-memory MongoDB |
 | `npm run test:watch` | Watch mode |
+| `npm run admin:bootstrap` | Secure one-time admin create/promote (requires `CONFIRM_ADMIN_BOOTSTRAP=yes`) |
+| `npm run admin:promote` | Compatibility alias for `admin:bootstrap` |
 
 ### Frontend
 
@@ -279,6 +300,7 @@ All responses use a consistent envelope:
 | `GET` | `/api/health` | Service and database health |
 | `POST` | `/api/auth/register` | Create account, returns token |
 | `POST` | `/api/auth/login` | Sign in, returns token |
+| `POST` | `/api/auth/admin/login` | Admin-only sign-in; verifies MongoDB role before issuing a session |
 | `GET` | `/api/auth/me` | Current user, settings, AI/GitHub status |
 | `POST` | `/api/auth/logout` | Clear auth cookie |
 | `POST` | `/api/auth/forgot-password` | Request reset token |
@@ -320,15 +342,23 @@ All responses use a consistent envelope:
 | `GET` | `/api/github/repos/:owner/:repo/branches` | Branches |
 | `GET` | `/api/github/parse-url?url=…` | Parse a GitHub URL or `owner/repo` |
 | `GET` | `/api/github/public/:owner/:repo` | Public repository details and branches without a token |
+| `GET` | `/api/admin/session` | Admin-only session verification |
 | `GET` | `/api/admin/summary` | Admin-only platform overview |
-| `GET` | `/api/admin/users` | Admin-only user list |
-| `PATCH` | `/api/admin/users/:id` | Admin-only role and status update |
-| `GET` | `/api/admin/projects` | Admin-only project management list |
-| `GET` | `/api/admin/analysis` | Admin-only AI/architecture/test-plan history |
+| `GET` | `/api/admin/ai-usage` | Persisted AI totals and usage by day/provider/model/user |
+| `GET` | `/api/admin/system/health` | Live process, database and indexing health |
+| `GET` | `/api/admin/security` | Non-secret security posture and recent admin actions |
 | `GET` | `/api/admin/analytics` | Admin-only real platform analytics |
 | `GET` | `/api/admin/settings` | Admin-only read-only platform settings |
+| `GET` | `/api/admin/users` | Admin-only user list with filters and pagination |
+| `GET` | `/api/admin/users/:id` | Individual user profile and real usage counts |
+| `PATCH` | `/api/admin/users/:id` | Admin-only role and status update |
+| `DELETE` | `/api/admin/users/:id` | Explicit, audited account deletion (`confirm: "DELETE"`) |
+| `GET` | `/api/admin/projects` | Admin-only project management list |
+| `GET` | `/api/admin/projects/:id` | Repository detail with owner, counts and indexing state |
+| `PATCH` | `/api/admin/projects/:id` | Safe archive/restore (`{ "archived": true \| false }`) |
+| `GET` | `/api/admin/analysis` | Admin-only AI/architecture/test-plan history |
 | `GET` | `/api/admin/activity` | Admin-only platform activity |
-| `GET` | `/api/admin/audit-logs` | Admin-only audit log |
+| `GET` | `/api/admin/audit-logs` | Admin-only audit log with action/admin/target/date filters |
 | `GET/PUT` | `/api/admin/design` | Admin-only four-preset Design Studio |
 | `POST` | `/api/admin/design/reset` | Restore the default published identity |
 
@@ -337,8 +367,8 @@ Full request/response examples: [`docs/API.md`](docs/API.md).
 ## Testing
 
 ```bash
-cd backend && npm test     # 61 tests: auth, repositories, AI, architecture, settings, GitHub, admin, four-preset design, activity, analytics, tenant scoping
-cd frontend && npm test    # 59 tests: formatting, graphs, charts, UI primitives, routing, login, admin/theme, Design Studio, GitHub guide, file tree
+cd backend && npm test     # 82 tests: auth, repositories, AI, architecture, settings, GitHub, admin endpoints/RBAC, four-preset design, activity, analytics, tenant scoping
+cd frontend && npm test    # 72 tests: formatting, graphs, charts, UI primitives, routing, login/admin login, motion, admin/theme, Design Studio, GitHub guide, file tree
 ```
 
 Backend tests use `mongodb-memory-server` (no external database required) and exercise a real ZIP upload + indexing run. Frontend tests use jsdom and Testing Library.
@@ -360,7 +390,7 @@ Backend tests use `mongodb-memory-server` (no external database required) and ex
 - Repository access is scoped to the owning user on every query.
 - Admin routes require a server-assigned `role: 'admin'`; there is no seeded admin credential. Self-demotion/self-deactivation and removal of the last active administrator are rejected.
 - Administrative role/status changes and design changes are written to an append-only audit log.
-- Global theme tokens are non-secret design values; no API key, OAuth secret or token is exposed through design/admin responses. Only the four published preset ids and validated hex token overrides are accepted by the design validator.
+- Global theme tokens are non-secret design values; no API key, OAuth secret or token is exposed through design/admin responses. The Design Studio submits only the eight writable hex keys (`primary`, `accent`, `background`, `surface`, `surfaceAlt`, `border`, `text`, `muted`). The validator accepts catalog-derived keys for read-only round trips but rejects arbitrary keys and non-hex values before any write.
 
 See [`docs/SECURITY.md`](docs/SECURITY.md) for details and operational guidance.
 

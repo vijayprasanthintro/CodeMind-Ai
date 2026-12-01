@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
+import { BarChart3 } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -15,6 +16,7 @@ import {
   YAxis
 } from 'recharts';
 import { formatBytes } from '../../utils/format';
+import { useReducedMotion } from '../../motion/MotionSystem';
 
 const STATUS_COLORS = {
   ready: 'var(--success, #047857)',
@@ -46,6 +48,11 @@ const ANALYTICS_CATEGORIES = [
   { key: 'admin', label: 'Admin', color: 'var(--chart-7, var(--chart-2))' }
 ];
 
+function useChartAnimation() {
+  const reduced = useReducedMotion();
+  return { isAnimationActive: !reduced };
+}
+
 function normalizeSeries(data) {
   return (Array.isArray(data) ? data : [])
     .filter((item) => item && Number.isFinite(Number(item.value)))
@@ -59,11 +66,12 @@ function normalizeSeries(data) {
 function ChartTooltip({ active, payload, label, suffix = '' }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="chart-tooltip">
+    <div className="chart-tooltip aurora-chart-tooltip">
       {label ? <strong>{label}</strong> : null}
       {payload.map((entry) => (
-        <span key={`${entry.dataKey}-${entry.name}`} style={{ display: 'block' }}>
-          {entry.name}: <strong style={{ display: 'inline' }}>{entry.value}{suffix}</strong>
+        <span key={`${entry.dataKey}-${entry.name}`} className="aurora-chart-tooltip-row">
+          <i style={{ background: entry.color || entry.fill || 'var(--cm-cyan)' }} />
+          {entry.name}: <strong>{entry.value}{suffix}</strong>
         </span>
       ))}
     </div>
@@ -71,10 +79,16 @@ function ChartTooltip({ active, payload, label, suffix = '' }) {
 }
 
 function EmptyChart({ message }) {
-  return <div className="chart-empty">{message}</div>;
+  return (
+    <div className="chart-empty aurora-empty-chart" role="status">
+      <span className="aurora-empty-illustration"><BarChart3 size={26} /></span>
+      <span>{message}</span>
+    </div>
+  );
 }
 
 export function RepositoryStatusChart({ repositories = [] }) {
+  const { isAnimationActive } = useChartAnimation();
   const data = useMemo(() => {
     const counts = { ready: 0, indexing: 0, failed: 0, other: 0 };
     for (const repository of repositories) {
@@ -98,6 +112,9 @@ export function RepositoryStatusChart({ repositories = [] }) {
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
+            isAnimationActive={isAnimationActive}
+            animationDuration={820}
+            animationEasing="ease-out"
             data={data}
             dataKey="value"
             nameKey="name"
@@ -152,6 +169,7 @@ export function RepositoryStatusLegend({ repositories = [] }) {
 }
 
 export function LanguageBarChart({ repositories = [] }) {
+  const { isAnimationActive } = useChartAnimation();
   const data = useMemo(() => {
     const totals = new Map();
     for (const repository of repositories) {
@@ -189,7 +207,15 @@ export function LanguageBarChart({ repositories = [] }) {
             tickLine={false}
           />
           <Tooltip content={<ChartTooltip suffix=" lines" />} cursor={{ fill: 'var(--bg-subtle)' }} />
-          <Bar dataKey="lines" name="Lines" radius={[0, 4, 4, 0]} maxBarSize={18}>
+          <Bar
+            isAnimationActive={isAnimationActive}
+            animationDuration={780}
+            animationEasing="ease-out"
+            dataKey="lines"
+            name="Lines"
+            radius={[0, 4, 4, 0]}
+            maxBarSize={18}
+          >
             {data.map((entry, index) => (
               <Cell key={entry.name} fill={THEME_SERIES_COLORS[index % THEME_SERIES_COLORS.length]} />
             ))}
@@ -201,6 +227,8 @@ export function LanguageBarChart({ repositories = [] }) {
 }
 
 export function ActivityAreaChart({ activity = [] }) {
+  const { isAnimationActive } = useChartAnimation();
+  const gradientId = useId().replace(/:/g, '');
   const data = useMemo(() => {
     const days = [];
     const now = new Date();
@@ -233,9 +261,10 @@ export function ActivityAreaChart({ activity = [] }) {
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: -18 }}>
           <defs>
-            <linearGradient id="activityFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.16} />
-              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.01} />
+            <linearGradient id={`activityFill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--cm-violet)" stopOpacity={0.3} />
+              <stop offset="55%" stopColor="var(--cm-blue)" stopOpacity={0.12} />
+              <stop offset="100%" stopColor="var(--cm-cyan)" stopOpacity={0.01} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
@@ -243,12 +272,15 @@ export function ActivityAreaChart({ activity = [] }) {
           <YAxis allowDecimals={false} tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 10 }} axisLine={false} tickLine={false} />
           <Tooltip content={<ChartTooltip suffix=" events" />} />
           <Area
+            isAnimationActive={isAnimationActive}
+            animationDuration={900}
+            animationEasing="ease-out"
             type="monotone"
             dataKey="events"
             name="Events"
             stroke="var(--chart-1)"
             strokeWidth={1.8}
-            fill="url(#activityFill)"
+            fill={`url(#activityFill-${gradientId})`}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -257,6 +289,7 @@ export function ActivityAreaChart({ activity = [] }) {
 }
 
 export function LanguageDonut({ languages = [] }) {
+  const { isAnimationActive } = useChartAnimation();
   const data = useMemo(
     () =>
       [...languages]
@@ -277,6 +310,9 @@ export function LanguageDonut({ languages = [] }) {
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
+            isAnimationActive={isAnimationActive}
+            animationDuration={820}
+            animationEasing="ease-out"
             data={data}
             dataKey="value"
             nameKey="name"
@@ -298,6 +334,7 @@ export function LanguageDonut({ languages = [] }) {
 }
 
 export function FileSizeBarChart({ files = [] }) {
+  const { isAnimationActive } = useChartAnimation();
   const data = useMemo(
     () =>
       [...files]
@@ -329,7 +366,16 @@ export function FileSizeBarChart({ files = [] }) {
           />
           <YAxis tick={{ fill: 'var(--text-muted, #8a929e)', fontSize: 10 }} axisLine={false} tickLine={false} />
           <Tooltip content={<ChartTooltip suffix=" KB" />} cursor={{ fill: 'var(--bg-subtle)' }} />
-          <Bar dataKey="kb" name="Size" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={34} />
+          <Bar
+            isAnimationActive={isAnimationActive}
+            animationDuration={780}
+            animationEasing="ease-out"
+            dataKey="kb"
+            name="Size"
+            fill="var(--chart-2)"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={34}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -347,6 +393,8 @@ export function AnalyticsAreaChart({
   emptyMessage = 'No data recorded in this period.',
   color = 'var(--theme-primary, var(--accent))'
 }) {
+  const { isAnimationActive } = useChartAnimation();
+  const gradientId = useId().replace(/:/g, '');
   const series = useMemo(() => normalizeSeries(data), [data]);
 
   if (!series.some((item) => item.value > 0)) return <EmptyChart message={emptyMessage} />;
@@ -355,6 +403,13 @@ export function AnalyticsAreaChart({
     <div className="chart-shell analytics-chart-shell">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={series} margin={{ top: 8, right: 12, bottom: 4, left: -16 }}>
+          <defs>
+            <linearGradient id={`analyticsArea-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.34} />
+              <stop offset="60%" stopColor="var(--cm-blue)" stopOpacity={0.12} />
+              <stop offset="100%" stopColor="var(--cm-cyan)" stopOpacity={0.01} />
+            </linearGradient>
+          </defs>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis dataKey="name" tick={analyticsTick} axisLine={false} tickLine={false} minTickGap={12} />
           <YAxis allowDecimals={false} tick={analyticsTick} axisLine={false} tickLine={false} width={34} />
@@ -363,12 +418,15 @@ export function AnalyticsAreaChart({
             cursor={{ stroke: 'var(--theme-border, var(--border))', strokeDasharray: '3 3' }}
           />
           <Area
+            isAnimationActive={isAnimationActive}
+            animationDuration={900}
+            animationEasing="ease-out"
             type="monotone"
             dataKey="value"
             name={label}
             stroke={color}
-            fill={color}
-            fillOpacity={0.14}
+            fill={`url(#analyticsArea-${gradientId})`}
+            fillOpacity={1}
             strokeWidth={2}
             activeDot={{ r: 3 }}
           />
@@ -384,6 +442,8 @@ export function AnalyticsBarChart({
   suffix = '',
   emptyMessage = 'No data recorded in this period.'
 }) {
+  const { isAnimationActive } = useChartAnimation();
+  const gradientId = useId().replace(/:/g, '');
   const series = useMemo(() => normalizeSeries(data), [data]);
 
   if (!series.some((item) => item.value > 0)) return <EmptyChart message={emptyMessage} />;
@@ -392,6 +452,12 @@ export function AnalyticsBarChart({
     <div className="chart-shell analytics-chart-shell">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={series} margin={{ top: 8, right: 12, bottom: 4, left: -16 }}>
+          <defs>
+            <linearGradient id={`analyticsBar-${gradientId}`} x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--cm-violet)" />
+              <stop offset="100%" stopColor="var(--cm-cyan)" />
+            </linearGradient>
+          </defs>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis dataKey="name" tick={analyticsTick} axisLine={false} tickLine={false} minTickGap={12} />
           <YAxis allowDecimals={false} tick={analyticsTick} axisLine={false} tickLine={false} width={34} />
@@ -400,9 +466,12 @@ export function AnalyticsBarChart({
             cursor={{ fill: 'var(--theme-surface-alt, var(--bg-subtle))' }}
           />
           <Bar
+            isAnimationActive={isAnimationActive}
+            animationDuration={820}
+            animationEasing="ease-out"
             dataKey="value"
             name={label}
-            fill="var(--theme-primary, var(--accent))"
+            fill={`url(#analyticsBar-${gradientId})`}
             radius={[4, 4, 0, 0]}
             maxBarSize={30}
           />
@@ -413,6 +482,7 @@ export function AnalyticsBarChart({
 }
 
 export function AnalyticsLanguageChart({ data = [], emptyMessage = 'No language data available.' }) {
+  const { isAnimationActive } = useChartAnimation();
   const series = useMemo(
     () =>
       (Array.isArray(data) ? data : [])
@@ -430,6 +500,9 @@ export function AnalyticsLanguageChart({ data = [], emptyMessage = 'No language 
       <ResponsiveContainer width="100%" height="100%">
         <PieChart margin={{ top: 4, right: 4, bottom: 26, left: 4 }}>
           <Pie
+            isAnimationActive={isAnimationActive}
+            animationDuration={820}
+            animationEasing="ease-out"
             data={series}
             dataKey="value"
             nameKey="name"
@@ -468,6 +541,7 @@ function RepositorySizeTooltip({ active, payload, label }) {
 }
 
 export function AnalyticsRepositorySizeChart({ data = [], emptyMessage = 'No indexed repositories with files yet.' }) {
+  const { isAnimationActive } = useChartAnimation();
   const series = useMemo(
     () =>
       (Array.isArray(data) ? data : [])
@@ -497,8 +571,20 @@ export function AnalyticsRepositorySizeChart({ data = [], emptyMessage = 'No ind
             cursor={{ fill: 'var(--theme-surface-alt, var(--bg-subtle))' }}
           />
           <Legend wrapperStyle={{ fontSize: 10 }} />
-          <Bar dataKey="files" name="Files" stackId="size" fill="var(--theme-primary, var(--accent))" maxBarSize={18} />
           <Bar
+            isAnimationActive={isAnimationActive}
+            animationDuration={820}
+            animationEasing="ease-out"
+            dataKey="files"
+            name="Files"
+            stackId="size"
+            fill="var(--theme-primary, var(--accent))"
+            maxBarSize={18}
+          />
+          <Bar
+            isAnimationActive={isAnimationActive}
+            animationDuration={820}
+            animationEasing="ease-out"
             dataKey="chunks"
             name="Chunks"
             stackId="size"
@@ -533,6 +619,7 @@ function UsageTooltip({ active, payload, label }) {
 }
 
 export function AnalyticsUsageTrendChart({ data = [], emptyMessage = 'No workspace events recorded in this period.' }) {
+  const { isAnimationActive } = useChartAnimation();
   const series = useMemo(
     () =>
       (Array.isArray(data) ? data : [])
@@ -566,6 +653,9 @@ export function AnalyticsUsageTrendChart({ data = [], emptyMessage = 'No workspa
           <Legend wrapperStyle={{ fontSize: 10 }} />
           {ANALYTICS_CATEGORIES.map((category) => (
             <Bar
+              isAnimationActive={isAnimationActive}
+              animationDuration={860}
+              animationEasing="ease-out"
               key={category.key}
               dataKey={category.key}
               name={category.label}

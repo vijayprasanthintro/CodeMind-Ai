@@ -55,7 +55,9 @@ api.interceptors.response.use(
   (error) => {
     const status = error?.response?.status;
     const url = error?.config?.url || '';
-    if (status === 401 && !url.includes('/auth/login') && !url.includes('/auth/register')) {
+    const credentialEndpoints = ['/auth/login', '/auth/admin/login', '/auth/register'];
+    const isCredentialRequest = credentialEndpoints.some((endpoint) => url.includes(endpoint));
+    if (status === 401 && !isCredentialRequest) {
       setStoredToken(null);
       window.dispatchEvent(new CustomEvent('codemind:unauthorized'));
     }

@@ -1,0 +1,653 @@
+/* Final enhancement layer for meaningful, restrained product motion.
+   All animations are decorative and neutralised by prefers-reduced-motion. */
+
+:root {
+  --motion-primary: var(--theme-primary, var(--primary, #38bdf8));
+  --motion-accent: var(--theme-accent, var(--accent, #7c3aed));
+  --motion-border: var(--theme-border, var(--glass-border, rgba(56, 189, 248, 0.2)));
+  --motion-ease: var(--design-easing, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* -------------------- shared keyframes -------------------- */
+
+@keyframes cm-scan-sweep {
+  0% { transform: translateY(-8px); opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { transform: translateY(78px); opacity: 0; }
+}
+
+@keyframes cm-scan-line-flash {
+  0%, 100% { opacity: 0.32; }
+  47% { opacity: 0.32; }
+  50%, 58% { opacity: 1; }
+  61% { opacity: 0.32; }
+}
+
+@keyframes cm-stage-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--motion-primary) 34%, transparent); }
+  50% { box-shadow: 0 0 0 5px transparent; }
+}
+
+@keyframes cm-state-pop {
+  0% { opacity: 0; transform: scale(0.72); }
+  70% { transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cm-state-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes cm-failure-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+
+@keyframes cm-result-reveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cm-card-enter {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cm-thinking-pulse {
+  0%, 100% { opacity: 0.26; transform: translateY(0) scale(0.82); }
+  50% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+}
+
+@keyframes cm-thinking-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cm-type-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes cm-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes cm-diff-in {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cm-diff-out {
+  from { opacity: 0.9; transform: translateX(0); }
+  to { opacity: 0.62; transform: translateX(4px); }
+}
+
+@keyframes cm-plan-reveal {
+  from { opacity: 0; transform: translateY(9px); clip-path: inset(0 0 8% 0); }
+  to { opacity: 1; transform: translateY(0); clip-path: inset(0 0 0 0); }
+}
+
+@keyframes cm-node-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cm-node-pop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cm-edge-draw {
+  from { opacity: 0; stroke-dashoffset: 44; }
+  to { opacity: 1; stroke-dashoffset: 0; }
+}
+
+@keyframes cm-related-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+@keyframes cm-impact-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--motion-primary) 18%, transparent); }
+  50% { box-shadow: 0 0 0 4px transparent; }
+}
+
+@keyframes cm-core-ring {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cm-core-ring-reverse {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes cm-core-breathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.62; }
+  50% { transform: scale(1.06); opacity: 0.92; }
+}
+
+@keyframes cm-core-particle {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.2; }
+  50% { transform: translate3d(9px, -12px, 0) scale(1.2); opacity: 0.9; }
+}
+
+/* -------------------- 1, 7, 10: scan, timeline, completion -------------------- */
+
+.indexing-progress {
+  position: relative;
+  overflow: hidden;
+  animation: cm-result-reveal 0.36s var(--motion-ease) both;
+}
+
+.indexing-progress.is-scan-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--motion-primary) 7%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: cm-progress-sheen 5s linear infinite;
+}
+
+@keyframes cm-progress-sheen {
+  to { transform: translateX(100%); }
+}
+
+.index-scan {
+  position: relative;
+  height: 72px;
+  overflow: hidden;
+  border: 1px solid var(--motion-border);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--motion-primary) 12%, transparent), transparent 58%),
+    var(--code-bg, var(--bg-subtle));
+}
+
+.index-scan-code {
+  position: absolute;
+  inset: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+
+.index-scan-code i {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text-dim) 45%, transparent);
+  animation: cm-scan-line-flash 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--line, 0) * 150ms);
+}
+
+.index-scan-code i:nth-child(2) { width: 68%; }
+.index-scan-code i:nth-child(3) { width: 84%; }
+.index-scan-code i:nth-child(4) { width: 54%; }
+.index-scan-code i:nth-child(5) { width: 76%; }
+
+.index-scan-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--motion-primary), var(--motion-accent), transparent);
+  box-shadow: 0 0 16px 3px color-mix(in srgb, var(--motion-primary) 45%, transparent);
+  animation: cm-scan-sweep 2.6s ease-in-out infinite;
+}
+
+.index-scan-label {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--motion-primary) 70%, var(--text-dim));
+}
+
+.analysis-timeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.analysis-stage {
+  position: relative;
+  min-width: 0;
+  padding-top: 15px;
+  text-align: center;
+  font-size: 9.5px;
+  line-height: 1.25;
+  color: var(--text-dim);
+}
+
+.analysis-stage::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background 0.35s var(--motion-ease);
+}
+
+.analysis-stage::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel-solid, var(--bg-elevated));
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.analysis-stage.is-complete::before {
+  background: linear-gradient(90deg, var(--motion-primary), var(--motion-accent));
+}
+
+.analysis-stage.is-complete::after {
+  border-color: var(--motion-primary);
+  background: var(--motion-primary);
+}
+
+.analysis-stage.is-current {
+  color: var(--text);
+}
+
+.analysis-stage.is-current::after {
+  border-color: var(--motion-primary);
+  background: var(--motion-primary);
+  animation: cm-stage-pulse 1.7s ease-in-out infinite;
+}
+
+.analysis-stage.is-failed {
+  color: var(--danger);
+}
+
+.analysis-stage.is-failed::after {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.index-state-glyph {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.index-state-glyph circle,
+.index-state-glyph path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.indexing-progress.is-complete .index-state-glyph {
+  animation: cm-state-pop 0.48s var(--motion-ease) both;
+}
+
+.indexing-progress.is-complete .index-state-glyph circle {
+  stroke: var(--success);
+  stroke-dasharray: 96;
+  stroke-dashoffset: 96;
+  animation: cm-state-draw 0.6s var(--motion-ease) 0.1s forwards;
+}
+
+.indexing-progress.is-complete .index-state-glyph path {
+  stroke: var(--success);
+  stroke-dasharray: 34;
+  stroke-dashoffset: 34;
+  animation: cm-state-draw 0.42s var(--motion-ease) 0.42s forwards;
+}
+
+.indexing-progress.is-failed .index-state-glyph {
+  color: var(--danger);
+  animation: cm-failure-shake 0.42s ease-in-out 0.1s both;
+}
+
+.indexing-progress.is-failed .index-state-glyph circle,
+.indexing-progress.is-failed .index-state-glyph path {
+  stroke: var(--danger);
+}
+
+.indexing-progress.is-failed .index-state-glyph path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: cm-state-draw 0.36s ease-out 0.12s forwards;
+}
+
+/* -------------------- 3: AI thinking dots -------------------- */
+
+.thinking-dots {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 8px;
+}
+
+.thinking-dots::before {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--motion-primary) 22%, transparent);
+  border-top-color: var(--motion-primary);
+  opacity: 0.42;
+  animation: cm-thinking-orbit 2.4s linear infinite;
+}
+
+.thinking-dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--motion-primary);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--motion-primary) 48%, transparent);
+  animation: cm-thinking-pulse 1.15s ease-in-out infinite;
+}
+
+.thinking-dot--2 { animation-delay: 0.14s; }
+.thinking-dot--3 { animation-delay: 0.28s; }
+
+.thinking-dots--compact {
+  min-height: 18px;
+  padding: 0 4px;
+}
+
+.thinking-dots--compact::before {
+  width: 28px;
+  height: 28px;
+}
+
+.chat-bubble:has(.thinking-dots) {
+  border-color: color-mix(in srgb, var(--motion-primary) 28%, var(--border));
+  box-shadow: 0 0 28px -18px color-mix(in srgb, var(--motion-primary) 70%, transparent);
+}
+
+.tests-loading,
+.graph-loading {
+  animation: cm-result-reveal 0.32s ease both;
+}
+
+/* -------------------- 4, 8: terminal typing and diff reveal -------------------- */
+
+.code-block.is-revealing .code-content {
+  position: relative;
+}
+
+.code-block.is-revealing .code-content pre {
+  animation: cm-type-reveal var(--reveal-duration, 900ms) steps(var(--reveal-steps, 40), end) both;
+}
+
+.code-block.is-revealing .code-content code::after {
+  content: '\2588';
+  margin-left: 2px;
+  color: var(--motion-primary);
+  animation: cm-caret-blink 1s steps(1, end) 0.15s 5 both;
+}
+
+.code-block .token.inserted {
+  animation: cm-diff-in 0.5s var(--motion-ease) both;
+}
+
+.code-block .token.deleted {
+  animation: cm-diff-out 0.5s var(--motion-ease) both;
+}
+
+.tests-plan-reveal {
+  animation: cm-plan-reveal 0.48s var(--motion-ease) both;
+}
+
+/* -------------------- 5, 2: graph and impact motion -------------------- */
+
+.react-flow__node.flow-node-enter {
+  animation: cm-node-fade 0.42s ease-out var(--enter-delay, 0ms) both;
+}
+
+.react-flow__node.flow-node-enter .flow-node,
+.react-flow__node.flow-node-enter .arch-node {
+  animation: cm-node-pop 0.42s var(--motion-ease) var(--enter-delay, 0ms) both;
+}
+
+.react-flow__edge.flow-edge-enter .react-flow__edge-path {
+  animation: cm-edge-draw 0.62s ease-out var(--enter-delay, 0ms) both;
+}
+
+.arch-canvas .react-flow__edge.flow-edge-enter.arch-edge--observed .react-flow__edge-path {
+  animation:
+    cm-edge-draw 0.62s ease-out var(--enter-delay, 0ms) both,
+    arch-connector-flow 2.6s linear calc(var(--enter-delay, 0ms) + 620ms) infinite;
+}
+
+.flow-node.is-selected,
+.arch-node.is-selected {
+  border-color: var(--motion-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--motion-primary) 42%, transparent),
+    0 12px 34px -20px color-mix(in srgb, var(--motion-primary) 70%, transparent);
+}
+
+.react-flow__edge.is-related .react-flow__edge-path {
+  stroke: var(--motion-primary) !important;
+  stroke-width: 2.2 !important;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--motion-primary) 60%, transparent));
+  animation: cm-related-flow 1.5s linear infinite;
+}
+
+.flow-node.is-impact,
+.arch-node.is-impact {
+  border-color: color-mix(in srgb, var(--motion-primary) 62%, var(--border));
+  animation: cm-impact-glow 2.2s ease-in-out infinite;
+}
+
+.flow-node.is-impact.is-direct,
+.arch-node.is-impact.is-direct {
+  border-color: var(--motion-primary);
+  background: color-mix(in srgb, var(--motion-primary) 12%, var(--bg-elevated));
+}
+
+.flow-node.is-impact.is-indirect,
+.arch-node.is-impact.is-indirect {
+  border-style: dashed;
+  opacity: 0.88;
+}
+
+.flow-node.is-neighbour,
+.arch-node.is-neighbour {
+  border-color: color-mix(in srgb, var(--motion-primary) 38%, var(--border));
+}
+
+.react-flow__edge.is-impact-path .react-flow__edge-path {
+  stroke: var(--motion-accent) !important;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--motion-accent) 45%, transparent));
+}
+
+.flow-shell.is-exporting *,
+.arch-canvas-shell.is-exporting * {
+  animation-play-state: paused !important;
+}
+
+/* -------------------- 6: AI core orb -------------------- */
+
+.hero-core-orb {
+  position: absolute;
+  top: 72px;
+  right: 4%;
+  width: 180px;
+  height: 180px;
+  pointer-events: none;
+  opacity: 0.62;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--motion-primary) 28%, transparent));
+}
+
+.hero-core-orb::before {
+  content: '';
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.72), transparent 16%),
+    radial-gradient(circle, var(--motion-primary), var(--motion-accent) 62%, transparent 74%);
+  filter: blur(1px);
+  animation: cm-core-breathe 6s ease-in-out infinite;
+}
+
+.hero-core-ring {
+  position: absolute;
+  inset: 10%;
+  border: 1px solid color-mix(in srgb, var(--motion-primary) 34%, transparent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: cm-core-ring 18s linear infinite;
+}
+
+.hero-core-ring::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--motion-primary);
+  box-shadow: 0 0 10px var(--motion-primary);
+}
+
+.hero-core-ring--inner {
+  inset: 22%;
+  border-color: color-mix(in srgb, var(--motion-accent) 34%, transparent);
+  border-bottom-color: transparent;
+  animation-name: cm-core-ring-reverse;
+  animation-duration: 13s;
+}
+
+.hero-core-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--motion-primary);
+  box-shadow: 0 0 9px var(--motion-primary);
+  animation: cm-core-particle 7s ease-in-out infinite;
+}
+
+.hero-core-particle:nth-of-type(3) { top: 18%; left: 20%; }
+.hero-core-particle:nth-of-type(4) { top: 64%; left: 78%; animation-delay: 1.6s; }
+.hero-core-particle:nth-of-type(5) { top: 78%; left: 24%; animation-delay: 3.1s; }
+
+/* -------------------- 9: dashboard card motion -------------------- */
+
+.dash-metrics .metric-card,
+.analytics-panel,
+.dash-panel {
+  animation: cm-card-enter 0.46s var(--motion-ease) both;
+}
+
+.dash-metrics .metric-card:nth-child(2),
+.dash-chart-row .dash-panel:nth-child(2) { animation-delay: 60ms; }
+.dash-metrics .metric-card:nth-child(3),
+.dash-grid .dash-panel:nth-child(2) { animation-delay: 120ms; }
+.dash-metrics .metric-card:nth-child(4) { animation-delay: 180ms; }
+
+.dash-metrics .metric-card,
+.dash-panel,
+.analytics-panel {
+  transition: transform 0.22s var(--motion-ease), box-shadow 0.22s var(--motion-ease), border-color 0.22s ease;
+}
+
+.dash-metrics .metric-card:hover,
+.dash-panel:hover,
+.analytics-panel:hover {
+  transform: translateY(-2px) scale(1.004);
+  border-color: color-mix(in srgb, var(--motion-primary) 28%, var(--border));
+  box-shadow: 0 18px 42px -30px color-mix(in srgb, var(--motion-primary) 78%, transparent);
+}
+
+/* -------------------- reduced motion -------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .indexing-progress,
+  .indexing-progress::after,
+  .index-scan *,
+  .analysis-stage::after,
+  .index-state-glyph,
+  .index-state-glyph circle,
+  .index-state-glyph path,
+  .thinking-dots,
+  .thinking-dots::before,
+  .thinking-dot,
+  .code-block.is-revealing .code-content pre,
+  .code-block.is-revealing .code-content code::after,
+  .code-block .token.inserted,
+  .code-block .token.deleted,
+  .tests-plan-reveal,
+  .react-flow__node.flow-node-enter,
+  .react-flow__node.flow-node-enter .flow-node,
+  .react-flow__node.flow-node-enter .arch-node,
+  .react-flow__edge.flow-edge-enter .react-flow__edge-path,
+  .arch-canvas .react-flow__edge.flow-edge-enter.arch-edge--observed .react-flow__edge-path,
+  .react-flow__edge.is-related .react-flow__edge-path,
+  .flow-node.is-impact,
+  .arch-node.is-impact,
+  .hero-core-orb,
+  .hero-core-orb *,
+  .dash-metrics .metric-card,
+  .dash-panel,
+  .analytics-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .indexing-progress.is-complete .index-state-glyph circle,
+  .indexing-progress.is-complete .index-state-glyph path,
+  .indexing-progress.is-failed .index-state-glyph path {
+    stroke-dashoffset: 0;
+  }
+
+  .code-block.is-revealing .code-content pre {
+    clip-path: none;
+  }
+
+  .dash-metrics .metric-card:hover,
+  .dash-panel:hover,
+  .analytics-panel:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .analysis-timeline {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .analysis-stage {
+    font-size: 8.5px;
+  }
+
+  .hero-core-orb {
+    width: 128px;
+    height: 128px;
+    top: 36px;
+    right: 1%;
+    opacity: 0.4;
+  }
+}

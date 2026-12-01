@@ -5,6 +5,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import CopyButton from '../components/ui/CopyButton';
+import { Reveal, Stagger } from '../motion/MotionSystem';
 import { authService } from '../services/authService';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getErrorMessage } from '../utils/format';
@@ -42,14 +43,14 @@ export default function ForgotPassword() {
       }
     >
       {result ? (
-        <div className="auth-result">
+        <Reveal className="auth-result aurora-auth-result">
           <div className="inline-alert success">
             <Send size={15} />
             <span>{result.message}</span>
           </div>
 
           {result.resetToken ? (
-            <div className="dev-reset">
+            <div className="dev-reset aurora-dev-reset">
               <div className="dev-reset-head">
                 <strong>Development reset link</strong>
                 <CopyButton value={result.resetUrl} label="Copy link" />
@@ -68,9 +69,9 @@ export default function ForgotPassword() {
           <Button variant="secondary" fullWidth onClick={() => setResult(null)}>
             Use a different email
           </Button>
-        </div>
+        </Reveal>
       ) : (
-        <form className="auth-form" onSubmit={submit}>
+        <Stagger as="form" className="auth-form aurora-auth-form" gap={0.06} onSubmit={submit}>
           {error ? (
             <div className="inline-alert danger" role="alert">
               <AlertTriangle size={15} />
@@ -92,7 +93,7 @@ export default function ForgotPassword() {
           <Button type="submit" size="lg" fullWidth loading={loading} iconRight={ArrowRight}>
             Create reset link
           </Button>
-        </form>
+        </Stagger>
       )}
     </AuthLayout>
   );

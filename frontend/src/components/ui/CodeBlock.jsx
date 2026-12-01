@@ -12,6 +12,7 @@ import 'prismjs/components/prism-scss';
 import 'prismjs/components/prism-markdown';
 import 'prismjs/components/prism-python';
 import 'prismjs/components/prism-bash';
+import 'prismjs/components/prism-diff';
 import 'prismjs/components/prism-yaml';
 import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-java';
@@ -82,7 +83,8 @@ export default function CodeBlock({
   className = '',
   actions,
   compact = false,
-  showHeader = true
+  showHeader = true,
+  reveal = false
 }) {
   const scrollRef = useRef(null);
   const loweredLanguage = String(language || '').toLowerCase();
@@ -113,6 +115,12 @@ export default function CodeBlock({
   }, [displayCode, normalizedLanguage]);
 
   const lineCount = displayCode.split('\n').length;
+  const revealStyle = reveal
+    ? {
+        '--reveal-steps': Math.max(12, Math.min(140, displayCode.length)),
+        '--reveal-duration': `${Math.max(450, Math.min(1500, displayCode.length * 5))}ms`
+      }
+    : undefined;
 
   useEffect(() => {
     if (!scrollRef.current || !scrollToLine) return;
@@ -130,19 +138,22 @@ export default function CodeBlock({
       : LINE_HEIGHT;
 
   return (
-    <div className={`code-block ${compact ? 'code-block-compact' : ''} ${className}`}>
+    <div
+      className={`code-block aurora-code-block ${compact ? 'code-block-compact' : ''} ${reveal ? 'is-revealing' : ''} ${className}`}
+      style={revealStyle}
+    >
       {showHeader ? (
-        <div className="code-block-header">
-          <div className="code-block-title">
+        <div className="code-block-header aurora-code-head">
+          <div className="code-block-title aurora-code-title">
             <span className="code-dots" aria-hidden="true">
               <i />
               <i />
               <i />
             </span>
             <span className="code-filename">{filename || 'snippet'}</span>
-            <span className="code-lang">{normalizedLanguage}</span>
+            <span className="code-lang aurora-code-lang">{normalizedLanguage}</span>
           </div>
-          <div className="code-block-actions">
+          <div className="code-block-actions aurora-code-actions">
             {actions}
             <CopyButton value={code} label="Copy" />
           </div>
@@ -150,12 +161,12 @@ export default function CodeBlock({
       ) : null}
       <div
         ref={scrollRef}
-        className="code-block-scroll"
+        className="code-block-scroll aurora-code-scroll"
         style={maxHeight ? { maxHeight } : undefined}
       >
-        <div className="code-block-inner">
+        <div className="code-block-inner aurora-code-inner">
           {showLineNumbers ? (
-            <div className="code-gutter" aria-hidden="true">
+            <div className="code-gutter aurora-code-gutter" aria-hidden="true">
               {Array.from({ length: lineCount }).map((_, index) => (
                 <span
                   key={index}
@@ -172,10 +183,10 @@ export default function CodeBlock({
               ))}
             </div>
           ) : null}
-          <div className="code-content">
+          <div className="code-content aurora-code-content">
             {highlightTop ? (
               <div
-                className="code-line-highlight"
+                className="code-line-highlight aurora-code-highlight"
                 style={{ top: highlightTop, height: highlightHeight }}
                 aria-hidden="true"
               />
@@ -190,7 +201,7 @@ export default function CodeBlock({
         </div>
       </div>
       {truncated ? (
-        <div className="code-truncated">
+        <div className="code-truncated aurora-code-truncated">
           Showing first {MAX_DISPLAY_LINES.toLocaleString()} of {totalLines.toLocaleString()} lines. Open the
           repository locally for the complete file.
         </div>

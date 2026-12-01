@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ current: { user: null, loading: false } }));
+const adminSession = vi.hoisted(() => vi.fn());
 const themeApi = vi.hoisted(() => ({
   get: vi.fn(async () => ({
     data: {
@@ -31,6 +32,7 @@ const themeApi = vi.hoisted(() => ({
 }));
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.current }));
+vi.mock('../services/authService', () => ({ authService: { adminSession } }));
 vi.mock('../services/api', () => ({ default: themeApi }));
 
 import AdminRoute from '../components/AdminRoute';
@@ -48,7 +50,8 @@ function renderAdminRoute() {
             </AdminRoute>
           }
         />
-        <Route path="/login" element={<div>Sign in screen</div>} />
+        <Route path="/admin/login" element={<div>Admin sign in screen</div>} />
+        <Route path="/unauthorized" element={<div>Unauthorized screen</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -57,25 +60,38 @@ function renderAdminRoute() {
 describe('AdminRoute', () => {
   beforeEach(() => {
     auth.current = { user: null, loading: false };
+    adminSession.mockReset();
+    adminSession.mockResolvedValue({ user: { role: 'admin' } });
   });
 
-  it('redirects anonymous visitors to sign in', () => {
+  it('redirects anonymous visitors to the admin sign-in page', () => {
     renderAdminRoute();
-    expect(screen.getByText('Sign in screen')).toBeInTheDocument();
+    expect(screen.getByText('Admin sign in screen')).toBeInTheDocument();
     expect(screen.queryByText('Admin workspace')).not.toBeInTheDocument();
+    expect(adminSession).not.toHaveBeenCalled();
   });
 
-  it('denies authenticated non-admins', () => {
+  it('redirects authenticated non-admins to unauthorized', () => {
     auth.current = { user: { _id: 'u1', role: 'user' }, loading: false };
     renderAdminRoute();
-    expect(screen.getByText('Administrator access required')).toBeInTheDocument();
+    expect(screen.getByText('Unauthorized screen')).toBeInTheDocument();
     expect(screen.queryByText('Admin workspace')).not.toBeInTheDocument();
+    expect(adminSession).not.toHaveBeenCalled();
   });
 
-  it('renders admin-only children for an administrator', () => {
+  it('renders admin-only children after backend verification', async () => {
     auth.current = { user: { _id: 'u2', role: 'admin' }, loading: false };
     renderAdminRoute();
-    expect(screen.getByText('Admin workspace')).toBeInTheDocument();
+    expect(await screen.findByText('Admin workspace')).toBeInTheDocument();
+    expect(adminSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('denies the layout when the backend no longer reports an admin', async () => {
+    auth.current = { user: { _id: 'u3', role: 'admin' }, loading: false };
+    adminSession.mockResolvedValueOnce({ user: { role: 'user' } });
+    renderAdminRoute();
+    expect(await screen.findByText('Unauthorized screen')).toBeInTheDocument();
+    expect(screen.queryByText('Admin workspace')).not.toBeInTheDocument();
   });
 });
 

@@ -17,6 +17,7 @@ import DependencyGraph from '../../components/ui/DependencyGraph';
 import Markdown from '../../components/ui/Markdown';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import ThinkingDots from '../../components/ui/ThinkingDots';
 import EmptyState from '../../components/ui/EmptyState';
 import Select from '../../components/ui/Select';
 import ProgressBar from '../../components/ui/ProgressBar';
@@ -239,6 +240,7 @@ export default function Relationships() {
           ) : (
             <DependencyGraph
               graph={graph}
+              impact={impact}
               selectedPath={focusPath}
               onSelect={(path) => selectFocus(path)}
             />
@@ -326,6 +328,8 @@ export default function Relationships() {
               >
                 Explain impact with AI
               </Button>
+
+              {explaining ? <ThinkingDots label="Analyzing change impact" compact /> : null}
 
               {explanation ? (
                 <div className="impact-explanation">

@@ -44,12 +44,14 @@ export function layoutGraph(graph, hiddenGroups = []) {
 
   dagre.layout(g);
 
-  const nodes = visibleNodes.map((node) => {
+  const nodes = visibleNodes.map((node, index) => {
     const position = g.node(node.id);
     const size = sizes.get(node.id);
     return {
       id: node.id,
       type: NODE_TYPE,
+      className: 'flow-node-enter',
+      style: { '--enter-delay': `${Math.min(index * 32, 640)}ms` },
       position: {
         x: (position?.x || 0) - size.width / 2,
         y: (position?.y || 0) - size.height / 2
@@ -64,15 +66,21 @@ export function layoutGraph(graph, hiddenGroups = []) {
     };
   });
 
-  const edges = visibleEdges.map((edge) => ({
+  const edges = visibleEdges.map((edge, index) => ({
     id: edge.id,
     source: edge.source,
     target: edge.target,
     label: edge.label || undefined,
     type: 'smoothstep',
     animated: false,
+    className: 'flow-edge-enter',
     markerEnd: { type: 'arrowclosed', width: 14, height: 14, color: '#94a3b8' },
-    style: { stroke: '#94a3b8', strokeWidth: 1.4, strokeDasharray: edge.dashed ? '5 4' : undefined },
+    style: {
+      stroke: '#94a3b8',
+      strokeWidth: 1.4,
+      strokeDasharray: edge.dashed ? '5 4' : undefined,
+      '--enter-delay': `${Math.min(160 + index * 22, 880)}ms`
+    },
     labelBgPadding: [4, 3],
     labelBgBorderRadius: 3,
     labelStyle: { fontSize: 10, fill: 'var(--text-muted)' },

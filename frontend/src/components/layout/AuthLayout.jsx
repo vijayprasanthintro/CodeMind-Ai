@@ -3,12 +3,16 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
 import Logo from '../Logo';
 import AnimatedBackdrop from '../AnimatedBackdrop';
+import ParticleWave from '../ParticleWave';
+import { GlowOrb, GradientMesh, Reveal } from '../../motion/MotionSystem';
+import '../../styles/aurora-auth.css';
 
 export default function AuthLayout({ title, subtitle, children, footer, backTo = '/' }) {
   return (
-    <div className="auth-shell">
-      <aside className="auth-aside animated-surface">
+    <div className="auth-shell aurora-auth-shell">
+      <aside className="auth-aside animated-surface aurora-auth-aside">
         <AnimatedBackdrop variant="compact" particle />
+        <ParticleWave className="auth-particle-wave" />
         <div className="auth-aside-glow" aria-hidden="true" />
         <div className="auth-mirror-field" aria-hidden="true">
           <span className="mirror-light mirror-light-one" />
@@ -16,51 +20,59 @@ export default function AuthLayout({ title, subtitle, children, footer, backTo =
           <span className="mirror-light mirror-light-three" />
           <span className="mirror-wave" />
         </div>
-        <Link to="/" className="auth-brand">
+        <GradientMesh />
+        <GlowOrb className="aurora-auth-orb" size={120} />
+        <Link to="/" className="auth-brand aurora-auth-brand">
           <Logo size={30} />
         </Link>
-        <div className="auth-aside-body">
-          <span className="hero-pill">
+        <Reveal className="auth-aside-body aurora-auth-aside-body">
+          <span className="hero-pill aurora-kicker">
             <Sparkles size={14} /> Codebase intelligence
           </span>
-          <h2>Ask better questions about your code.</h2>
+          <h2 className="aurora-gradient-text">Understand any repository before you change it.</h2>
           <p>
             Index a real repository and get grounded answers with file and line citations, architecture diagrams
             and impact analysis.
           </p>
-          <ul className="auth-points">
+          <ul className="auth-points aurora-auth-points">
             {[
-              'Grounded RAG — never fabricated answers',
-              'Six generated Mermaid architecture diagrams',
-              'Dependency graph and change blast radius',
-              'Test plans from your actual exports'
-            ].map((point) => (
-              <li key={point}>
+              'Grounded RAG answers with citations',
+              'Architecture and dependency insights',
+              'Impact analysis before you ship',
+              'Secure auth and encrypted secrets'
+            ].map((point, index) => (
+              <Reveal as="li" key={point} delay={0.08 + index * 0.07}>
                 <CheckCircle2 size={15} />
                 {point}
-              </li>
+              </Reveal>
             ))}
           </ul>
-        </div>
-        <div className="auth-aside-foot">
+        </Reveal>
+        <div className="auth-aside-foot aurora-auth-foot">
           <span>Secure by default</span>
-          <span>JWT · bcrypt · rate limiting</span>
+          <span>JWT + bcrypt + rate limits</span>
         </div>
       </aside>
 
-      <main className="auth-main">
-        <div className="auth-card">
+      <main className="auth-main aurora-auth-main">
+        <div className="auth-card aurora-auth-card">
           <div className="auth-card-shine" aria-hidden="true" />
-          <Link to={backTo} className="auth-back">
+          <Link to={backTo} className="auth-back aurora-auth-back">
             <ArrowLeft size={15} />
             Back
           </Link>
-          <div className="auth-card-head">
-            <h1>{title}</h1>
+          <Reveal className="auth-card-head aurora-auth-card-head" delay={0.04}>
+            <h1 className="aurora-gradient-text">{title}</h1>
             {subtitle ? <p>{subtitle}</p> : null}
-          </div>
-          {children}
-          {footer ? <div className="auth-footer">{footer}</div> : null}
+          </Reveal>
+          <Reveal className="auth-card-content" delay={0.12}>
+            {children}
+          </Reveal>
+          {footer ? (
+            <Reveal className="auth-footer aurora-auth-footer" delay={0.2}>
+              {footer}
+            </Reveal>
+          ) : null}
         </div>
       </main>
     </div>

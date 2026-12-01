@@ -36,7 +36,7 @@ Send the JWT either as a header or rely on the httpOnly cookie set at login:
 Authorization: Bearer <token>
 ```
 
-All endpoints except `POST /auth/register`, `POST /auth/login`, `GET /auth/google`, `GET /auth/google/callback`, `GET /auth/github`, `GET /auth/github/callback`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /api/health`, `GET /api` and `GET /api/design/theme` require authentication.
+All endpoints except `POST /auth/register`, `POST /auth/login`, `POST /auth/admin/login`, `GET /auth/google`, `GET /auth/google/callback`, `GET /auth/github`, `GET /auth/github/callback`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /api/health`, `GET /api` and `GET /api/design/theme` require authentication. `POST /auth/admin/login` is public but independently verifies the MongoDB admin role before issuing a session.
 
 ### Error codes
 
@@ -118,6 +118,14 @@ Also sets the httpOnly `cm_token` cookie.
 ```
 
 Returns the same `user` + `token` payload. Invalid credentials return `401 UNAUTHORIZED` with the generic message `Invalid email or password`. The optional `rememberMe` boolean controls auth storage lifetime; it is not required.
+
+### `POST /auth/admin/login`
+
+```json
+{ "email": "admin@example.com", "password": "supersecret", "rememberMe": true }
+```
+
+Authenticates an existing administrator against the same MongoDB `User` collection. Both a non-admin account and bad credentials return `401 UNAUTHORIZED` with the generic message `Invalid administrator credentials`; no role information is leaked. Valid credentials for an active admin return the `user` + `token` payload and set the httpOnly `cm_token` cookie.
 
 ### `GET /auth/google` and `GET /auth/google/callback`
 
@@ -974,7 +982,11 @@ Public. Returns the single active global identity, its full presentation tokens 
 
 ## Administration
 
-All `/admin/*` endpoints require authentication **and** `role: 'admin'`. A non-admin receives `403 FORBIDDEN`. There is no seeded admin credential; assign the role server-side in MongoDB.
+All `/admin/*` endpoints require authentication **and** a freshly loaded MongoDB user with `role: 'admin'` and `isActive: true`. A non-admin receives `403 FORBIDDEN`; an anonymous request receives `401 UNAUTHORIZED`. There is no seeded credential and no public self-promotion. The first administrator is provisioned with `CONFIRM_ADMIN_BOOTSTRAP=yes npm run admin:bootstrap` from the backend (see `README.md` for the complete Windows PowerShell commands and safety flags).
+
+### `GET /admin/session`
+
+Returns the freshly loaded MongoDB user for an active administrator session. The frontend calls this after restoring `/auth/me` so the admin layout is only rendered after a backend role check.
 
 ### `GET /admin/summary`
 
@@ -998,7 +1010,7 @@ Same shape as `/activity`, but platform-wide. Supports `userId` in addition to t
 
 ### `GET /admin/audit-logs`
 
-Returns append-only administrative audit records with pagination.
+Returns append-only administrative audit records with pagination. Validated filters: `action`, `admin`, `targetUser`, `from`, `to`, `page` and `limit` (maximum 100). The response is `{ logs, pagination }`.
 
 ### `GET /admin/projects`
 
@@ -1022,8 +1034,87 @@ Returns the current theme plus exactly four preset definitions (`obsidian-glass`
 
 ### `PUT /admin/design`
 
-Body: `{ "preset": "obsidian-glass", "mode": "dark", "tokens": { "primary": "#38bdf8" } }`. `preset` must be one of the four published ids. `mode` is optional; when omitted, the flat token patch applies to both themes. To patch both modes with different values in one atomic write, send `{ "tokens": { "dark": { "primary": "#38bdf8" }, "light": { "primary": "#0284c7" } } }`. Only allow-listed hex color keys are accepted; invalid presets, modes, keys or colors are rejected before any write, so the previous theme remains active. Every successful change is audited.
+Body: `{ "preset": "obsidian-glass", "mode": "dark", "tokens": { "primary": "#38bdf8" } }`. `preset` must be one of the four published ids. `mode` is optional; when omitted, the flat token patch applies to both themes. To patch both modes with different values in one atomic write, send `{ "tokens": { "dark": { "primary": "#38bdf8" }, "light": { "primary": "#0284c7" } } }`.
+
+The only writable keys are the eight hex colors `primary`, `accent`, `background`, `surface`, `surfaceAlt`, `border`, `text` and `muted`. The Design Studio filters the full catalog down to these keys before publishing. The validator also accepts the catalog's derived keys for read-only round trips, but never persists them; arbitrary keys such as `secret` and non-hex values such as `glassBlur` or `chartSeries` are rejected with `422 VALIDATION_ERROR` before any write, so the previous theme remains active. Every successful change is audited.
 
 ### `POST /admin/design/reset`
 
 Deletes the stored override and restores `obsidian-glass`. User-level `dark|light|system` preferences are unaffected.
+
+### `GET /admin/ai-usage`
+
+Returns only persisted AI activity. Assistant `Message` records, AI-generated `TestPlan` records, AI-backed `ArchitectureReport` records and provider-bearing `ActivityEvent` records are deduplicated by identity. Shape:
+
+```js
+{
+  totals: { requests, successful, failed, promptTokens, completionTokens, totalTokens, avgLatencyMs },
+  byDay: [{ date, requests, tokens, failures }],
+  byProvider: [{ provider, requests, tokens }],
+  byModel: [{ provider, model, requests, tokens }],
+  byUser: [{ userId, name, email, requests, tokens }],
+  recent: [{ id, source, user, repository, provider, model, status, latencyMs, tokens, createdAt }]
+}
+```
+
+No API key, access token, environment variable or private repository credential is included.
+
+### `GET /admin/system/health`
+
+Returns live process, database and indexing health:
+
+```js
+{
+  status: 'operational' | 'degraded',
+  uptimeSeconds, timestamp,
+  database: { status, state, host },
+  indexing: { ready, failed, processing, total },
+  memory: { rssMb, heapUsedMb, heapTotalMb },
+  environment, version
+}
+```
+
+The database host is reported without credentials.
+
+### `GET /admin/security`
+
+Returns a non-secret posture summary:
+
+```js
+{
+  passwordHashing: 'bcrypt',
+  bcryptRounds,
+  jwt: { expiresIn, cookieHttpOnly: true, cookieSameSite, secureCookies },
+  rateLimits: { global, auth, ai },
+  corsOrigins: { count, list },
+  adminAccounts: { total, active, suspended },
+  userAccounts: { total, active, suspended },
+  sessionPolicy: { remoteRevocation: false, note: '...' },
+  recentAdminActions: [{ id, action, summary, admin, targetUser, targetRepository, metadata, createdAt }]
+}
+```
+
+### `GET /admin/projects/:id`
+
+Returns one repository with its owner and real workspace counts. Invalid ids return `400`; missing repositories return `404`.
+
+```js
+{
+  project: {
+    id, name, description, source, status, archived,
+    owner: { id, name, email, role },
+    counts: { files, chunks, conversations, messages, testPlans, architectureReports },
+    indexing: { status, progress, error, lastIndexedAt },
+    github: { /* safe metadata only */ } | null,
+    createdAt, updatedAt
+  }
+}
+```
+
+### `PATCH /admin/projects/:id`
+
+Body: `{ "archived": true | false }`. This is the safe alternative to destructive removal: it archives or restores a repository and writes `repository.archived` / `repository.restored` audit records plus an activity event. It never drops collections.
+
+### `DELETE /admin/users/:id`
+
+Body: `{ "confirm": "DELETE" }`. Explicit confirmation is required. The backend blocks self-deletion, admin targets and removal of the last active administrator. It removes the target's owned workspace data in dependency order and writes an audit record. Missing confirmation or an invalid id returns `400`; forbidden targets return `403`.

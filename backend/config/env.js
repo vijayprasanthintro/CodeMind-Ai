@@ -58,7 +58,7 @@ const env = {
   port: toInt(process.env.PORT, 5000),
   mongoUri:
     process.env.MONGODB_URI ||
-    (isTest ? 'mongodb://127.0.0.1:27017/codemind_test' : 'mongodb://127.0.0.1:27017/codemind'),
+    (isTest ? 'mongodb://127.0.0.1:27017/codemind_test' : undefined),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   frontendUrl: primaryFrontendUrl,
@@ -116,15 +116,13 @@ const env = {
   logLevel: process.env.LOG_LEVEL || (isTest ? 'error' : 'info')
 };
 
-if (!isProduction && !isTest) {
-  if (!process.env.JWT_SECRET) {
-    // eslint-disable-next-line no-console
-    console.warn('[config] JWT_SECRET is not set - using an insecure development fallback.');
-  }
-  if (!process.env.MONGODB_URI) {
-    // eslint-disable-next-line no-console
-    console.warn('[config] MONGODB_URI is not set - defaulting to local MongoDB.');
-  }
+if (!isTest && !process.env.MONGODB_URI) {
+  throw new Error('MONGODB_URI is required. Configure the MongoDB Atlas connection string.');
+}
+
+if (!isProduction && !isTest && !process.env.JWT_SECRET) {
+  // eslint-disable-next-line no-console
+  console.warn('[config] JWT_SECRET is not set - using an insecure development fallback.');
 }
 
 module.exports = env;

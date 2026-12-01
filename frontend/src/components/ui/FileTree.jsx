@@ -41,7 +41,7 @@ function TreeNode({ node, depth, filter, selectedPath, onSelect, expanded, toggl
     <div className="tree-node">
       <button
         type="button"
-        className={`tree-row ${isSelected ? 'selected' : ''} ${isFolder ? 'is-folder' : ''}`}
+        className={`tree-row aurora-tree-row ${isSelected ? 'selected' : ''} ${isFolder ? 'is-folder' : ''}`}
         style={{ paddingLeft: `${8 + depth * 14}px` }}
         onClick={() => (isFolder ? toggle(node.path) : onSelect(node.path))}
         title={node.path}
@@ -52,10 +52,10 @@ function TreeNode({ node, depth, filter, selectedPath, onSelect, expanded, toggl
         ) : (
           <span className="tree-chevron-spacer" />
         )}
-        <Icon size={15} className={`tree-icon ${isFolder ? 'folder' : ''}`} />
+        <Icon size={15} className={`tree-icon aurora-tree-icon ${isFolder ? 'folder' : ''}`} />
         <span className="tree-label">{node.name}</span>
         {!isFolder && node.language ? (
-          <span className="tree-language-dot" style={{ background: languageColor }} />
+          <span className="tree-language-dot aurora-tree-dot" style={{ background: languageColor }} />
         ) : null}
       </button>
       {isFolder && isOpen ? (
@@ -93,11 +93,11 @@ export default function FileTree({ tree, selectedPath, onSelect, filter = '', em
   const rootChildren = useMemo(() => tree?.children || [], [tree]);
 
   if (!rootChildren.length) {
-    return <div className="file-tree-empty">{emptyLabel}</div>;
+    return <div className="file-tree-empty aurora-tree-empty">{emptyLabel}</div>;
   }
 
   return (
-    <div className="file-tree" role="tree" aria-label="Repository files">
+    <div className="file-tree aurora-file-tree" role="tree" aria-label="Repository files">
       {rootChildren.map((child) => (
         <TreeNode
           key={child.path}

@@ -32,7 +32,7 @@ CodeMind AI accepts untrusted archives and untrusted repository content, then se
 - Conversations and messages are filtered by `user`.
 - Deleting a repository removes its files, chunks, report and conversations.
 - AI settings and GitHub tokens are per-user records in `UserSettings`.
-- Admin endpoints are a separate RBAC boundary (`protect` + `authorize('admin')`). Roles are assigned server-side; there is no public signup, invite or API path that grants admin. Self-demotion, self-deactivation and removal of the last active administrator are rejected server-side.
+- Admin endpoints are a separate RBAC boundary (`protect` + `authorize('admin')`). `/admin/login` uses a dedicated backend endpoint, and `/admin` rechecks the freshly loaded MongoDB role through `GET /api/admin/session` instead of trusting frontend role state. Roles are assigned server-side by the confirmed bootstrap script; there is no public signup, invite or API path that grants admin. Self-demotion, self-deactivation, self-deletion and removal of the last active administrator are rejected server-side.
 - Admin role/status changes and global design changes append to `AdminAuditLog`; the API exposes no audit delete or update route.
 - Analytics and activity endpoints derive results only from stored records and remain user-scoped except for the explicitly admin-only platform endpoints.
 
@@ -107,7 +107,7 @@ GitHub OAuth strengthens this flow:
 - `POST /github/disconnect` clears the stored token.
 - Public repository import uses unauthenticated GitHub API requests when no token exists. Owner/repo segments are validated before proxying, and upstream rate-limit/not-found responses are surfaced rather than hidden.
 - Global design tokens are non-secret values only. No OAuth client secret, AI key or stored token is included in `/api/admin/design` or `/api/design/theme`.
-- Theme publication is admin-only and validated against exactly four preset ids plus a small allow-list of hex color keys; invalid input is rejected before any database write, leaving the previously published theme intact.
+- Theme publication is admin-only and validated against exactly four preset ids plus eight writable hex color keys (`primary`, `accent`, `background`, `surface`, `surfaceAlt`, `border`, `text`, `muted`). The client filters the full preset catalog before publishing; derived keys are accepted only for round trips and are never persisted. Arbitrary keys and non-hex values are rejected before any database write, leaving the previously published theme intact.
 - Design Studio preview is a browser-local React state change. It never calls `PUT /api/admin/design`, so other users and subsequent sessions continue to see the published theme until an admin explicitly applies it.
 
 > Changing `ENCRYPTION_KEY` invalidates all stored user secrets.
@@ -144,7 +144,7 @@ Limits are disabled in the test environment. For multi-instance deployments, mov
 - [ ] Rotate any key that may have been exposed; rotate `ENCRYPTION_KEY` only with a migration plan.
 - [ ] Review rate limits against expected traffic.
 - [ ] Keep dependencies updated (`npm audit`).
-- [ ] Assign the first administrator directly in MongoDB; never commit an admin password or seed file.
+- [ ] Run the confirmed secure bootstrap script with Atlas credentials; never commit an admin password or seed file.
 - [ ] Review `/api/admin/audit-logs` after role/status and design changes.
 - [ ] Back up MongoDB and, if used, the Railway storage volume.
 - [ ] Treat indexed third-party code as sensitive; do not index repositories you are not allowed to send to your AI provider.

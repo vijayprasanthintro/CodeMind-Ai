@@ -34,6 +34,18 @@ const TOKEN_FIELDS = [
   { key: 'muted', label: 'Muted', description: 'Secondary typography' }
 ];
 
+// The catalog returns complete preset identities, but only these eight editable
+// colors are writable. Sending the full catalog object makes the API reject
+// derived values such as `foreground`, `glassBlur` and `chartSeries`.
+const EDITABLE_TOKEN_KEYS = TOKEN_FIELDS.map((field) => field.key);
+
+function pickEditableTokens(tokens = {}) {
+  return EDITABLE_TOKEN_KEYS.reduce((patch, key) => {
+    if (tokens[key] !== undefined && tokens[key] !== null) patch[key] = tokens[key];
+    return patch;
+  }, {});
+}
+
 function previewVars(preset, mode) {
   const tokens = preset?.tokens?.[mode] || {};
   return {
@@ -201,7 +213,9 @@ export default function AdminDesign() {
     try {
       const result = await designService.update({
         preset: selectedPreset.key,
-        tokens: applyToBoth ? { dark: tokens.dark, light: tokens.light } : tokens[mode],
+        tokens: applyToBoth
+          ? { dark: pickEditableTokens(tokens.dark), light: pickEditableTokens(tokens.light) }
+          : pickEditableTokens(tokens[mode]),
         ...(applyToBoth ? {} : { mode })
       });
       publishDesign(result.theme);

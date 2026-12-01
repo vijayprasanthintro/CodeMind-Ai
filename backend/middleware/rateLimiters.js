@@ -16,20 +16,18 @@ const createLimiter = (options) => {
   });
 };
 
-const apiLimiter = createLimiter({
-  windowMs: 15 * 60 * 1000,
-  limit: 600
-});
+const globalLimits = { windowMs: 15 * 60 * 1000, limit: 600 };
+const authLimits = { windowMs: 15 * 60 * 1000, limit: 40, skipSuccessfulRequests: false };
+const aiLimits = { windowMs: 60 * 1000, limit: 30 };
 
-const authLimiter = createLimiter({
-  windowMs: 15 * 60 * 1000,
-  limit: 40,
-  skipSuccessfulRequests: false
-});
+const apiLimiter = createLimiter(globalLimits);
+const authLimiter = createLimiter(authLimits);
+const aiLimiter = createLimiter(aiLimits);
 
-const aiLimiter = createLimiter({
-  windowMs: 60 * 1000,
-  limit: 30
-});
+const rateLimits = {
+  global: globalLimits.limit,
+  auth: authLimits.limit,
+  ai: aiLimits.limit
+};
 
-module.exports = { apiLimiter, authLimiter, aiLimiter };
+module.exports = { apiLimiter, authLimiter, aiLimiter, rateLimits };

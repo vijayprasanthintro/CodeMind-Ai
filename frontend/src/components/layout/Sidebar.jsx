@@ -7,15 +7,19 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Compass,
   FolderGit2,
   History,
   Github,
   LayoutDashboard,
+  LifeBuoy,
+  Lock,
   LogOut,
   MessageSquare,
   Network,
   Palette,
   Plus,
+  Server,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -26,6 +30,7 @@ import {
 } from 'lucide-react';
 import Logo from '../Logo';
 import Badge from '../ui/Badge';
+import { AnimatePresence, motion, useReducedMotion } from '../../motion/MotionSystem';
 import { useAuth } from '../../context/AuthContext';
 import { initials } from '../../utils/format';
 
@@ -43,6 +48,7 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
   const { user, logout, aiConfigured } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const reduced = useReducedMotion();
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
   const repoMatch = pathname.match(/^\/repositories\/([a-f0-9]{24})/i);
@@ -68,8 +74,16 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
         items: [
           { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
           { to: '/repositories', label: 'Repositories', icon: FolderGit2, end: true },
+          { to: '/repositories', label: 'Browse Repositories', icon: Compass, end: true },
           { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-          { to: '/activity', label: 'Activity', icon: Activity }
+          { to: '/activity', label: 'Activity', icon: Activity },
+          { to: '/conversations', label: 'AI Code Analysis', icon: BrainCircuit },
+          {
+            to: repoId ? `/repositories/${repoId}/architecture` : '/repositories',
+            label: 'Architecture',
+            icon: Network,
+            end: true
+          }
         ]
       },
       {
@@ -83,7 +97,7 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
               { to: `/repositories/${repoId}/relationships`, label: 'Dependencies', icon: GitBranchIcon }
             ]
           : [
-              { to: '/repositories', label: 'Browse repositories', icon: FolderGit2, end: true },
+              { to: '/repositories', label: 'Browse Repositories', icon: FolderGit2, end: true },
               { to: '/repositories/new', label: 'Import repository', icon: Plus }
             ]
       },
@@ -107,7 +121,8 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
         items: [
           { to: '/github', label: 'Deployments', icon: Github },
           { to: '/settings', label: 'Settings', icon: Settings },
-          { to: '/profile', label: 'Profile', icon: UserRound }
+          { to: '/profile', label: 'Profile', icon: UserRound },
+          { to: '/help', label: 'Help and Support', icon: LifeBuoy }
         ]
       },
       ...(user?.role === 'admin'
@@ -118,12 +133,15 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
               items: [
                 { to: '/admin', label: 'Control center', icon: ShieldCheck, end: true },
                 { to: '/admin/users', label: 'User management', icon: Users },
-                { to: '/admin/projects', label: 'Project management', icon: FolderGit2 },
+                { to: '/admin/repositories', label: 'Repository management', icon: FolderGit2 },
+                { to: '/admin/ai-usage', label: 'AI usage', icon: BrainCircuit },
                 { to: '/admin/analysis', label: 'Analysis history', icon: History },
                 { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-                { to: '/admin/activity', label: 'Activity & audit', icon: Activity },
+                { to: '/admin/activity', label: 'Activity logs', icon: Activity },
+                { to: '/admin/system-health', label: 'System health', icon: Server },
                 { to: '/admin/design', label: 'Design Studio', icon: Palette },
-                { to: '/admin/settings', label: 'Settings', icon: Settings }
+                { to: '/admin/settings', label: 'Admin settings', icon: Settings },
+                { to: '/admin/security', label: 'Security', icon: Lock }
               ]
             }
           ]
@@ -162,24 +180,54 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
                   onClick={() => toggleGroup(group.id)}
                 >
                   <span>{group.label}</span>
-                  <ChevronDown size={13} />
+                  <motion.span
+                    className="sidebar-group-chevron"
+                    animate={{ rotate: isCollapsed ? -90 : 0 }}
+                    transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <ChevronDown size={13} />
+                  </motion.span>
                 </button>
-                {!isCollapsed ? (
-                  <div className="sidebar-group-items">
-                    {group.items.map((item) => (
-                      <NavLink
-                        key={`${group.id}-${item.to}-${item.label}`}
-                        to={item.to}
-                        end={item.end}
-                        onClick={onClose}
-                        className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-                      >
-                        <item.icon size={16} />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    ))}
-                  </div>
-                ) : null}
+                <AnimatePresence initial={false}>
+                  {!isCollapsed ? (
+                    <motion.div
+                      key="items"
+                      className="sidebar-group-items"
+                      initial={reduced ? false : { height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={{ duration: reduced ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      {group.items.map((item) => (
+                        <NavLink
+                          key={`${group.id}-${item.to}-${item.label}`}
+                          to={item.to}
+                          end={item.end}
+                          onClick={onClose}
+                          className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+                        >
+                          {({ isActive }) => (
+                            <>
+                              {isActive ? (
+                                <motion.span
+                                  className="sidebar-active-indicator"
+                                  layoutId="sidebar-active-nav"
+                                  aria-hidden="true"
+                                  transition={
+                                    reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }
+                                  }
+                                />
+                              ) : null}
+                              <item.icon size={16} />
+                              <span>{item.label}</span>
+                            </>
+                          )}
+                        </NavLink>
+                      ))}
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
               </div>
             );
           })}
@@ -228,10 +276,11 @@ export default function Sidebar({ open, onClose, repositories = [] }) {
               <strong>{user?.name || 'Account'}</strong>
               <span>{user?.email || ''}</span>
             </div>
-            <button type="button" className="icon-btn" onClick={handleLogout} aria-label="Sign out" title="Sign out">
-              <LogOut size={16} />
-            </button>
           </div>
+          <button type="button" className="sidebar-logout" onClick={handleLogout} aria-label="Logout" title="Logout">
+            <LogOut size={16} />
+            <span>Logout</span>
+          </button>
         </div>
       </aside>
     </>

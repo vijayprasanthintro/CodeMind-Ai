@@ -7,9 +7,9 @@ export default function SourceList({ sources = [], repositoryId, title = 'Source
   if (!sources.length) return null;
 
   return (
-    <div className={`source-list ${compact ? 'compact' : ''}`}>
-      {title ? <span className="source-list-title">{title}</span> : null}
-      <div className="source-chips">
+    <div className={`source-list aurora-source-list ${compact ? 'compact' : ''}`}>
+      {title ? <span className="source-list-title aurora-source-title">{title}</span> : null}
+      <div className="source-chips aurora-source-chips">
         {sources.map((source, index) => {
           const line = source.startLine || 1;
           const end = source.endLine || line;
@@ -20,7 +20,7 @@ export default function SourceList({ sources = [], repositoryId, title = 'Source
             <Link
               key={`${source.path}-${line}-${index}`}
               to={target}
-              className="source-chip"
+              className="source-chip aurora-citation aurora-source-chip"
               title={`${source.path}:${line}-${end}`}
             >
               <FileCode2 size={13} />

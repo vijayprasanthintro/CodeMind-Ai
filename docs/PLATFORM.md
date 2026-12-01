@@ -39,34 +39,57 @@ Test plans are persisted in `TestPlan` when generated. They represent **generate
 
 ## Administration
 
-There is **no seeded administrator account and no admin password**. Administrator access is assigned server-side by setting `role: "admin"` on an existing `User` document:
+There is **no seeded administrator account, default password, or public admin registration**. `/admin/login` authenticates an existing administrator through `POST /api/auth/admin/login`; the backend verifies the bcrypt password and the freshly loaded MongoDB `role: "admin"` / `isActive: true` before issuing a session. `/admin` is a separate protected route that restores an existing session and rechecks `GET /api/admin/session`.
 
-```js
-db.users.updateOne({ email: 'admin@example.com' }, { $set: { role: 'admin' } })
+The first administrator is created or promoted through the secure one-time bootstrap script. It accepts credentials only from environment variables or a hidden interactive prompt, hashes passwords with bcrypt, and never prints a secret:
+
+```powershell
+$env:MONGODB_URI = "mongodb+srv://<user>:<password>@<cluster>/<database>?retryWrites=true&w=majority"
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_PASSWORD = "<your-strong-password>"
+$env:CONFIRM_ADMIN_BOOTSTRAP = "yes"
+cd backend
+npm run admin:bootstrap
 ```
 
-Use the deployed database's real collection name if it differs. After assignment, the user signs in again (or refreshes) and sees an **Administration** section in the sidebar. All `/api/admin/*` routes require `protect` + `authorize('admin')`.
+- When the email does not exist, the script creates an active admin with the supplied password.
+- When the email exists, omit `ADMIN_PASSWORD` to promote the account while preserving its password.
+- `OVERWRITE_ADMIN_PASSWORD=yes` is required before an existing password can be replaced.
+- `ALLOW_ADDITIONAL_ADMIN=yes` is required while another active administrator exists.
+- `npm run admin:promote` remains a compatibility alias.
+
+After provisioning, sign out and sign in again so the JWT carries the refreshed role. An equivalent direct update is possible only with authorized database access:
+
+```js
+db.users.updateOne({ email: 'admin@example.com' }, { $set: { role: 'admin', isActive: true } })
+```
+
+Use the deployed database's real collection name if it differs. All `/api/admin/*` routes require `protect` + `authorize('admin')`; normal users are denied by the backend even if they reach an admin URL.
 
 ### Admin capabilities
 
 | Area | Capability |
 | --- | --- |
-| Dashboard | Real platform totals, repository health and recent platform events |
-| User management | Search/filter users, inspect counts and recent activity, change role and active status |
-| Project management | All indexed projects with owner, source, status and pagination |
-| Analysis history | Real AI conversations, architecture reports and generated test plans |
-| Analytics | Platform-wide usage metrics and activity charts over a selected period |
-| Activity & audit | Platform-wide event filters and a separate administrative audit log |
+| Dashboard | Real user/repository/analysis totals, recent registrations, admin actions, database status and usage charts |
+| User management | Search/filter/paginate users, inspect profiles and usage, activate/suspend, change roles, explicit-confirmation deletion |
+| Repository management | Search/filter repositories, inspect owner/counts/indexing state, archive or restore safely |
+| AI Usage | Persisted requests, tokens, failures, latency, and usage by day/provider/model/user |
+| Analytics | Platform-wide metrics and activity charts over a selected period |
+| Activity & audit | Platform-wide events plus filtered append-only administrative audit records |
+| System Health | Live process uptime, memory, MongoDB state and indexing status |
+| Security | Non-secret password/JWT/cookie/rate-limit/CORS posture and recent admin actions |
 | Design Studio | Preview, select and publish one of four complete design identities globally |
 | Settings | Read-only platform configuration, capabilities and admin API surface |
 
 Safety rules enforced server-side:
 
-- An administrator cannot deactivate their own account or remove their own admin role.
-- At least one active administrator must remain.
-- Every role/status change writes an `AdminAuditLog` record and an `admin.*` activity event.
+- An administrator cannot deactivate their own account, remove their own admin role, or delete their own account.
+- At least one active administrator must remain; admin targets cannot be deleted.
+- Account deletion requires `{ "confirm": "DELETE" }` and removes owned workspace data without dropping collections.
+- Repository removal is archive/restore only; no destructive collection operation is exposed.
+- Every role/status change, deletion, archive/restore and design change writes an `AdminAuditLog` record and an activity event.
 - Audit logs are append-only from the API; there is no delete endpoint.
-- No secrets, tokens or API keys are returned by admin endpoints.
+- No secrets, tokens, API keys, environment variables or private repository credentials are returned by admin endpoints.
 
 ## Global design studio
 
@@ -83,7 +106,7 @@ Each preset defines a complete identity for dark and light: background, surfaces
 
 - `GET /api/design/theme` is public and returns the active preset, identity, glass, motion and fully merged dark/light tokens. ThemeContext maps them to global CSS variables immediately and falls back to built-in tokens if the API is unavailable.
 - `GET /api/admin/design` returns the four-preset catalogue and available modes.
-- `PUT /api/admin/design` accepts only `{ preset, mode, tokens }` where `preset` is one of the four ids and `tokens` is a small allow-list of validated hex colors. `mode` can be `dark` or `light`; when omitted, the patch applies to both.
+- `PUT /api/admin/design` accepts only `{ preset, mode, tokens }` where `preset` is one of the four ids. Writable tokens are exactly `primary`, `accent`, `background`, `surface`, `surfaceAlt`, `border`, `text` and `muted`, each a validated hex color. The Design Studio filters the full catalog down to these eight keys before publishing; the previous implementation sent derived catalog keys such as `foreground`, `glassBlur` and `chartSeries` and caused `Unsupported theme token: foreground`. The validator accepts those derived keys for read-only round trips but never persists them and still rejects arbitrary keys such as `secret` and non-hex values. `mode` can be `dark` or `light`; when omitted, the patch applies to both.
 - `POST /api/admin/design/reset` removes the stored override and restores `obsidian-glass`.
 - Every apply/reset is audited. The **Preview theme** action is local to the administrator only and never writes to MongoDB or publishes to normal users. The user's own `dark|light|system` selection is not overwritten.
 - The frontend polls the public theme endpoint every 60 seconds and on tab focus, so other sessions pick up a published change without a hard refresh.

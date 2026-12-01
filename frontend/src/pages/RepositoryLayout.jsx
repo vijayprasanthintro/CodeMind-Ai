@@ -22,6 +22,8 @@ import { usePolling } from '../hooks/usePolling';
 import { useToast } from '../context/ToastContext';
 import { INDEX_ACTIVE_STATUSES, STATUS_META } from '../utils/constants';
 import { formatRelativeTime, getErrorMessage } from '../utils/format';
+import { AnimatePresence, GlowOrb, Reveal } from '../motion/MotionSystem';
+import '../styles/aurora-repository.css';
 
 export default function RepositoryLayout() {
   const { id } = useParams();
@@ -95,7 +97,7 @@ export default function RepositoryLayout() {
 
   if (loading && !data) {
     return (
-      <div className="page">
+      <div className="page aurora-repo-boot">
         <PageLoader label="Opening repository workspace" />
       </div>
     );
@@ -103,7 +105,7 @@ export default function RepositoryLayout() {
 
   if (error && !data) {
     return (
-      <div className="page">
+      <div className="page aurora-repo-boot">
         <EmptyState
           icon={AlertTriangle}
           title="Repository unavailable"
@@ -130,113 +132,130 @@ export default function RepositoryLayout() {
   };
 
   return (
-    <div className="repository-shell">
-      <div className="repository-head animated-surface">
-        <AnimatedBackdrop variant="surface" />
-        <div className="repository-head-top">
-          <Link to="/repositories" className="back-link">
-            <ArrowLeft size={15} />
-            Repositories
-          </Link>
-
-          <div className="repository-head-actions">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={RefreshCw}
-              onClick={reindex}
-              loading={active}
-              disabled={active}
-            >
-              {active ? 'Indexing…' : 'Re-index'}
-            </Button>
-            {repository?.github?.htmlUrl ? (
-              <a
-                href={repository.github.htmlUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="btn btn-secondary btn-sm"
-              >
-                <Github size={15} />
-                GitHub
-                <ExternalLink size={13} />
-              </a>
+    <div className="repository-shell aurora-repo-shell">
+      <Reveal className="aurora-repo-head-reveal" delay={0}>
+        <div className="repository-head animated-surface aurora-repo-head">
+          <AnimatePresence>
+            {repository ? (
+              <React.Fragment key="repo-head-glow">
+                <GlowOrb className="aurora-repo-orb aurora-repo-orb-a" size={200} />
+                <GlowOrb className="aurora-repo-orb aurora-repo-orb-b" size={140} delay={1.4} />
+              </React.Fragment>
             ) : null}
-            <div className="repo-actions-menu">
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setMenuOpen((value) => !value)}
-                aria-label="Repository actions"
-                aria-expanded={menuOpen}
+          </AnimatePresence>
+          <AnimatedBackdrop variant="surface" />
+          <div className="repository-head-top aurora-repo-top">
+            <Link to="/repositories" className="back-link aurora-repo-back">
+              <ArrowLeft size={15} />
+              Repositories
+            </Link>
+
+            <div className="repository-head-actions aurora-repo-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={RefreshCw}
+                onClick={reindex}
+                loading={active}
+                disabled={active}
+                className="aurora-repo-reindex"
               >
-                <MoreHorizontal size={18} />
-              </button>
-              {menuOpen ? (
-                <div className="dropdown dropdown-right" role="menu">
-                  <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      reindex();
-                    }}
-                  >
-                    <RefreshCw size={14} /> Re-index repository
-                  </button>
-                  <button
-                    type="button"
-                    className="dropdown-item danger"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirmDelete(true);
-                    }}
-                  >
-                    <Trash2 size={14} /> Delete repository
-                  </button>
-                </div>
+                {active ? 'Indexing…' : 'Re-index'}
+              </Button>
+              {repository?.github?.htmlUrl ? (
+                <a
+                  href={repository.github.htmlUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="btn btn-secondary btn-sm aurora-repo-github"
+                >
+                  <Github size={15} />
+                  GitHub
+                  <ExternalLink size={13} />
+                </a>
               ) : null}
+              <div className="repo-actions-menu aurora-repo-menu">
+                <button
+                  type="button"
+                  className="icon-btn aurora-repo-menu-trigger"
+                  onClick={() => setMenuOpen((value) => !value)}
+                  aria-label="Repository actions"
+                  aria-expanded={menuOpen}
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+                {menuOpen ? (
+                  <div className="dropdown dropdown-right aurora-repo-dropdown" role="menu">
+                    <button
+                      type="button"
+                      className="dropdown-item"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        reindex();
+                      }}
+                    >
+                      <RefreshCw size={14} /> Re-index repository
+                    </button>
+                    <button
+                      type="button"
+                      className="dropdown-item danger"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmDelete(true);
+                      }}
+                    >
+                      <Trash2 size={14} /> Delete repository
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="repository-title-row aurora-repo-title-row">
+            <div className="repository-title aurora-repo-title">
+              <span className={`repo-glyph lg source-${repository?.source} aurora-repo-glyph`}>
+                {repository?.source === 'github' ? <Github size={22} /> : <Layers3 size={22} />}
+              </span>
+              <div className="aurora-repo-title-body">
+                <div className="repository-name-line aurora-repo-name-line">
+                  <h1 className="aurora-repo-title-text">{repository?.name}</h1>
+                  <Badge tone={statusMeta.tone} dot={active} className="aurora-repo-status">
+                    {statusMeta.label}
+                  </Badge>
+                  {repository?.github?.isPrivate ? (
+                    <Badge tone="warning" className="aurora-repo-private">
+                      Private
+                    </Badge>
+                  ) : null}
+                </div>
+                <p className="repository-subtitle aurora-repo-subtitle">
+                  {repository?.description ||
+                    repository?.github?.description ||
+                    'No description provided for this repository.'}
+                </p>
+                <div className="repository-meta aurora-repo-meta">
+                  <span>{repository?.source === 'github' ? repository.github?.fullName : 'ZIP upload'}</span>
+                  {repository?.github?.branch ? <span>Branch: {repository.github.branch}</span> : null}
+                  <span>Updated {formatRelativeTime(repository?.updatedAt)}</span>
+                  {repository?.lastIndexedAt ? (
+                    <span>Indexed {formatRelativeTime(repository.lastIndexedAt)}</span>
+                  ) : (
+                    <span>Not indexed yet</span>
+                  )}
+                  {repository?.indexVersion ? <span>Index v{repository.indexVersion}</span> : null}
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </Reveal>
 
-        <div className="repository-title-row">
-          <div className="repository-title">
-            <span className={`repo-glyph lg source-${repository?.source}`}>
-              {repository?.source === 'github' ? <Github size={22} /> : <Layers3 size={22} />}
-            </span>
-            <div>
-              <div className="repository-name-line">
-                <h1>{repository?.name}</h1>
-                <Badge tone={statusMeta.tone} dot={active}>
-                  {statusMeta.label}
-                </Badge>
-                {repository?.github?.isPrivate ? <Badge tone="warning">Private</Badge> : null}
-              </div>
-              <p className="repository-subtitle">
-                {repository?.description ||
-                  repository?.github?.description ||
-                  'No description provided for this repository.'}
-              </p>
-              <div className="repository-meta">
-                <span>{repository?.source === 'github' ? repository.github?.fullName : 'ZIP upload'}</span>
-                {repository?.github?.branch ? <span>Branch: {repository.github.branch}</span> : null}
-                <span>Updated {formatRelativeTime(repository?.updatedAt)}</span>
-                {repository?.lastIndexedAt ? (
-                  <span>Indexed {formatRelativeTime(repository.lastIndexedAt)}</span>
-                ) : (
-                  <span>Not indexed yet</span>
-                )}
-                {repository?.indexVersion ? <span>Index v{repository.indexVersion}</span> : null}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Reveal className="aurora-repo-tabs-reveal" delay={0.08}>
+        <RepositoryTabs repositoryId={id} />
+      </Reveal>
 
-      <RepositoryTabs repositoryId={id} />
-
-      <div className="repository-content">
+      <div className="repository-content aurora-repo-content">
         <Outlet
           context={{
             repository,

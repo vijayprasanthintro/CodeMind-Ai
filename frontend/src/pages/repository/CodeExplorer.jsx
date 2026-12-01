@@ -25,6 +25,7 @@ import SourceList from '../../components/ui/SourceList';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
+import ThinkingDots from '../../components/ui/ThinkingDots';
 import Input from '../../components/ui/Input';
 import { fileService } from '../../services/fileService';
 import { aiService } from '../../services/aiService';
@@ -300,6 +301,7 @@ export default function CodeExplorer() {
                 <Button variant="secondary" size="sm" icon={Sparkles} onClick={explain} loading={explaining}>
                   Explain with AI
                 </Button>
+                {explaining ? <ThinkingDots label="Explaining file" compact /> : null}
                 <button
                   type="button"
                   className="icon-btn"

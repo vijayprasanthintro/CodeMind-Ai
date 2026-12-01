@@ -9,36 +9,36 @@ const FALLBACK_DESIGN = {
   preset: 'obsidian-glass',
   activeTheme: 'obsidian-glass',
   label: 'Obsidian Glass',
-  description: 'Deep midnight-navy glass with electric blue and cyan ambient lighting.',
+  description: 'Deep navy glass with a signature violet-to-cyan ambient gradient.',
   identity: {
-    style: 'Deep midnight-navy glass',
-    animationStyle: 'Flowing particle wave, glass border glow and elegant page reveals',
-    palette: ['#030712', '#0b1220', '#111c30', '#38bdf8', '#22d3ee']
+    style: 'Deep navy glass with violet-to-cyan light',
+    animationStyle: 'Layered gradient mesh, parallax particles and elegant page reveals',
+    palette: ['#050713', '#080D1B', '#10172A', '#8B35FF', '#00E5FF', '#E54BFF']
   },
-  glass: { blur: '22px', background: 'rgba(8, 17, 32, 0.68)', border: 'rgba(56, 189, 248, 0.20)' },
+  glass: { blur: '22px', background: 'rgba(20, 30, 60, 0.58)', border: 'rgba(173, 143, 255, 0.22)' },
   motion: { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', float: true, glow: true, reveal: 'glass-rise', hoverLift: -4 },
   tokens: {
     dark: {
-      primary: '#38bdf8', accent: '#22d3ee', background: '#030712', surface: '#0b1220', surfaceAlt: '#111c30',
-      border: '#1e3a5f', text: '#e8f2ff', muted: '#8fa6c4', foreground: '#e8f2ff', surfaceSecondary: '#0f1b2e',
-      card: 'rgba(9, 18, 33, 0.72)', cardBorder: 'rgba(56, 189, 248, 0.22)', sidebarBackground: '#050a14',
-      navbarBackground: 'rgba(5, 11, 22, 0.82)', secondary: '#7dd3fc', buttonBackground: '#38bdf8', buttonText: '#04111f',
-      shadow: '0 24px 70px rgba(14, 116, 220, 0.22)', glassBackground: 'rgba(8, 17, 32, 0.68)',
-      glassBorder: 'rgba(56, 189, 248, 0.20)', glassBlur: '22px',
-      chartSeries: '#38bdf8, #22d3ee, #60a5fa, #818cf8, #34d399, #93c5fd',
-      inputBackground: 'rgba(4, 10, 20, 0.72)', modalBackground: 'rgba(6, 14, 26, 0.94)',
-      hoverElevation: '0 20px 52px rgba(14, 165, 233, 0.26)'
+      primary: '#8B35FF', accent: '#00E5FF', background: '#050713', surface: '#10172A', surfaceAlt: '#080D1B',
+      border: '#253252', text: '#F7F8FF', muted: '#A7B2CE', foreground: '#F7F8FF', surfaceSecondary: '#0C1223',
+      card: 'rgba(20, 30, 60, 0.58)', cardBorder: 'rgba(173, 143, 255, 0.22)', sidebarBackground: '#070A16',
+      navbarBackground: 'rgba(8, 13, 27, 0.82)', secondary: '#00E5FF', buttonBackground: '#8B35FF', buttonText: '#FFFFFF',
+      shadow: '0 28px 80px rgba(0, 0, 0, 0.46)', glassBackground: 'rgba(20, 30, 60, 0.58)',
+      glassBorder: 'rgba(173, 143, 255, 0.22)', glassBlur: '22px',
+      chartSeries: '#8B35FF, #00E5FF, #286BFF, #E54BFF, #34D399, #60A5FA',
+      inputBackground: 'rgba(5, 7, 19, 0.72)', modalBackground: 'rgba(8, 13, 27, 0.94)',
+      hoverElevation: '0 24px 64px rgba(139, 53, 255, 0.26)'
     },
     light: {
-      primary: '#0284c7', accent: '#06b6d4', background: '#f4f9ff', surface: '#ffffff', surfaceAlt: '#e8f2ff',
-      border: '#bae6fd', text: '#0b1b2b', muted: '#546b85', foreground: '#0b1b2b', surfaceSecondary: '#eff6ff',
-      card: 'rgba(255, 255, 255, 0.88)', cardBorder: 'rgba(14, 165, 233, 0.26)', sidebarBackground: '#eaf3ff',
-      navbarBackground: 'rgba(255, 255, 255, 0.86)', secondary: '#0ea5e9', buttonBackground: '#0284c7',
-      buttonText: '#ffffff', shadow: '0 24px 60px rgba(2, 132, 199, 0.16)',
-      glassBackground: 'rgba(255, 255, 255, 0.78)', glassBorder: 'rgba(14, 165, 233, 0.24)', glassBlur: '18px',
-      chartSeries: '#0284c7, #06b6d4, #3b82f6, #6366f1, #10b981, #0ea5e9',
+      primary: '#6D28D9', accent: '#0891B2', background: '#F6F8FF', surface: '#FFFFFF', surfaceAlt: '#EDF2FF',
+      border: '#D8D5F5', text: '#0B1220', muted: '#5C6B86', foreground: '#0B1220', surfaceSecondary: '#F1EEFF',
+      card: 'rgba(255, 255, 255, 0.86)', cardBorder: 'rgba(109, 40, 217, 0.18)', sidebarBackground: '#F4F1FF',
+      navbarBackground: 'rgba(255, 255, 255, 0.86)', secondary: '#0891B2', buttonBackground: '#6D28D9',
+      buttonText: '#FFFFFF', shadow: '0 24px 64px rgba(15, 23, 42, 0.12)',
+      glassBackground: 'rgba(255, 255, 255, 0.76)', glassBorder: 'rgba(109, 40, 217, 0.18)', glassBlur: '18px',
+      chartSeries: '#6D28D9, #0891B2, #2563EB, #C026D3, #059669, #4F46E5',
       inputBackground: 'rgba(255, 255, 255, 0.9)', modalBackground: 'rgba(255, 255, 255, 0.95)',
-      hoverElevation: '0 18px 42px rgba(2, 132, 199, 0.18)'
+      hoverElevation: '0 18px 48px rgba(109, 40, 217, 0.18)'
     }
   }
 };

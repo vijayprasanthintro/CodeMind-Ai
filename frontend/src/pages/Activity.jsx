@@ -191,16 +191,19 @@ export default function ActivityPage() {
     <div className="page activity-page animated-surface">
       <AnimatedBackdrop variant="compact" />
 
-      <PageHeader
-        eyebrow="Workspace"
-        title="Activity"
-        description="A live record of workspace events, backed by persisted activity history."
-        actions={
+      <div className="dash-hero animated-surface" style={{ marginBottom: 18 }}>
+        <AnimatedBackdrop variant="hero" particle />
+        <div className="dash-hero-text">
+          <span className="eyebrow">Workspace</span>
+          <h1>Activity</h1>
+          <p>A live record of workspace events, backed by persisted activity history.</p>
+        </div>
+        <div className="dash-hero-actions">
           <Button variant="secondary" icon={RefreshCw} onClick={load} loading={loading}>
             Refresh
           </Button>
-        }
-      />
+        </div>
+      </div>
 
       <section className="activity-summary" aria-label="Activity summary">
         {loading ? (

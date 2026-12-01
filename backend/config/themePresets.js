@@ -407,8 +407,18 @@ function presetData(preset) {
   return PLATFORM_THEME_PRESETS[resolvePresetId(preset)];
 }
 
+/**
+ * Presentation-only keys returned by the catalog. They are accepted on a
+ * round trip so an admin design client can echo a preset back verbatim, but
+ * they are not persisted: themeService only writes THEME_TOKEN_KEYS.
+ */
+const DERIVED_THEME_TOKEN_KEYS = Object.keys(
+  PLATFORM_THEME_PRESETS[DEFAULT_PLATFORM_THEME].tokens.dark
+).filter((key) => !THEME_TOKEN_KEYS.includes(key));
+
 module.exports = {
   DEFAULT_PLATFORM_THEME,
+  DERIVED_THEME_TOKEN_KEYS,
   LEGACY_PRESET_MAP,
   PLATFORM_THEME_PRESETS,
   THEME_MODES,

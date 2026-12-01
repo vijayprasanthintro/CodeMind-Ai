@@ -207,18 +207,27 @@ describe('Admin Design Studio', () => {
     fireEvent.click(screen.getByRole('button', { name: /Graphite Luxury/i }));
     fireEvent.click(screen.getByRole('button', { name: /Apply theme globally/i }));
 
+    let publishedPayload;
     await waitFor(() => {
-      expect(apiMock.put).toHaveBeenCalledWith(
-        '/admin/design',
-        expect.objectContaining({
-          preset: 'graphite-luxury',
-          tokens: expect.objectContaining({
-            dark: expect.objectContaining({ primary: expect.any(String) }),
-            light: expect.objectContaining({ primary: expect.any(String) })
-          })
-        })
-      );
+      publishedPayload = apiMock.put.mock.calls.find(([url]) => url === '/admin/design')?.[1];
+      expect(publishedPayload).toMatchObject({ preset: 'graphite-luxury' });
+      expect(publishedPayload.tokens.dark.primary).toEqual(expect.any(String));
+      expect(publishedPayload.tokens.light.primary).toEqual(expect.any(String));
     });
+
+    const writableKeys = [
+      'primary',
+      'accent',
+      'background',
+      'surface',
+      'surfaceAlt',
+      'border',
+      'text',
+      'muted'
+    ].sort();
+    expect(Object.keys(publishedPayload.tokens.dark).sort()).toEqual(writableKeys);
+    expect(Object.keys(publishedPayload.tokens.light).sort()).toEqual(writableKeys);
+    expect(publishedPayload.tokens.dark).not.toHaveProperty('foreground');
     await waitFor(() => expect(document.documentElement.dataset.design).toBe('graphite-luxury'));
     expect(screen.getAllByText(/Graphite Luxury/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Theme published/i)).toBeInTheDocument();
@@ -293,15 +302,20 @@ describe('Admin navigation', () => {
     await waitFor(() => expect(document.documentElement.dataset.design).toBe('obsidian-glass'));
 
     for (const label of [
-      'Dashboard',
+      'Overview',
       'User management',
-      'Project management',
+      'Repository management',
+      'AI usage',
       'Analysis history',
       'Analytics',
-      'Design Studio',
-      'Settings'
+      'Activity logs',
+      'System health',
+      'Admin settings',
+      'Security',
+      'Design studio'
     ]) {
       expect(screen.getByRole('link', { name: new RegExp(label, 'i') })).toBeInTheDocument();
     }
+    expect(screen.getByRole('button', { name: /logout/i })).toBeInTheDocument();
   });
 });

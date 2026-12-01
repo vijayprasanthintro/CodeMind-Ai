@@ -20,9 +20,9 @@ function languageFrom(children) {
   return 'text';
 }
 
-export default function Markdown({ children, className = '' }) {
+export default function Markdown({ children, className = '', codeReveal = false }) {
   return (
-    <div className={`markdown ${className}`}>
+    <div className={`markdown aurora-markdown ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -34,13 +34,14 @@ export default function Markdown({ children, className = '' }) {
                 language={languageFrom(preChildren)}
                 compact
                 maxHeight="460px"
+                reveal={codeReveal}
               />
             );
           },
           code({ className: codeClass, children: codeChildren, ...props }) {
             if (codeClass) return <code className={codeClass} {...props}>{codeChildren}</code>;
             return (
-              <code className="inline-code" {...props}>
+              <code className="inline-code aurora-inline-code" {...props}>
                 {codeChildren}
               </code>
             );
@@ -60,7 +61,7 @@ export default function Markdown({ children, className = '' }) {
           },
           table({ children: tableChildren }) {
             return (
-              <div className="markdown-table-wrap">
+              <div className="markdown-table-wrap aurora-md-table">
                 <table>{tableChildren}</table>
               </div>
             );

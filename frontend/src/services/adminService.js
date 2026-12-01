@@ -41,6 +41,30 @@ export const adminService = {
     const response = await api.get('/admin/settings');
     return response.data.data;
   },
+  async aiUsage(params = {}) {
+    const response = await api.get('/admin/ai-usage', { params });
+    return response.data.data;
+  },
+  async systemHealth() {
+    const response = await api.get('/admin/system/health');
+    return response.data.data;
+  },
+  async security() {
+    const response = await api.get('/admin/security');
+    return response.data.data;
+  },
+  async project(id) {
+    const response = await api.get(`/admin/projects/${id}`);
+    return response.data.data.project || response.data.data;
+  },
+  async updateProject(id, payload) {
+    const response = await api.patch(`/admin/projects/${id}`, payload);
+    return response.data.data.project || response.data.data;
+  },
+  async deleteUser(id, confirm = 'DELETE') {
+    const response = await api.delete(`/admin/users/${id}`, { data: { confirm } });
+    return response.data.data;
+  },
   design: {
     async get() {
       const response = await api.get('/admin/design');

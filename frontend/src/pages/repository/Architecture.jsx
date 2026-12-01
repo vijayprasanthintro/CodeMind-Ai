@@ -211,7 +211,7 @@ function ArchitectureNode({ data }) {
 
   return (
     <div
-      className={`arch-node type-${data.type || 'function'} ${inferred ? 'is-inferred' : 'is-evidence'}`}
+      className={`arch-node type-${data.type || 'function'} ${inferred ? 'is-inferred' : 'is-evidence'} ${data.className || ''}`}
       title={data.title || data.label}
       data-evidence={inferred ? 'inferred' : 'evidence-based'}
     >
@@ -253,28 +253,43 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
       layout.nodes.map((node) => {
         const sourceNode = nodeMap.get(node.id);
         const inferred = Boolean(sourceNode?.__inferred);
+        const selectedState = [
+          node.id === selectedId ? 'is-selected' : '',
+          selectedNeighbours?.has(node.id) ? 'is-neighbour' : ''
+        ]
+          .filter(Boolean)
+          .join(' ');
         return {
           ...node,
           type: 'archNode',
+          className: [node.className, selectedState].filter(Boolean).join(' '),
           data: {
             ...node.data,
+            className: selectedState,
             layer: sourceNode?.__layer || TYPE_LABELS[sourceNode?.type] || 'Detected file',
             evidence: inferred ? 'inferred' : 'evidence'
           }
         };
       }),
-    [layout.nodes, nodeMap]
+    [layout.nodes, nodeMap, selectedId, selectedNeighbours]
   );
 
   const flowEdges = useMemo(
     () =>
       layout.edges.map((edge) => {
         const inferred = edge.label === 'inferred';
+        const related = Boolean(selectedId && (edge.source === selectedId || edge.target === selectedId));
         return {
           ...edge,
-          className: inferred ? 'arch-edge arch-edge--inferred' : 'arch-edge arch-edge--observed',
+          className: [
+            edge.className,
+            inferred ? 'arch-edge arch-edge--inferred' : 'arch-edge arch-edge--observed',
+            related ? 'is-related' : ''
+          ]
+            .filter(Boolean)
+            .join(' '),
           label: inferred ? 'inferred link' : 'observed link',
-          animated: false,
+          animated: related,
           interactionWidth: 20,
           labelStyle: {
             fontSize: 9.5,
@@ -298,7 +313,7 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
           }
         };
       }),
-    [layout.edges]
+    [layout.edges, selectedId]
   );
 
   useEffect(() => {
@@ -339,6 +354,16 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
     ? layout.edges.filter((edge) => edge.source === selectedId || edge.target === selectedId).length
     : 0;
 
+  const selectedNeighbours = useMemo(() => {
+    if (!selectedId) return null;
+    const neighbours = new Set();
+    for (const edge of layout.edges) {
+      if (edge.source === selectedId) neighbours.add(edge.target);
+      if (edge.target === selectedId) neighbours.add(edge.source);
+    }
+    return neighbours;
+  }, [layout.edges, selectedId]);
+
   const exportImage = useCallback(
     async (format) => {
       if (!shellRef.current) return;
@@ -364,7 +389,10 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
   );
 
   return (
-    <div className={`arch-canvas-shell ${expanded ? 'is-fullscreen' : ''}`} ref={shellRef}>
+    <div
+      className={`arch-canvas-shell ${expanded ? 'is-fullscreen' : ''} ${exporting ? 'is-exporting' : ''}`}
+      ref={shellRef}
+    >
       <div className="arch-toolbar">
         <div className="arch-toolbar-title">
           <Network size={14} />

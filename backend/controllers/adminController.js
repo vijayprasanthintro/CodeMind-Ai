@@ -11,13 +11,33 @@ const {
   listPlatformProjects,
   listPlatformAnalysis,
   getPlatformAnalytics,
-  recordAudit
+  recordAudit,
+  getAdminProject,
+  setProjectArchived,
+  deleteUserAccount
 } = require('../services/adminService');
+const { getAiUsage, getSystemHealth, getSecurityPosture } = require('../services/adminUsageService');
 const { trackEvent } = require('../services/activityService');
 const { getAdminTheme, updatePlatformTheme, resetPlatformTheme } = require('../services/themeService');
 
+const session = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: { user: req.user.toPublicJSON() } });
+});
+
 const summary = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: await getPlatformSummary() });
+});
+
+const aiUsage = asyncHandler(async (_req, res) => {
+  res.json({ success: true, data: await getAiUsage() });
+});
+
+const systemHealth = asyncHandler(async (_req, res) => {
+  res.json({ success: true, data: await getSystemHealth() });
+});
+
+const security = asyncHandler(async (_req, res) => {
+  res.json({ success: true, data: await getSecurityPosture() });
 });
 
 const users = asyncHandler(async (req, res) => {
@@ -90,6 +110,27 @@ const auditLogs = asyncHandler(async (req, res) => {
 
 const projects = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await listPlatformProjects(req.query) });
+});
+
+const projectDetail = asyncHandler(async (req, res) => {
+  const project = await getAdminProject(req.params.id);
+  res.json({ success: true, data: { project } });
+});
+
+const archiveProject = asyncHandler(async (req, res) => {
+  if (typeof req.body.archived !== 'boolean') {
+    throw ApiError.badRequest('archived must be a boolean');
+  }
+  const project = await setProjectArchived(req.params.id, req.body.archived, req.user);
+  res.json({ success: true, data: { project } });
+});
+
+const deleteUser = asyncHandler(async (req, res) => {
+  if (req.body.confirm !== 'DELETE') {
+    throw ApiError.badRequest('Send confirm: DELETE to delete this account');
+  }
+  const data = await deleteUserAccount(req.user, req.params.id);
+  res.json({ success: true, data });
 });
 
 const analysis = asyncHandler(async (req, res) => {
@@ -172,13 +213,20 @@ const resetDesign = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  session,
   summary,
+  aiUsage,
+  systemHealth,
+  security,
   users,
   userDetail,
   updateUserRole,
+  deleteUser,
   activity,
   auditLogs,
   projects,
+  projectDetail,
+  archiveProject,
   analysis,
   analytics,
   platformSettings,

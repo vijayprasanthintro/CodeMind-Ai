@@ -1,12 +1,20 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Repository = require('../models/Repository');
+const RepositoryFile = require('../models/RepositoryFile');
+const CodeChunk = require('../models/CodeChunk');
 const Conversation = require('../models/Conversation');
+const Message = require('../models/Message');
+const PlatformTheme = require('../models/PlatformTheme');
 const ArchitectureReport = require('../models/ArchitectureReport');
 const TestPlan = require('../models/TestPlan');
+const UserSettings = require('../models/UserSettings');
 const ActivityEvent = require('../models/ActivityEvent');
 const AdminAuditLog = require('../models/AdminAuditLog');
-const { dateRange, queryEvents, getSummary } = require('./activityService');
+const ApiError = require('../utils/ApiError');
+const logger = require('../utils/logger');
+const { removeRepositoryStorage } = require('./storageService');
+const { dateRange, queryEvents, getSummary, trackEvent } = require('./activityService');
 
 const USER_FIELDS = 'name email role isActive createdAt lastLoginAt';
 
@@ -182,15 +190,28 @@ async function recordAudit({ admin, action, targetUser, targetRepository, summar
 async function listAuditLogs(options = {}) {
   const page = Math.min(Math.max(Number(options.page) || 1, 1), 10000);
   const limit = Math.min(Math.max(Number(options.limit) || 20, 1), 100);
+  const query = {};
+
+  const action = typeof options.action === 'string' ? options.action.trim() : '';
+  if (action) query.action = action;
+  if (mongoose.isValidObjectId(String(options.admin || ''))) query.admin = options.admin;
+  if (mongoose.isValidObjectId(String(options.targetUser || ''))) query.targetUser = options.targetUser;
+
+  const from = options.from ? new Date(options.from) : null;
+  const to = options.to ? new Date(options.to) : null;
+  if (from && !Number.isNaN(from.getTime())) query.createdAt = { ...query.createdAt, $gte: from };
+  if (to && !Number.isNaN(to.getTime())) query.createdAt = { ...query.createdAt, $lte: to };
+
   const [logs, total] = await Promise.all([
-    AdminAuditLog.find({})
+    AdminAuditLog.find(query)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .populate('admin', 'name email role')
       .populate('targetUser', 'name email role')
+      .populate('targetRepository', 'name')
       .lean(),
-    AdminAuditLog.countDocuments({})
+    AdminAuditLog.countDocuments(query)
   ]);
   return {
     logs,
@@ -406,6 +427,205 @@ async function getPlatformAnalytics(options = {}) {
   };
 }
 
+function assertValidObjectId(value, label) {
+  if (!mongoose.isValidObjectId(String(value || ''))) {
+    throw ApiError.badRequest(`Invalid ${label}`);
+  }
+  return String(value);
+}
+
+async function getAdminProject(projectId) {
+  const id = assertValidObjectId(projectId, 'repository id');
+  const repository = await Repository.findById(id).populate('owner', 'name email role').lean();
+  if (!repository) throw ApiError.notFound('Repository not found');
+
+  const [files, chunks, conversations, messages, testPlans, reports] = await Promise.all([
+    RepositoryFile.countDocuments({ repository: id }),
+    CodeChunk.countDocuments({ repository: id }),
+    Conversation.countDocuments({ repository: id }),
+    Message.countDocuments({ repository: id }),
+    TestPlan.countDocuments({ repository: id }),
+    ArchitectureReport.countDocuments({ repository: id })
+  ]);
+
+  const progress = repository.indexProgress;
+  return {
+    id: String(repository._id),
+    name: repository.name,
+    description: repository.description || '',
+    source: repository.source,
+    status: repository.status,
+    archived: Boolean(repository.archived),
+    owner: repository.owner
+      ? {
+          id: String(repository.owner._id),
+          name: repository.owner.name,
+          email: repository.owner.email,
+          role: repository.owner.role
+        }
+      : null,
+    counts: { files, chunks, conversations, messages, testPlans, architectureReports: reports },
+    indexing: {
+      status: repository.status,
+      progress: progress
+        ? {
+            phase: progress.phase || 'pending',
+            percent: progress.percent || 0,
+            processed: progress.processed || 0,
+            total: progress.total || 0,
+            message: progress.message || '',
+            startedAt: progress.startedAt || null,
+            completedAt: progress.completedAt || null
+          }
+        : null,
+      error: repository.errorMessage || '',
+      lastIndexedAt: repository.lastIndexedAt || null
+    },
+    github: repository.github
+      ? {
+          owner: repository.github.owner || '',
+          repo: repository.github.repo || '',
+          fullName: repository.github.fullName || '',
+          url: repository.github.url || '',
+          htmlUrl: repository.github.htmlUrl || '',
+          branch: repository.github.branch || '',
+          defaultBranch: repository.github.defaultBranch || '',
+          isPrivate: Boolean(repository.github.isPrivate),
+          stars: repository.github.stars || 0,
+          description: repository.github.description || '',
+          lastCommitSha: repository.github.lastCommitSha || ''
+        }
+      : null,
+    createdAt: repository.createdAt,
+    updatedAt: repository.updatedAt
+  };
+}
+
+async function setProjectArchived(projectId, archived, admin) {
+  const id = assertValidObjectId(projectId, 'repository id');
+  const repository = await Repository.findById(id);
+  if (!repository) throw ApiError.notFound('Repository not found');
+
+  if (Boolean(repository.archived) === archived) return getAdminProject(id);
+
+  repository.archived = archived;
+  await repository.save();
+
+  const action = archived ? 'repository.archived' : 'repository.restored';
+  await Promise.all([
+    recordAudit({
+      admin,
+      action,
+      targetRepository: id,
+      summary: `${archived ? 'Archived' : 'Restored'} ${repository.name}`,
+      metadata: { archived }
+    }),
+    trackEvent({
+      user: admin?._id,
+      category: 'admin',
+      type: `admin.${action}`,
+      status: 'success',
+      repository: repository._id,
+      repositoryName: repository.name,
+      message: `${archived ? 'Archived' : 'Restored'} repository ${repository.name}`,
+      metadata: { status: String(archived) }
+    })
+  ]);
+
+  return getAdminProject(id);
+}
+
+async function supportsTransactions() {
+  try {
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+    return Boolean(hello.setName);
+  } catch (error) {
+    logger.warn(`Could not determine transaction support: ${error.message}`);
+    return false;
+  }
+}
+
+async function withOptionalTransaction(work) {
+  if (!(await supportsTransactions())) return work(null);
+
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async () => {
+      result = await work(session);
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
+
+async function deleteUserAccount(admin, userId) {
+  const id = assertValidObjectId(userId, 'user id');
+  if (String(admin._id) === id) throw ApiError.forbidden('You cannot delete your own account');
+
+  const target = await User.findById(id);
+  if (!target) throw ApiError.notFound('User not found');
+
+  if (target.role === 'admin') {
+    const activeAdmins = await User.countDocuments({ role: 'admin', isActive: true });
+    if (activeAdmins <= 1) throw ApiError.forbidden('Cannot delete the last active administrator');
+    throw ApiError.forbidden('Administrator accounts cannot be deleted');
+  }
+
+  const repositoryIds = (await Repository.find({ owner: id }).select('_id').lean()).map((item) => String(item._id));
+  // Keep the audit trail even after the target account disappears.
+  await recordAudit({
+    admin,
+    action: 'user.deleted',
+    targetUser: id,
+    summary: `Deleted account ${target.email}`,
+    metadata: { email: target.email, deletedUserId: id }
+  });
+
+  await withOptionalTransaction(async (session) => {
+    const options = session ? { session } : {};
+    const repositoryQuery = repositoryIds.length ? { $in: repositoryIds } : { $in: [] };
+
+    await AdminAuditLog.updateMany({ targetUser: id }, { $set: { targetUser: null } }, options);
+    await AdminAuditLog.updateMany({ targetRepository: repositoryQuery }, { $set: { targetRepository: null } }, options);
+    await UserSettings.updateMany(
+      { 'preferences.defaultRepository': repositoryQuery },
+      { $set: { 'preferences.defaultRepository': null } },
+      options
+    );
+    await PlatformTheme.updateMany({ updatedBy: id }, { $set: { updatedBy: null } }, options);
+
+    await Message.deleteMany({ repository: repositoryQuery }, options);
+    await CodeChunk.deleteMany({ repository: repositoryQuery }, options);
+    await RepositoryFile.deleteMany({ repository: repositoryQuery }, options);
+    await Conversation.deleteMany({ repository: repositoryQuery }, options);
+    await TestPlan.deleteMany({ repository: repositoryQuery }, options);
+    await ArchitectureReport.deleteMany({ repository: repositoryQuery }, options);
+    await ActivityEvent.deleteMany({ $or: [{ user: id }, { repository: repositoryQuery }] }, options);
+
+    await Message.deleteMany({ user: id }, options);
+    await Conversation.deleteMany({ user: id }, options);
+    await TestPlan.deleteMany({ user: id }, options);
+    await ArchitectureReport.deleteMany({ user: id }, options);
+    await UserSettings.deleteMany({ user: id }, options);
+    await Repository.deleteMany({ owner: id }, options);
+    await User.deleteOne({ _id: id }, options);
+  });
+
+  await Promise.all(
+    repositoryIds.map(async (repositoryId) => {
+      try {
+        await removeRepositoryStorage(repositoryId);
+      } catch (error) {
+        logger.warn(`Could not remove storage for repository ${repositoryId}: ${error.message}`);
+      }
+    })
+  );
+
+  return { deleted: true, id, email: target.email };
+}
+
 module.exports = {
   getPlatformSummary,
   listUsers,
@@ -417,5 +637,8 @@ module.exports = {
   listPlatformProjects,
   listPlatformAnalysis,
   getPlatformAnalytics,
+  getAdminProject,
+  setProjectArchived,
+  deleteUserAccount,
   dateRange
 };

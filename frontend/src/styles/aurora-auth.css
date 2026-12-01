@@ -1,0 +1,1474 @@
+/* ============================================================
+   Aurora UI — auth + utility page layer
+   Scoped additions for the pages owned by the auth/utility
+   redesign. Legacy class names are kept intact; everything in
+   here is additive and token-driven.
+   ============================================================ */
+
+/* -------------------- shared page hero -------------------- */
+
+.aurora-page-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(22px, 2.8vw, 36px) clamp(20px, 3vw, 38px);
+  border: 1px solid var(--cm-glass-border) !important;
+  border-radius: var(--cm-radius-xl) !important;
+  background:
+    radial-gradient(circle at 84% 12%, color-mix(in srgb, var(--cm-cyan) 17%, transparent), transparent 44%),
+    radial-gradient(circle at 12% 96%, color-mix(in srgb, var(--cm-violet) 20%, transparent), transparent 50%),
+    var(--cm-glass) !important;
+  box-shadow: var(--cm-shadow-md), var(--cm-inner-highlight) !important;
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.aurora-page-hero::after {
+  z-index: 1;
+}
+
+.aurora-page-hero > .dash-particle-wave {
+  z-index: 1;
+}
+
+.aurora-page-hero > :not(.animated-backdrop):not(.dash-particle-wave):not(.aurora-gradient-mesh):not(.aurora-glow-orb) {
+  position: relative;
+  z-index: 2;
+}
+
+.aurora-page-hero .dash-hero-text {
+  max-width: min(760px, 100%);
+}
+
+.aurora-page-hero .dash-hero-text h1 {
+  margin-top: var(--cm-space-2);
+  font-size: clamp(1.85rem, 2.9vw, 2.5rem);
+  line-height: 1.08;
+}
+
+.aurora-page-hero .dash-hero-text p {
+  margin-top: var(--cm-space-2);
+  font-size: 0.875rem;
+}
+
+.aurora-page-hero .aurora-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cm-space-2);
+}
+
+.aurora-page-hero .aurora-kicker::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: var(--cm-gradient);
+  box-shadow: var(--cm-glow-cyan);
+}
+
+.aurora-page-orb {
+  right: 8%;
+  bottom: -64px;
+  z-index: 1;
+}
+
+.aurora-page-header {
+  position: relative;
+  overflow: hidden;
+  padding: var(--cm-space-5) var(--cm-space-6);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-gradient-soft), color-mix(in srgb, var(--cm-glass) 58%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+  backdrop-filter: blur(16px);
+}
+
+.aurora-page-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--cm-gradient);
+}
+
+.aurora-empty-state {
+  border-radius: var(--cm-radius-xl) !important;
+  background:
+    radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--cm-violet) 16%, transparent), transparent 60%),
+    color-mix(in srgb, var(--cm-glass) 62%, transparent) !important;
+}
+
+.aurora-empty-state .empty-state-icon {
+  border: 1px solid var(--cm-glass-border);
+  background: var(--cm-gradient-soft);
+  box-shadow: var(--cm-glow);
+}
+
+/* Shared toolbar polish. */
+.aurora-toolbar {
+  padding: var(--cm-space-3);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-lg);
+  background: color-mix(in srgb, var(--cm-glass) 54%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+  backdrop-filter: blur(16px);
+}
+
+.aurora-toolbar .field-control,
+.aurora-activity-filters .field-control {
+  min-height: 42px;
+}
+
+/* -------------------- cinematic auth shell -------------------- */
+
+.auth-shell.aurora-auth-shell {
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  background:
+    radial-gradient(900px 560px at 8% 6%, color-mix(in srgb, var(--cm-violet) 18%, transparent), transparent 62%),
+    radial-gradient(760px 520px at 96% 92%, color-mix(in srgb, var(--cm-cyan) 13%, transparent), transparent 60%),
+    var(--cm-bg);
+}
+
+.auth-shell.aurora-auth-shell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  background-image: var(--cm-noise);
+  background-size: 180px 180px;
+  mix-blend-mode: soft-light;
+}
+
+.aurora-auth-shell .auth-aside {
+  padding: clamp(28px, 4vw, 56px);
+  border-right-color: var(--cm-glass-border);
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--cm-violet) 18%, transparent), transparent 46%),
+    linear-gradient(155deg, color-mix(in srgb, var(--cm-bg-1) 92%, transparent), color-mix(in srgb, var(--cm-bg-2) 86%, transparent)) !important;
+}
+
+.aurora-auth-shell .auth-aside::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image: var(--cm-noise);
+  background-size: 180px 180px;
+  mix-blend-mode: soft-light;
+}
+
+.aurora-auth-shell .auth-aside > .aurora-gradient-mesh,
+.aurora-auth-shell .auth-aside > .aurora-glow-orb {
+  position: absolute !important;
+  z-index: 0;
+}
+
+.aurora-auth-shell .auth-brand {
+  filter: drop-shadow(0 8px 24px color-mix(in srgb, var(--cm-violet) 40%, transparent));
+}
+
+.aurora-auth-shell .auth-aside-body {
+  max-width: 540px;
+}
+
+.aurora-auth-shell .auth-aside-body h2 {
+  margin: var(--cm-space-5) 0 var(--cm-space-4);
+  font-size: clamp(2rem, 3.5vw, 3.1rem);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+}
+
+.aurora-auth-shell .auth-aside-body > p {
+  max-width: 480px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.aurora-auth-shell .auth-points {
+  gap: var(--cm-space-2);
+  margin-top: var(--cm-space-7);
+}
+
+.aurora-auth-shell .auth-points li {
+  padding: 11px var(--cm-space-3);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in srgb, var(--cm-glass) 52%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+  backdrop-filter: blur(10px);
+  font-size: 0.8rem;
+}
+
+.aurora-auth-shell .auth-points svg {
+  color: var(--cm-cyan);
+}
+
+.aurora-auth-shell .auth-aside-foot {
+  padding-top: var(--cm-space-4);
+  border-top: 1px solid var(--cm-hairline);
+  font-family: var(--cm-font-code);
+  font-size: 0.68rem;
+}
+
+.aurora-auth-orb {
+  left: 8%;
+  top: 12%;
+}
+
+.aurora-auth-shell .auth-main {
+  padding: clamp(24px, 5vw, 64px) clamp(20px, 4vw, 56px);
+}
+
+.aurora-auth-shell .auth-card {
+  width: min(100%, 480px);
+  max-width: 480px;
+  padding: clamp(24px, 3.2vw, 40px);
+  border-color: var(--cm-glass-border) !important;
+  border-radius: var(--cm-radius-xl) !important;
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--cm-surface-raised) 90%, transparent), transparent 60%),
+    var(--cm-glass-strong) !important;
+  box-shadow: var(--cm-shadow-lg), var(--cm-glow), var(--cm-inner-highlight) !important;
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+}
+
+.aurora-auth-shell .auth-card-shine {
+  background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--cm-cyan) 14%, transparent), transparent 50%);
+}
+
+.aurora-auth-shell .auth-back {
+  margin-bottom: var(--cm-space-6);
+  color: var(--cm-muted);
+  transition: color var(--cm-duration) var(--cm-ease), transform var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-auth-shell .auth-back:hover {
+  color: var(--cm-cyan);
+  transform: translateX(-2px);
+}
+
+.aurora-auth-shell .auth-card-head {
+  margin-bottom: var(--cm-space-6);
+}
+
+.aurora-auth-shell .auth-card-head::before {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-bottom: var(--cm-space-4);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-gradient);
+  box-shadow: var(--cm-glow-cyan);
+}
+
+.aurora-auth-shell .auth-card-head h1 {
+  font-size: clamp(1.85rem, 3vw, 2.45rem);
+  line-height: 1.1;
+}
+
+.aurora-auth-shell .auth-card-head p {
+  margin-top: var(--cm-space-2);
+  font-size: 0.875rem;
+}
+
+.aurora-auth-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+
+.aurora-auth-shell .auth-footer {
+  margin-top: var(--cm-space-6);
+  padding-top: var(--cm-space-5);
+  border-top: 1px solid var(--cm-hairline);
+  color: var(--cm-muted);
+  font-size: 0.8rem;
+}
+
+.aurora-auth-shell .auth-footer a,
+.aurora-auth-shell .auth-link {
+  color: var(--cm-cyan);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.aurora-auth-shell .auth-footer a:hover,
+.aurora-auth-shell .auth-link:hover {
+  color: var(--cm-text);
+}
+
+.aurora-oauth-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cm-space-3);
+}
+
+.aurora-oauth-stack .oauth-btn {
+  min-height: 44px;
+  justify-content: center;
+}
+
+.aurora-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-3);
+  color: var(--cm-muted);
+  font-size: 0.72rem;
+}
+
+.aurora-auth-divider::before,
+.aurora-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--cm-hairline);
+}
+
+.aurora-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-4);
+}
+
+.aurora-auth-form > div {
+  min-width: 0;
+}
+
+.aurora-auth-form .field {
+  margin-bottom: 0 !important;
+}
+
+.aurora-auth-form .field-control {
+  min-height: 48px;
+}
+
+.aurora-auth-form .btn-full {
+  margin-top: var(--cm-space-1);
+}
+
+.aurora-auth-form .inline-alert,
+.aurora-auth-result .inline-alert {
+  padding: var(--cm-space-3);
+  font-size: 0.8rem;
+}
+
+.aurora-auth-row {
+  align-items: center;
+}
+
+.aurora-auth-legal {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.aurora-auth-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-4);
+}
+
+.aurora-dev-reset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-3);
+  padding: var(--cm-space-4);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 62%, transparent);
+}
+
+.aurora-dev-reset-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-space-3);
+}
+
+.aurora-dev-reset p {
+  margin: 0;
+  font-size: 0.76rem;
+}
+
+.aurora-dev-reset-code {
+  padding: var(--cm-space-3);
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in srgb, var(--cm-bg-1) 70%, transparent);
+  color: var(--cm-cyan);
+  font-family: var(--cm-font-code);
+  font-size: 0.72rem;
+  word-break: break-all;
+}
+
+.aurora-dev-reset .btn {
+  align-self: flex-start;
+}
+
+.aurora-password-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: calc(var(--cm-space-2) * -1);
+}
+
+.aurora-password-meter .password-meter-bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--cm-radius-full);
+  background: color-mix(in srgb, var(--cm-glass) 80%, transparent);
+}
+
+.aurora-password-meter .password-meter-bar span {
+  border-radius: inherit;
+  background: var(--cm-gradient);
+  transition: width var(--cm-duration-slow) var(--cm-ease);
+}
+
+.aurora-password-meter .password-meter-label {
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.aurora-auth-empty {
+  border-radius: var(--cm-radius-lg) !important;
+}
+
+html[data-theme='light'] .aurora-auth-shell .auth-aside {
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--cm-violet) 10%, transparent), transparent 46%),
+    linear-gradient(155deg, var(--cm-ink-1), var(--cm-ink-2)) !important;
+}
+
+/* -------------------- help -------------------- */
+
+.aurora-help-grid > div {
+  display: flex;
+  min-width: 0;
+}
+
+.aurora-help-card {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: var(--cm-space-4);
+  padding: var(--cm-space-5);
+  color: var(--cm-text);
+  text-decoration: none;
+  transition: transform var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease), box-shadow var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-help-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--cm-cyan) 34%, transparent);
+  box-shadow: var(--cm-shadow-md), var(--cm-glow-cyan);
+}
+
+.aurora-help-card > svg {
+  margin-left: auto;
+  color: var(--cm-cyan);
+  flex: none;
+}
+
+.aurora-help-card h3 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+
+.aurora-help-card p {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.aurora-help-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-space-5);
+  padding: var(--cm-space-5);
+}
+
+.aurora-help-contact > div {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cm-space-4);
+}
+
+.aurora-help-contact > div > svg {
+  flex: none;
+  color: var(--cm-cyan);
+}
+
+.aurora-help-contact h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.aurora-help-contact p {
+  margin: 0;
+  max-width: 760px;
+  font-size: 0.8rem;
+}
+
+/* -------------------- profile -------------------- */
+
+.aurora-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: var(--cm-space-4);
+}
+
+.aurora-profile-grid > div {
+  display: flex;
+  min-width: 0;
+}
+
+.aurora-profile-grid > div > section {
+  width: 100%;
+}
+
+.aurora-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-5);
+  padding: var(--cm-space-6);
+}
+
+.aurora-profile-avatar {
+  display: inline-grid;
+  width: 76px;
+  height: 76px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-xl);
+  background: var(--cm-gradient);
+  box-shadow: var(--cm-shadow-sm), var(--cm-glow-cyan), var(--cm-inner-highlight);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.aurora-profile-identity h2 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.aurora-profile-identity p {
+  margin: 4px 0 var(--cm-space-3);
+  font-size: 0.82rem;
+}
+
+.aurora-profile-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-3);
+  flex-wrap: wrap;
+  color: var(--cm-muted);
+  font-size: 0.72rem;
+}
+
+.aurora-profile-details {
+  padding: var(--cm-space-5);
+}
+
+.aurora-profile-capability-list {
+  display: grid;
+  gap: var(--cm-space-2);
+  margin-top: var(--cm-space-4);
+}
+
+.aurora-profile-capability {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-3);
+  padding: var(--cm-space-3) var(--cm-space-4);
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 58%, transparent);
+  transition: border-color var(--cm-duration) var(--cm-ease), background var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-profile-capability:hover {
+  border-color: color-mix(in srgb, var(--cm-cyan) 30%, transparent);
+  background: var(--cm-gradient-soft);
+}
+
+.aurora-profile-capability > svg {
+  flex: none;
+  color: var(--cm-cyan);
+}
+
+.aurora-profile-capability > span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aurora-profile-capability strong {
+  font-size: 0.82rem;
+}
+
+.aurora-profile-capability small {
+  color: var(--cm-muted);
+  font-size: 0.7rem;
+}
+
+.aurora-profile-note {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-3);
+  padding: var(--cm-space-4) var(--cm-space-5);
+  color: var(--cm-muted);
+  font-size: 0.78rem;
+}
+
+.aurora-profile-note > svg {
+  flex: none;
+  color: var(--cm-cyan);
+}
+
+/* -------------------- conversations -------------------- */
+
+.aurora-conversation-grid > div {
+  display: flex;
+  min-width: 0;
+}
+
+.aurora-conversation-card {
+  width: 100%;
+  padding: var(--cm-space-5);
+  border: 1px solid var(--cm-glass-border) !important;
+  border-radius: var(--cm-radius-lg) !important;
+  background: var(--cm-gradient-soft), color-mix(in srgb, var(--cm-glass) 68%, transparent) !important;
+  box-shadow: var(--cm-inner-highlight);
+  transition: transform var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease), box-shadow var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-conversation-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--cm-cyan) 32%, transparent) !important;
+  box-shadow: var(--cm-shadow-md), var(--cm-glow-cyan);
+}
+
+.aurora-conversation-icon {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-sm);
+  background: var(--cm-gradient-soft);
+  color: var(--cm-cyan);
+}
+
+.aurora-conversation-card .conversation-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.aurora-conversation-preview {
+  min-height: 36px;
+  font-size: 0.78rem;
+}
+
+.aurora-conversation-foot {
+  border-top-color: var(--cm-hairline);
+}
+
+.aurora-conversation-card .link-arrow {
+  align-self: flex-start;
+}
+
+/* -------------------- activity -------------------- */
+
+.aurora-summary-grid .activity-summary-card {
+  border-color: var(--cm-glass-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-gradient-soft), color-mix(in srgb, var(--cm-glass) 68%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+}
+
+.aurora-summary-card {
+  padding: var(--cm-space-4) var(--cm-space-5);
+}
+
+.aurora-summary-card .activity-summary-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.aurora-summary-card .activity-summary-icon {
+  border-color: var(--cm-glass-border);
+  background: var(--cm-gradient-soft);
+  color: var(--cm-cyan);
+}
+
+.aurora-activity-panel {
+  border: 1px solid var(--cm-glass-border) !important;
+  border-radius: var(--cm-radius-lg) !important;
+  background: color-mix(in srgb, var(--cm-glass) 68%, transparent) !important;
+  box-shadow: var(--cm-inner-highlight);
+  backdrop-filter: blur(18px);
+}
+
+.aurora-activity-filters select,
+.aurora-activity-filters .activity-search-control {
+  border-color: var(--cm-hairline);
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in srgb, var(--cm-glass-strong) 78%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+}
+
+.aurora-activity-filters select:focus,
+.aurora-activity-filters .activity-search-control:focus-within {
+  border-color: var(--cm-cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cm-cyan) 18%, transparent);
+}
+
+.activity-timeline.aurora-timeline {
+  gap: 0;
+  padding: 2px 18px 6px;
+}
+
+.activity-timeline.aurora-timeline::before {
+  display: none;
+}
+
+.aurora-activity-event {
+  border-top-color: var(--cm-hairline);
+  transition: background var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-activity-event:hover {
+  background: color-mix(in srgb, var(--cm-violet) 6%, transparent);
+}
+
+.aurora-activity-event .activity-event-icon {
+  border-color: var(--cm-glass-border);
+  box-shadow: var(--cm-inner-highlight);
+}
+
+.aurora-meta-chip {
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in srgb, var(--cm-glass) 62%, transparent);
+}
+
+.aurora-activity-error {
+  margin: 0 18px 18px;
+  padding: var(--cm-space-4);
+  border: 1px solid rgba(244, 63, 94, 0.34);
+  border-radius: var(--cm-radius-md);
+  background: rgba(244, 63, 94, 0.1);
+}
+
+.aurora-activity-error-icon {
+  color: #fda4af;
+}
+
+.aurora-activity-loading {
+  padding-block: var(--cm-space-2);
+}
+
+.aurora-activity-pagination span {
+  color: var(--cm-muted);
+  font-family: var(--cm-font-code);
+  font-size: 0.7rem;
+}
+
+.aurora-activity-pagination .activity-page-btn {
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in srgb, var(--cm-glass) 72%, transparent);
+  color: var(--cm-text);
+  box-shadow: var(--cm-inner-highlight);
+  transition: border-color var(--cm-duration) var(--cm-ease), background var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-activity-pagination .activity-page-btn:hover:not(:disabled) {
+  border-color: var(--cm-cyan);
+  background: var(--cm-gradient-soft);
+}
+
+.aurora-activity-pagination .activity-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* -------------------- github -------------------- */
+
+.aurora-gh-main,
+.aurora-gh-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--cm-space-4);
+}
+
+.aurora-gh-account {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-4);
+  padding: var(--cm-space-5);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-gradient-soft), color-mix(in srgb, var(--cm-glass) 68%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+}
+
+.aurora-gh-account .github-account-avatar {
+  border-color: var(--cm-glass-border);
+  box-shadow: var(--cm-glow-cyan);
+}
+
+.aurora-gh-account .github-account-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aurora-gh-account .github-account-text strong {
+  font-size: 1rem;
+}
+
+.aurora-gh-account .github-account-text span {
+  color: var(--cm-muted);
+  font-size: 0.74rem;
+}
+
+.aurora-gh-toolbar {
+  padding: var(--cm-space-3);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-lg);
+  background: color-mix(in srgb, var(--cm-glass) 54%, transparent);
+  box-shadow: var(--cm-inner-highlight);
+}
+
+.aurora-gh-list {
+  display: grid;
+  gap: var(--cm-space-2);
+  max-height: 520px;
+  overflow-y: auto;
+  padding: var(--cm-space-1);
+}
+
+.aurora-gh-row {
+  width: 100%;
+  padding: var(--cm-space-3) var(--cm-space-4);
+  text-align: left;
+}
+
+.aurora-gh-row.selected {
+  border-color: color-mix(in srgb, var(--cm-cyan) 44%, transparent) !important;
+  background: var(--cm-gradient-soft) !important;
+  box-shadow: var(--cm-inner-highlight), var(--cm-glow-cyan);
+}
+
+.aurora-gh-connect {
+  padding: clamp(var(--cm-space-5), 4vw, var(--cm-space-8));
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-xl);
+  background:
+    radial-gradient(circle at 90% 4%, color-mix(in srgb, var(--cm-cyan) 14%, transparent), transparent 46%),
+    color-mix(in srgb, var(--cm-glass) 70%, transparent);
+  box-shadow: var(--cm-shadow-sm), var(--cm-inner-highlight);
+}
+
+.aurora-gh-connect .github-connect-icon {
+  border-color: var(--cm-glass-border);
+  background: var(--cm-gradient-soft);
+  color: var(--cm-cyan);
+  box-shadow: var(--cm-glow);
+}
+
+.aurora-gh-connect h2 {
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+}
+
+.aurora-gh-connect p {
+  max-width: 720px;
+  font-size: 0.82rem;
+}
+
+.aurora-gh-security .panel-head h2 svg {
+  color: var(--cm-cyan);
+}
+
+.aurora-gh-fact {
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 58%, transparent);
+  transition: border-color var(--cm-duration) var(--cm-ease), background var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-gh-fact:hover {
+  border-color: color-mix(in srgb, var(--cm-cyan) 30%, transparent);
+  background: var(--cm-gradient-soft);
+}
+
+.aurora-gh-fact > svg {
+  color: var(--cm-cyan);
+}
+
+.aurora-gh-side .panel {
+  border-radius: var(--cm-radius-lg) !important;
+}
+
+.aurora-gh-side .panel h3 {
+  font-size: 0.95rem;
+}
+
+.aurora-gh-import {
+  min-width: 0;
+}
+
+/* -------------------- settings -------------------- */
+
+.aurora-settings-layout {
+  align-items: start;
+}
+
+.aurora-settings-nav {
+  padding: var(--cm-space-2);
+  border: 1px solid var(--cm-glass-border) !important;
+  border-radius: var(--cm-radius-lg) !important;
+  background: color-mix(in srgb, var(--cm-glass) 76%, transparent) !important;
+  box-shadow: var(--cm-inner-highlight);
+  backdrop-filter: blur(18px);
+}
+
+.aurora-settings-nav a {
+  min-height: 40px;
+  border: 1px solid transparent;
+  transition: color var(--cm-duration) var(--cm-ease), background var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-settings-nav a:hover {
+  border-color: var(--cm-glass-border);
+  background: var(--cm-gradient-soft);
+}
+
+.aurora-settings-nav-status {
+  padding: var(--cm-space-2);
+  border-top: 1px solid var(--cm-hairline);
+  font-family: var(--cm-font-code);
+  font-size: 0.66rem;
+}
+
+.aurora-settings-main {
+  display: grid;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+
+.aurora-settings-section {
+  padding: clamp(var(--cm-space-5), 2.6vw, var(--cm-space-7));
+}
+
+.aurora-settings-section > .panel-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cm-space-2);
+  font-size: 1.05rem;
+}
+
+.aurora-settings-section > .panel-head h2 svg {
+  color: var(--cm-cyan);
+}
+
+.aurora-settings-section .panel-head p {
+  font-size: 0.78rem;
+}
+
+.aurora-settings-form {
+  margin-top: var(--cm-space-5);
+  gap: var(--cm-space-4);
+}
+
+.aurora-settings-form .form-grid {
+  gap: var(--cm-space-4);
+}
+
+.aurora-settings-form .field-control {
+  min-height: 44px;
+}
+
+.aurora-settings-actions {
+  gap: var(--cm-space-2);
+  padding-top: var(--cm-space-1);
+  border-top: 1px solid var(--cm-hairline);
+}
+
+.aurora-settings-note {
+  margin-top: var(--cm-space-5);
+  padding: var(--cm-space-4);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 58%, transparent);
+}
+
+.aurora-settings-note > svg {
+  flex: none;
+  color: var(--cm-cyan);
+}
+
+.aurora-settings-note p {
+  margin: 4px 0 0;
+  font-size: 0.76rem;
+}
+
+.aurora-theme-options {
+  gap: var(--cm-space-3);
+  margin-top: var(--cm-space-5);
+}
+
+.aurora-theme-options .theme-option {
+  min-height: 128px;
+  padding: var(--cm-space-4);
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 58%, transparent);
+  text-align: left;
+  transition: transform var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease), box-shadow var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-theme-options .theme-option:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--cm-cyan) 30%, transparent);
+}
+
+.aurora-theme-options .theme-option.selected {
+  border-color: var(--cm-cyan);
+  background: var(--cm-gradient-soft);
+  box-shadow: var(--cm-inner-highlight), var(--cm-glow-cyan);
+}
+
+.aurora-theme-options .theme-option strong {
+  font-size: 0.86rem;
+}
+
+.aurora-theme-options .theme-option > span:not(.theme-swatch) {
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.aurora-github-status {
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-gradient-soft), color-mix(in srgb, var(--cm-glass) 60%, transparent);
+}
+
+.aurora-github-status .github-status-icon {
+  border-color: var(--cm-glass-border);
+  background: color-mix(in srgb, var(--cm-cyan) 12%, transparent);
+  color: var(--cm-cyan);
+}
+
+.aurora-session-row {
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 58%, transparent);
+}
+
+.aurora-security-facts {
+  gap: var(--cm-space-2);
+}
+
+.aurora-security-facts .security-fact {
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 56%, transparent);
+}
+
+.aurora-security-facts .security-fact > svg {
+  color: var(--cm-cyan);
+}
+
+.aurora-settings-section .toggle-field {
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 56%, transparent);
+  transition: border-color var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-settings-section .toggle-field:hover {
+  border-color: color-mix(in srgb, var(--cm-cyan) 28%, transparent);
+}
+
+/* -------------------- new repository -------------------- */
+
+.aurora-newrepo-grid {
+  gap: var(--cm-space-4);
+}
+
+.aurora-newrepo-main {
+  display: grid;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+
+.aurora-newrepo-panel {
+  padding: clamp(var(--cm-space-5), 2.6vw, var(--cm-space-7));
+}
+
+.aurora-newrepo-panel .panel-head h2 {
+  font-size: 1.05rem;
+}
+
+.aurora-newrepo-panel .field-control,
+.aurora-newrepo-panel textarea {
+  min-height: 46px;
+}
+
+.aurora-dropzone {
+  border: 1px dashed color-mix(in srgb, var(--cm-violet) 46%, var(--cm-glass-border)) !important;
+  border-radius: var(--cm-radius-lg) !important;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--cm-violet) 14%, transparent), transparent 58%),
+    color-mix(in srgb, var(--cm-glass) 52%, transparent) !important;
+  transition: transform var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease), background var(--cm-duration) var(--cm-ease), box-shadow var(--cm-duration) var(--cm-ease);
+}
+
+.aurora-dropzone:hover {
+  border-color: color-mix(in srgb, var(--cm-cyan) 46%, transparent) !important;
+  box-shadow: var(--cm-inner-highlight), var(--cm-glow-cyan);
+}
+
+.aurora-dropzone.is-dragging,
+.aurora-dropzone.has-file {
+  border-color: var(--cm-cyan) !important;
+  background: var(--cm-gradient-soft), color-mix(in srgb, var(--cm-glass) 70%, transparent) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cm-cyan) 12%, transparent), var(--cm-inner-highlight);
+}
+
+.aurora-dropzone.is-dragging {
+  transform: scale(1.008);
+}
+
+.aurora-dropzone-icon {
+  border: 1px solid var(--cm-glass-border);
+  background: var(--cm-gradient-soft);
+  color: var(--cm-cyan);
+  box-shadow: var(--cm-glow);
+}
+
+.aurora-upload-progress {
+  padding: var(--cm-space-3);
+  border: 1px solid var(--cm-glass-border);
+  border-radius: var(--cm-radius-md);
+  background: color-mix(in srgb, var(--cm-glass) 62%, transparent);
+}
+
+.aurora-check-list {
+  gap: var(--cm-space-2);
+}
+
+.aurora-check-list li {
+  padding: var(--cm-space-2) var(--cm-space-3);
+  border: 1px solid var(--cm-hairline);
+  border-radius: var(--cm-radius-sm);
+  background: color-mix(in srgb, var(--cm-glass) 50%, transparent);
+  font-size: 0.76rem;
+}
+
+.aurora-check-list svg {
+  color: var(--cm-cyan);
+}
+
+.aurora-newrepo-side {
+  display: grid;
+  align-content: start;
+  gap: var(--cm-space-4);
+  min-width: 0;
+}
+
+.aurora-side-panel {
+  padding: var(--cm-space-5);
+}
+
+.aurora-side-panel h3 {
+  font-size: 0.94rem;
+}
+
+.aurora-side-panel code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--cm-violet) 14%, transparent);
+  color: var(--cm-cyan);
+}
+
+.aurora-gh-connect-panel {
+  padding: clamp(var(--cm-space-5), 3vw, var(--cm-space-7));
+}
+
+.aurora-gh-connect-panel .github-connect-icon {
+  border-color: var(--cm-glass-border);
+  background: var(--cm-gradient-soft);
+  color: var(--cm-cyan);
+  box-shadow: var(--cm-glow);
+}
+
+.aurora-gh-repo-list {
+  gap: var(--cm-space-2);
+  max-height: 480px;
+  overflow-y: auto;
+  padding: var(--cm-space-1);
+}
+
+.aurora-gh-repo {
+  width: 100%;
+  padding: var(--cm-space-3) var(--cm-space-4);
+  text-align: left;
+}
+
+.aurora-gh-repo.selected {
+  border-color: color-mix(in srgb, var(--cm-cyan) 44%, transparent) !important;
+  background: var(--cm-gradient-soft) !important;
+  box-shadow: var(--cm-inner-highlight), var(--cm-glow-cyan);
+}
+
+/* -------------------- repositories -------------------- */
+
+.aurora-repos-grid {
+  gap: var(--cm-space-4);
+}
+
+.aurora-repos-grid > div {
+  display: flex;
+  min-width: 0;
+}
+
+.aurora-repos-grid > div > .repo-card {
+  width: 100%;
+}
+
+.aurora-repos-toolbar {
+  gap: var(--cm-space-3);
+}
+
+.aurora-repos-toolbar .toolbar-search {
+  min-width: 0;
+  flex: 1;
+}
+
+.aurora-repos-toolbar .toolbar-filter .field-control {
+  min-height: 42px;
+}
+
+/* -------------------- responsive -------------------- */
+
+@media (max-width: 1180px) {
+  .aurora-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-settings-layout {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 980px) {
+  .aurora-page-hero {
+    border-radius: var(--cm-radius-lg) !important;
+  }
+
+  .aurora-gh-main,
+  .aurora-gh-side {
+    gap: var(--cm-space-3);
+  }
+
+  .aurora-gh-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .aurora-page-header,
+  .aurora-help-contact,
+  .aurora-profile-identity {
+    padding: var(--cm-space-4);
+  }
+
+  .aurora-help-contact {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .aurora-conversation-grid,
+  .aurora-help-grid,
+  .aurora-repos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aurora-settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-settings-nav {
+    position: static;
+  }
+
+  .aurora-newrepo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-newrepo-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .aurora-oauth-stack,
+  .aurora-conversation-grid,
+  .aurora-help-grid,
+  .aurora-repos-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-gh-side,
+  .aurora-newrepo-side {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-gh-account {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .aurora-help-card {
+    padding: var(--cm-space-4);
+  }
+
+  .aurora-page-hero .dash-hero-text h1 {
+    font-size: 1.75rem;
+  }
+
+  .aurora-activity-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .aurora-auth-shell .auth-card {
+    padding: var(--cm-space-5);
+  }
+
+  .aurora-theme-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .aurora-page-hero {
+    padding: var(--cm-space-5) var(--cm-space-4);
+  }
+
+  .aurora-auth-shell .auth-card {
+    border-radius: var(--cm-radius-lg) !important;
+  }
+
+  .aurora-profile-avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 1.15rem;
+  }
+
+  .aurora-help-contact > div {
+    flex-direction: column;
+  }
+}
+
+/* Reduced-motion guard for hover transforms introduced here. */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-help-card:hover,
+  .aurora-conversation-card:hover,
+  .aurora-theme-options .theme-option:hover,
+  .aurora-dropzone.is-dragging {
+    transform: none !important;
+  }
+}
+
+/* -------------------- semantic auth hooks -------------------- */
+
+.aurora-auth-aside {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.aurora-auth-brand {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+}
+
+.aurora-auth-aside-body {
+  position: relative;
+  z-index: 2;
+}
+
+.aurora-auth-points {
+  display: grid;
+  gap: var(--cm-space-2);
+}
+
+.aurora-auth-points li {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-2);
+}
+
+.aurora-auth-foot {
+  position: relative;
+  z-index: 2;
+}
+
+.aurora-auth-main {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.aurora-auth-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.aurora-auth-back {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aurora-auth-card-head {
+  position: relative;
+  z-index: 1;
+}
+
+.aurora-auth-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.aurora-auth-notice {
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid var(--cm-glass-border);
+  background: color-mix(in srgb, var(--cm-cyan) 8%, transparent);
+  padding: var(--cm-space-3);
+  color: var(--cm-muted);
+  font-size: 0.74rem;
+}

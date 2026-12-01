@@ -322,8 +322,8 @@ Tokens are validated against the GitHub API, encrypted with AES-256-GCM on the s
 
 ### Administrator access
 
-- There is no seeded admin user or password. After the first normal registration, set `role: "admin"` on that user directly in MongoDB.
-- The user sees the Administration section after refreshing/signing in. All admin APIs enforce server-side RBAC.
+- There is no seeded admin user, default password, or public admin registration. Provision the first administrator with the secure bootstrap script (`CONFIRM_ADMIN_BOOTSTRAP=yes npm run admin:bootstrap`) using the deployed Atlas URI; exact Windows PowerShell commands are in `README.md`.
+- The provisioned user signs out and signs in again at `/admin/login`. All admin APIs enforce server-side RBAC.
 - Role/status changes and global design changes are written to the audit log. See [`docs/PLATFORM.md`](PLATFORM.md#administration).
 
 ### Backups

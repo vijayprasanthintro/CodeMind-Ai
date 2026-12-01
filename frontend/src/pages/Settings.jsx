@@ -18,6 +18,8 @@ import {
   User,
   Zap
 } from 'lucide-react';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import ParticleWave from '../components/ParticleWave';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -267,11 +269,15 @@ export default function Settings() {
 
   return (
     <div className="page settings-page">
-      <PageHeader
-        eyebrow="Configuration"
-        title="Settings"
-        description="Manage your profile, appearance, AI provider and GitHub connection."
-      />
+      <div className="dash-hero animated-surface" style={{ marginBottom: 18 }}>
+        <AnimatedBackdrop variant="hero" particle />
+        <ParticleWave className="dash-particle-wave" />
+        <div className="dash-hero-text">
+          <span className="eyebrow">Configuration</span>
+          <h1>Settings</h1>
+          <p>Manage your profile, appearance, AI provider and GitHub connection.</p>
+        </div>
+      </div>
 
       {error ? (
         <div className="inline-alert danger">

@@ -19,7 +19,7 @@ const LAYER_TYPES = {
  * architecture flowcharts: dagre auto-layout, pan/zoom, search, node details,
  * group collapsing and PNG/SVG export.
  */
-export default function DependencyGraph({ graph, selectedPath, onSelect, onExpand }) {
+export default function DependencyGraph({ graph, impact, selectedPath, onSelect, onExpand }) {
   const flowGraph = useMemo(() => {
     const nodes = graph?.nodes || [];
     const edges = graph?.edges || [];
@@ -71,6 +71,7 @@ export default function DependencyGraph({ graph, selectedPath, onSelect, onExpan
       description="Auto-laid-out import graph"
       filename="dependency-graph"
       height={560}
+      impact={impact}
       selectedNodeId={selectedPath}
       onNodeSelect={onSelect}
       emptyMessage="No dependency edges were detected in this view."

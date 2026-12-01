@@ -8,6 +8,9 @@ import { AuthProvider } from './context/AuthContext';
 import './styles/index.css';
 import './styles/premium.css';
 import './styles/mirror.css';
+import './styles/premium-motion.css';
+import './styles/platform-ui.css';
+import './styles/aurora-ui.css';
 
 const container = document.getElementById('root');
 const root = createRoot(container);

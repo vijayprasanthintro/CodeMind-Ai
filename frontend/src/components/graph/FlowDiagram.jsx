@@ -54,7 +54,8 @@ function FlowDiagramInner({
   height = 520,
   emptyMessage = 'No graph data to display.',
   selectedNodeId,
-  onNodeSelect
+  onNodeSelect,
+  impact
 }) {
   const { fitView, zoomIn, zoomOut } = useReactFlow();
   const shellRef = useRef(null);
@@ -123,40 +124,79 @@ function FlowDiagramInner({
   const selected = selectedId ? nodeMap.get(selectedId) : null;
   const selectedNeighbours = selectedId ? neighbourMap.get(selectedId) || new Set() : null;
 
+  const impactPaths = useMemo(() => {
+    const direct = new Set(impact?.directDependents || []);
+    const dependencies = new Set(impact?.dependencies || []);
+    const affected = new Map(
+      (impact?.affectedFiles || []).map((file) => [file.path, file])
+    );
+    const viaPairs = new Set(
+      (impact?.affectedFiles || [])
+        .filter((file) => file.via && file.path)
+        .map((file) => `${file.via}\u0000${file.path}`)
+    );
+    return { direct, dependencies, affected, viaPairs };
+  }, [impact]);
+
   const displayNodes = useMemo(
     () =>
       nodes.map((node) => {
         const isMatch = matchingIds.has(node.id);
         const dimmed = Boolean(normalisedQuery) && !isMatch;
+        const impactEntry = impactPaths.affected.get(node.id);
+        const isDirect =
+          impactPaths.direct.has(node.id) ||
+          impactPaths.dependencies.has(node.id) ||
+          impactEntry?.distance === 1;
+        const isIndirect = Boolean(impactEntry) && !isDirect;
         return {
           ...node,
           data: {
             ...node.data,
             className: [
+              node.data.className || '',
               node.id === selectedId ? 'is-selected' : '',
+              selectedNeighbours?.has(node.id) ? 'is-neighbour' : '',
               isMatch ? 'is-match' : '',
-              dimmed ? 'is-dimmed' : ''
+              dimmed ? 'is-dimmed' : '',
+              impactEntry || isDirect ? 'is-impact' : '',
+              isDirect ? 'is-direct' : '',
+              isIndirect ? 'is-indirect' : ''
             ]
               .filter(Boolean)
               .join(' ')
           }
         };
       }),
-    [nodes, matchingIds, normalisedQuery, selectedId]
+    [nodes, matchingIds, normalisedQuery, selectedId, selectedNeighbours, impactPaths]
   );
 
   const displayEdges = useMemo(
     () =>
       edges.map((edge) => {
+        const related = Boolean(selectedId && (edge.source === selectedId || edge.target === selectedId));
+        const impactPath = Boolean(
+          impact &&
+            (impactPaths.affected.has(edge.source) ||
+              impactPaths.affected.has(edge.target) ||
+              impactPaths.direct.has(edge.source) ||
+              impactPaths.direct.has(edge.target) ||
+              impactPaths.viaPairs.has(`${edge.source}\u0000${edge.target}`) ||
+              impactPaths.viaPairs.has(`${edge.target}\u0000${edge.source}`))
+        );
         const dimmed =
           (normalisedQuery && !(matchingIds.has(edge.source) || matchingIds.has(edge.target))) ||
-          (selectedId && !(edge.source === selectedId || edge.target === selectedId));
+          (selectedId && !related);
         return {
           ...edge,
+          className: [edge.className, related ? 'is-related' : '', impactPath ? 'is-impact-path' : '']
+            .filter(Boolean)
+            .join(' '),
+          animated: related || impactPath ? true : edge.animated,
           style: { ...edge.style, opacity: dimmed ? 0.18 : 1 }
         };
       }),
-    [edges, matchingIds, normalisedQuery, selectedId]
+    [edges, matchingIds, normalisedQuery, selectedId, impact, impactPaths]
   );
 
   const exportImage = useCallback(
@@ -206,7 +246,10 @@ function FlowDiagramInner({
   }
 
   return (
-    <div className={`flow-shell ${expanded ? 'is-fullscreen' : ''}`} ref={shellRef}>
+    <div
+      className={`flow-shell ${expanded ? 'is-fullscreen' : ''} ${exporting ? 'is-exporting' : ''}`}
+      ref={shellRef}
+    >
       <div className="flow-toolbar">
         <div className="flow-search">
           <Search size={14} />

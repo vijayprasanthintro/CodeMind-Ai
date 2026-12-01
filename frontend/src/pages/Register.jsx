@@ -5,6 +5,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import OAuthButton from '../components/ui/OAuthButton';
+import { Reveal, Stagger } from '../motion/MotionSystem';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { authService } from '../services/authService';
@@ -93,16 +94,16 @@ export default function Register() {
         </span>
       }
     >
-      <div className="oauth-stack">
+      <Reveal className="oauth-stack aurora-oauth-stack" delay={0.04}>
         <OAuthButton provider="google" href={authService.oauthUrl('google')} label="Sign up with Google" />
         <OAuthButton provider="github" href={authService.oauthUrl('github')} label="Sign up with GitHub" />
-      </div>
+      </Reveal>
 
-      <div className="auth-divider" aria-hidden="true">
+      <Reveal className="auth-divider aurora-auth-divider" delay={0.08} aria-hidden="true">
         <span>or create an account with email</span>
-      </div>
+      </Reveal>
 
-      <form className="auth-form" onSubmit={submit}>
+      <Stagger as="form" className="auth-form aurora-auth-form" gap={0.06} onSubmit={submit}>
         {error ? (
           <div className="inline-alert danger" role="alert">
             <AlertTriangle size={15} />
@@ -158,7 +159,7 @@ export default function Register() {
         />
 
         {form.password ? (
-          <div className="password-meter">
+          <div className="password-meter aurora-password-meter">
             <div className="password-meter-bar">
               <span className={`tone-${strength.tone}`} style={{ width: `${strength.score}%` }} />
             </div>
@@ -192,11 +193,11 @@ export default function Register() {
           Create account
         </Button>
 
-        <p className="auth-legal">
+        <p className="auth-legal aurora-auth-legal">
           By creating an account you agree to keep your uploaded repositories lawful and to use AI features
           responsibly.
         </p>
-      </form>
+      </Stagger>
     </AuthLayout>
   );
 }

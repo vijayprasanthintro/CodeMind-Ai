@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
   UserCog,
   Users
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import { SkeletonCard } from '../../components/ui/Skeleton';
+import { CountUp } from '../../motion/MotionSystem';
 
 const EMPTY_DETAIL = { counts: {}, recentActivity: [] };
 
@@ -30,6 +32,9 @@ export default function AdminUsers() {
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(EMPTY_DETAIL);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
@@ -76,19 +81,38 @@ export default function AdminUsers() {
     }
   };
 
+  const removeUser = async () => {
+    if (!selected || deleteText.trim().toUpperCase() !== 'DELETE') return;
+    setDeleting(true);
+    setNotice('');
+    try {
+      await adminService.deleteUser(selected.id || selected._id);
+      setSelected(null);
+      setConfirmDelete(false);
+      setDeleteText('');
+      setNotice('Account deleted successfully.');
+      await load();
+    } catch (requestError) {
+      setNotice(getErrorMessage(requestError, 'Unable to delete this account.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const isSelf = selected && String(selected.id || selected._id) === String(currentUser?._id);
 
   return (
     <div className="admin-section">
-      <div className="section-heading">
-        <div>
-          <h2>User management</h2>
+      <div className="section-heading aurora-page-hero">
+        <div className="aurora-page-hero-copy">
+          <span className="aurora-kicker">Administration · People</span>
+          <h2 className="aurora-gradient-text">User management</h2>
           <p>Search accounts, inspect activity and manage roles. Changes are recorded in the audit log.</p>
         </div>
         <Button variant="ghost" size="sm" icon={RefreshCw} onClick={load}>Refresh</Button>
       </div>
 
-      <div className="filter-bar">
+      <div className="filter-bar aurora-toolbar">
         <label className="search-field">
           <Search size={16} />
           <input
@@ -118,11 +142,11 @@ export default function AdminUsers() {
         </select>
       </div>
 
-      {notice ? <p className={`inline-notice ${notice.includes('successfully') ? 'is-success' : 'is-error'}`}>{notice}</p> : null}
-      {error ? <p className="inline-notice is-error">{error}</p> : null}
+      {notice ? <p className={`inline-notice aurora-notice ${notice.includes('successfully') ? 'is-success' : 'is-error'}`}>{notice}</p> : null}
+      {error ? <p className="inline-notice aurora-notice is-error">{error}</p> : null}
 
       {loading ? (
-        <div className="admin-grid"><SkeletonCard lines={4} /><SkeletonCard lines={4} /></div>
+        <div className="admin-grid aurora-loading-grid"><SkeletonCard lines={4} /><SkeletonCard lines={4} /></div>
       ) : data?.users?.length ? (
         <>
           <div className="table-wrap">
@@ -186,7 +210,12 @@ export default function AdminUsers() {
 
       <Modal
         open={Boolean(selected)}
-        onClose={() => { setSelected(null); setNotice(''); }}
+        onClose={() => {
+          setSelected(null);
+          setConfirmDelete(false);
+          setDeleteText('');
+          setNotice('');
+        }}
         title="Manage account"
         subtitle={selected ? `${selected.name} · ${selected.email}` : ''}
         size="md"
@@ -241,6 +270,49 @@ export default function AdminUsers() {
             </div>
           )) : <p className="muted-text">No recent events for this account.</p>}
         </div>
+
+        {!isSelf ? (
+          <div className="admin-danger-zone">
+            <div>
+              <AlertTriangle size={16} />
+              <div>
+                <strong>Danger zone</strong>
+                <p>Delete this account and its owned workspace data. This cannot be undone.</p>
+              </div>
+            </div>
+            {confirmDelete ? (
+              <div className="admin-danger-confirm">
+                <label>
+                  <span>Type DELETE to confirm</span>
+                  <input
+                    type="text"
+                    value={deleteText}
+                    onChange={(event) => setDeleteText(event.target.value)}
+                    placeholder="DELETE"
+                    aria-label="Type DELETE to confirm"
+                  />
+                </label>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={deleting}
+                  disabled={deleteText.trim().toUpperCase() !== 'DELETE'}
+                  icon={Trash2}
+                  onClick={removeUser}
+                >
+                  Delete account
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => { setConfirmDelete(false); setDeleteText(''); }}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button variant="danger" size="sm" icon={Trash2} onClick={() => setConfirmDelete(true)}>
+                Delete account
+              </Button>
+            )}
+          </div>
+        ) : null}
 
         <div className="modal-footer-inline">
           <Button variant="ghost" onClick={() => setSelected(null)}>Close</Button>

@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation, Link } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { Compass } from 'lucide-react';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -24,12 +25,16 @@ import ActivityPage from './pages/Activity';
 import GitHub from './pages/GitHub';
 import WorkspaceAnalytics from './pages/WorkspaceAnalytics';
 import Profile from './pages/Profile';
+import Help from './pages/Help';
 import ParticleWave from './components/ParticleWave';
 import EmptyState from './components/ui/EmptyState';
 import ErrorBoundary from './components/ErrorBoundary';
 import AdminRoute from './components/AdminRoute';
 import AdminLayout from './pages/admin/AdminLayout';
+import AdminLogin from './pages/AdminLogin';
+import Unauthorized from './pages/Unauthorized';
 import { PageLoader } from './components/ui/Skeleton';
+import { AnimatePresence, PageTransition } from './motion/MotionSystem';
 
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminUsers = React.lazy(() => import('./pages/admin/AdminUsers'));
@@ -39,6 +44,10 @@ const AdminAnalytics = React.lazy(() => import('./pages/admin/AdminAnalytics'));
 const AdminActivity = React.lazy(() => import('./pages/admin/AdminActivity'));
 const AdminDesign = React.lazy(() => import('./pages/admin/AdminDesign'));
 const AdminSettings = React.lazy(() => import('./pages/admin/AdminSettings'));
+const AdminAiUsage = React.lazy(() => import('./pages/admin/AdminAiUsage'));
+const AdminSystemHealth = React.lazy(() => import('./pages/admin/AdminSystemHealth'));
+const AdminSecurity = React.lazy(() => import('./pages/admin/AdminSecurity'));
+const AdminLogout = React.lazy(() => import('./pages/admin/AdminLogout'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -70,15 +79,18 @@ function NotFound() {
 export default function App() {
   const { pathname } = useLocation();
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <ParticleWave className="particle-wave--global" />
       <ScrollToTop />
       <ErrorBoundary>
         <Suspense fallback={<PageLoader label="Loading page" />}>
-          <div className="route-view" key={pathname}>
-            <Routes>
+          <AnimatePresence mode="wait">
+            <PageTransition key={pathname}>
+              <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/unauthorized" element={<Unauthorized />} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
@@ -98,25 +110,8 @@ export default function App() {
                 <Route path="/github" element={<GitHub />} />
                 <Route path="/analytics" element={<WorkspaceAnalytics />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/help" element={<Help />} />
                 <Route path="/settings" element={<Settings />} />
-
-                <Route
-                  path="/admin"
-                  element={
-                    <AdminRoute>
-                      <AdminLayout />
-                    </AdminRoute>
-                  }
-                >
-                  <Route index element={<AdminDashboard />} />
-                  <Route path="users" element={<AdminUsers />} />
-                  <Route path="projects" element={<AdminProjects />} />
-                  <Route path="analysis" element={<AdminAnalysis />} />
-                  <Route path="analytics" element={<AdminAnalytics />} />
-                  <Route path="activity" element={<AdminActivity />} />
-                  <Route path="design" element={<AdminDesign />} />
-                  <Route path="settings" element={<AdminSettings />} />
-                </Route>
 
                 <Route path="/repositories/:id" element={<RepositoryLayout />}>
                   <Route index element={<RepositoryOverview />} />
@@ -128,11 +123,35 @@ export default function App() {
                 </Route>
               </Route>
 
+              <Route
+                path="/admin"
+                element={
+                  <AdminRoute>
+                    <AdminLayout />
+                  </AdminRoute>
+                }
+              >
+                <Route index element={<AdminDashboard />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="repositories" element={<AdminProjects />} />
+                <Route path="projects" element={<AdminProjects />} />
+                <Route path="ai-usage" element={<AdminAiUsage />} />
+                <Route path="analysis" element={<AdminAnalysis />} />
+                <Route path="analytics" element={<AdminAnalytics />} />
+                <Route path="activity" element={<AdminActivity />} />
+                <Route path="system-health" element={<AdminSystemHealth />} />
+                <Route path="security" element={<AdminSecurity />} />
+                <Route path="design" element={<AdminDesign />} />
+                <Route path="settings" element={<AdminSettings />} />
+                <Route path="logout" element={<AdminLogout />} />
+              </Route>
+
               <Route path="*" element={<NotFound />} />
-            </Routes>
-          </div>
+              </Routes>
+            </PageTransition>
+          </AnimatePresence>
         </Suspense>
       </ErrorBoundary>
-    </>
+    </MotionConfig>
   );
 }

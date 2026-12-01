@@ -9,10 +9,20 @@
    ============================================================ */
 
 :root {
-  --ds-glass: var(--glass-background);
-  --ds-glass-border: var(--glass-border);
+  --ds-glass: var(--glass-background, rgba(20, 30, 60, 0.58));
+  --ds-glass-border: var(--glass-border, rgba(139, 53, 255, 0.22));
   --ds-radius-lg: 18px;
   --ds-transition: 260ms var(--design-easing);
+  /* Hybrid Futuristic defaults (can be overridden by admin/theme tokens) */
+  --hf-bg-0: #050713;
+  --hf-bg-1: #080D1B;
+  --hf-bg-2: #10172A;
+  --hf-violet: #8B35FF;
+  --hf-blue: #286BFF;
+  --hf-cyan: #00E5FF;
+  --hf-pink: #E54BFF;
+  --hf-text: #F7F8FF;
+  --hf-muted: #A7B2CE;
 }
 
 html,

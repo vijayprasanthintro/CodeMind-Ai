@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FolderGit2, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, UploadCloud } from 'lucide-react';
+import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import ParticleWave from '../components/ParticleWave';
 import PageHeader from '../components/ui/PageHeader';
 import RepositoryCard from '../components/RepositoryCard';
 import EmptyState from '../components/ui/EmptyState';
@@ -94,17 +96,21 @@ export default function Repositories() {
 
   return (
     <div className="page repositories-page">
-      <PageHeader
-        eyebrow="Library"
-        title="Repositories"
-        description="Every codebase in this workspace, its index status and language breakdown."
-        actions={
+      <div className="dash-hero animated-surface" style={{ marginBottom: 18 }}>
+        <AnimatedBackdrop variant="hero" particle />
+        <ParticleWave className="dash-particle-wave" />
+        <div className="dash-hero-text">
+          <span className="eyebrow">Library</span>
+          <h1>Repositories</h1>
+          <p>Every codebase in this workspace, its index status and language breakdown.</p>
+        </div>
+        <div className="dash-hero-actions">
           <Link to="/repositories/new" className="btn btn-primary">
             <Plus size={16} />
             Add repository
           </Link>
-        }
-      />
+        </div>
+      </div>
 
       <div className="toolbar">
         <div className="toolbar-search">

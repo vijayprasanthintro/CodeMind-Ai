@@ -13,16 +13,16 @@ const TABS = [
 
 export default function RepositoryTabs({ repositoryId }) {
   return (
-    <nav className="repository-tabs" aria-label="Repository workspace">
+    <nav className="repository-tabs aurora-repo-tabs" aria-label="Repository workspace">
       {TABS.map((tab) => (
         <NavLink
           key={tab.label}
           to={`/repositories/${repositoryId}${tab.to ? `/${tab.to}` : ''}`}
           end={tab.end}
-          className={({ isActive }) => `repository-tab ${isActive ? 'active' : ''}`}
+          className={({ isActive }) => `repository-tab aurora-repo-tab ${isActive ? 'active' : ''}`}
         >
           <tab.icon size={15} />
-          <span>{tab.label}</span>
+          <span className="aurora-repo-tab-label">{tab.label}</span>
         </NavLink>
       ))}
     </nav>

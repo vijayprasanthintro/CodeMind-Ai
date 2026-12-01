@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Lock } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Eye, EyeOff, Lock } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import { Reveal, Stagger } from '../motion/MotionSystem';
 import { authService } from '../services/authService';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getErrorMessage } from '../utils/format';
@@ -13,6 +14,8 @@ export default function ResetPassword() {
   const navigate = useNavigate();
   const token = searchParams.get('token') || '';
   const [form, setForm] = useState({ password: '', confirm: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -47,7 +50,7 @@ export default function ResetPassword() {
       }
     >
       {!token ? (
-        <div className="auth-result">
+        <Reveal className="auth-result aurora-auth-result">
           <div className="inline-alert danger">
             <AlertTriangle size={15} />
             <span>This reset link is missing its token. Request a new password reset email.</span>
@@ -55,9 +58,9 @@ export default function ResetPassword() {
           <Link to="/forgot-password" className="btn btn-primary btn-sm">
             Request reset link
           </Link>
-        </div>
+        </Reveal>
       ) : (
-        <form className="auth-form" onSubmit={submit}>
+        <Stagger as="form" className="auth-form aurora-auth-form" gap={0.06} onSubmit={submit}>
           {error ? (
             <div className="inline-alert danger" role="alert">
               <AlertTriangle size={15} />
@@ -67,7 +70,7 @@ export default function ResetPassword() {
 
           <Input
             label="New password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             icon={Lock}
             autoComplete="new-password"
             required
@@ -75,23 +78,43 @@ export default function ResetPassword() {
             placeholder="At least 8 characters"
             value={form.password}
             onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+            rightElement={
+              <button
+                type="button"
+                className="field-reveal"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            }
           />
 
           <Input
             label="Confirm new password"
-            type="password"
+            type={showConfirm ? 'text' : 'password'}
             icon={Lock}
             autoComplete="new-password"
             required
             placeholder="Repeat your password"
             value={form.confirm}
             onChange={(event) => setForm((current) => ({ ...current, confirm: event.target.value }))}
+            rightElement={
+              <button
+                type="button"
+                className="field-reveal"
+                onClick={() => setShowConfirm((value) => !value)}
+                aria-label={showConfirm ? 'Hide confirmation' : 'Show confirmation'}
+              >
+                {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            }
           />
 
           <Button type="submit" size="lg" fullWidth loading={loading} iconRight={ArrowRight}>
             Update password
           </Button>
-        </form>
+        </Stagger>
       )}
     </AuthLayout>
   );

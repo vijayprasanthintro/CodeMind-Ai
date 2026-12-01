@@ -70,6 +70,18 @@ export function AuthProvider({ children }) {
     [bootstrap]
   );
 
+  const adminLogin = useCallback(
+    async (email, password, options = {}) => {
+      const rememberMe = options.rememberMe !== false;
+      const data = await authService.adminLogin({ email, password, rememberMe });
+      setStoredToken(data.token, rememberMe);
+      setToken(data.token);
+      await bootstrap();
+      return data;
+    },
+    [bootstrap]
+  );
+
   const register = useCallback(
     async (payload) => {
       const data = await authService.register(payload);
@@ -106,11 +118,24 @@ export function AuthProvider({ children }) {
       loading,
       isAuthenticated: Boolean(user),
       login,
+      adminLogin,
       register,
       logout,
       refresh: bootstrap
     }),
-    [token, user, settings, aiConfigured, githubConnected, loading, login, register, logout, bootstrap]
+    [
+      token,
+      user,
+      settings,
+      aiConfigured,
+      githubConnected,
+      loading,
+      login,
+      adminLogin,
+      register,
+      logout,
+      bootstrap
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

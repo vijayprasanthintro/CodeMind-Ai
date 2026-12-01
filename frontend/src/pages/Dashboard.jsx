@@ -25,8 +25,7 @@ import {
   UploadCloud,
   Users
 } from 'lucide-react';
-import AnimatedBackdrop from '../components/AnimatedBackdrop';
-import PageHeader from '../components/ui/PageHeader';
+import { CountUp, FadeItem, GlowOrb, GradientMesh, Magnetic, Reveal, Stagger } from '../motion/MotionSystem';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
@@ -89,7 +88,7 @@ function trendLabel(trend) {
 
 function AnalyticsPanel({ title, description, icon: Icon, wide = false, children }) {
   return (
-    <article className={`analytics-panel${wide ? ' analytics-panel-wide' : ''}`}>
+    <Reveal className={`analytics-panel aurora-analytics-panel${wide ? ' analytics-panel-wide' : ''}`}>
       <div className="analytics-panel-head">
         <div className="analytics-panel-title">
           {Icon ? (
@@ -104,7 +103,7 @@ function AnalyticsPanel({ title, description, icon: Icon, wide = false, children
         </div>
       </div>
       <div className="analytics-panel-body">{children}</div>
-    </article>
+    </Reveal>
   );
 }
 
@@ -338,53 +337,56 @@ export default function Dashboard() {
 
   return (
     <div className="page dashboard-page">
-      <div className="dash-hero animated-surface">
-        <AnimatedBackdrop variant="hero" particle />
-        <div className="dash-hero-text">
-          <span className="eyebrow">Workspace overview</span>
+      <section className="dash-hero animated-surface aurora-hero aurora-dash-hero">
+        <GradientMesh />
+        <GlowOrb className="aurora-dash-orb" size={140} />
+        <Reveal className="dash-hero-text">
+          <span className="eyebrow aurora-kicker">Workspace overview</span>
           <h1>
-            {greeting()}, {user?.name?.split(' ')[0] || 'engineer'}
+            {greeting()}, <span className="aurora-gradient-text">{user?.name?.split(' ')[0] || 'engineer'}</span>
           </h1>
           <p>
             {summary.repositories
               ? `${summary.readyRepositories} of ${summary.repositories} repositories are fully indexed. Track architecture, dependencies and AI answers from one place.`
               : 'Import a repository to build an index, generate architecture diagrams and ask grounded questions.'}
           </p>
-        </div>
-        <div className="dash-hero-actions">
+        </Reveal>
+        <Reveal className="dash-hero-actions" delay={0.1}>
           <Link to="/repositories" className="btn btn-secondary">
             <FolderGit2 size={15} />
             All repositories
           </Link>
-          <Link to="/repositories/new" className="btn btn-primary">
-            <Plus size={16} />
-            Import repository
-          </Link>
-        </div>
-      </div>
+          <Magnetic>
+            <Link to="/repositories/new" className="btn btn-primary">
+              <Plus size={16} />
+              Import repository
+            </Link>
+          </Magnetic>
+        </Reveal>
+      </section>
 
-      <div className="dash-metrics premium-metrics">
-        <div className="metric-card">
+      <Stagger className="dash-metrics premium-metrics aurora-stats-grid" gap={0.08}>
+        <FadeItem className="metric-card aurora-stat">
           <div className="metric-card-top">
             <span className="metric-card-label">Total repositories</span>
             <span className="metric-icon">
               <FolderGit2 size={15} />
             </span>
           </div>
-          <strong className="metric-value">{loading ? '—' : formatNumber(summary.repositories)}</strong>
+          <strong className="metric-value"><CountUp value={loading ? '—' : formatNumber(summary.repositories)} /></strong>
           <span className="metric-hint">{languageCount} languages indexed</span>
-        </div>
-        <div className="metric-card">
+        </FadeItem>
+        <FadeItem className="metric-card aurora-stat">
           <div className="metric-card-top">
             <span className="metric-card-label">Active projects</span>
             <span className="metric-icon">
               <Layers3 size={15} />
             </span>
           </div>
-          <strong className="metric-value">{loading ? '—' : formatNumber(summary.readyRepositories)}</strong>
+          <strong className="metric-value"><CountUp value={loading ? '—' : formatNumber(summary.readyRepositories)} /></strong>
           <span className="metric-hint">Ready for grounded AI answers</span>
-        </div>
-        <div className="metric-card">
+        </FadeItem>
+        <FadeItem className="metric-card aurora-stat">
           <div className="metric-card-top">
             <span className="metric-card-label">System uptime</span>
             <span className="metric-icon">
@@ -393,8 +395,8 @@ export default function Dashboard() {
           </div>
           <strong className="metric-value">{health ? formatUptime(health.uptimeSeconds) : '—'}</strong>
           <span className="metric-hint">{health?.status === 'ok' ? 'API running normally' : 'Health check unavailable'}</span>
-        </div>
-        <div className="metric-card">
+        </FadeItem>
+        <FadeItem className="metric-card aurora-stat">
           <div className="metric-card-top">
             <span className="metric-card-label">Total users</span>
             <span className="metric-icon">
@@ -402,16 +404,16 @@ export default function Dashboard() {
             </span>
           </div>
           <strong className="metric-value">
-            {platformSummary ? formatNumber(platformSummary.users?.total || 0) : '—'}
+            <CountUp value={platformSummary ? formatNumber(platformSummary.users?.total || 0) : '—'} />
           </strong>
           <span className="metric-hint">
             {user?.role === 'admin' ? `${platformSummary?.users?.active || 0} active accounts` : 'Administrator metric'}
           </span>
-        </div>
-      </div>
+        </FadeItem>
+      </Stagger>
 
       {indexingTarget ? (
-        <section className="dash-panel premium-indexing" aria-labelledby="indexing-heading">
+        <section className="dash-panel premium-indexing aurora-indexing-panel" aria-labelledby="indexing-heading">
           <div className="dash-panel-head">
             <div>
               <h2 id="indexing-heading">Repository indexing</h2>
@@ -431,10 +433,10 @@ export default function Dashboard() {
         </section>
       ) : null}
 
-      <section className="analytics-section" aria-labelledby="analytics-heading">
-        <div className="analytics-head">
+      <section className="analytics-section aurora-section" aria-labelledby="analytics-heading">
+        <Reveal className="analytics-head">
           <div>
-            <span className="eyebrow">Workspace analytics</span>
+            <span className="eyebrow aurora-kicker">Workspace analytics</span>
             <h2 id="analytics-heading">Activity and usage</h2>
             <p>Measured from real workspace events — no sample data.</p>
           </div>
@@ -462,7 +464,7 @@ export default function Dashboard() {
               <RefreshCw size={15} />
             </button>
           </div>
-        </div>
+        </Reveal>
 
         <div className="analytics-period">
           <CalendarDays size={14} />
@@ -492,7 +494,7 @@ export default function Dashboard() {
                   return (
                     <div className="analytics-metric" key={metric.key}>
                       <span className="analytics-metric-label">{metric.label}</span>
-                      <strong>{formatNumber(metric.value)}</strong>
+                      <strong><CountUp value={formatNumber(metric.value)} /></strong>
                       {label ? (
                         <span className={`analytics-trend ${direction}`}>
                           {direction === 'up' ? <ArrowUpRight size={12} /> : null}
@@ -615,7 +617,7 @@ export default function Dashboard() {
       </section>
 
       {!aiConfigured ? (
-        <div className="setup-banner">
+        <div className="setup-banner aurora-setup-banner">
           <span className="setup-banner-icon">
             <Sparkles size={18} />
           </span>

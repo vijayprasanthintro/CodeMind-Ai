@@ -18,6 +18,7 @@ import Select from '../components/ui/Select';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import ParticleWave from '../components/ParticleWave';
 import RepositoryImportPanel from '../components/github/RepositoryImportPanel';
 import GitHubPatGuide from '../components/GitHubPatGuide';
 import { githubService } from '../services/githubService';
@@ -183,18 +184,22 @@ export default function GitHub() {
 
   return (
     <div className="page github-page">
-      <PageHeader
-        eyebrow="Workspace"
-        title="GitHub"
-        description="Import public repositories by URL without connecting, or authorize GitHub once to import private repositories with branch selection and live progress."
-        actions={
-          status.connected ? (
+      <div className="dash-hero animated-surface" style={{ marginBottom: 18 }}>
+        <AnimatedBackdrop variant="hero" particle />
+        <ParticleWave className="dash-particle-wave" />
+        <div className="dash-hero-text">
+          <span className="eyebrow">Workspace</span>
+          <h1>GitHub</h1>
+          <p>Import public repositories by URL without connecting, or authorize GitHub once to import private repositories with branch selection and live progress.</p>
+        </div>
+        <div className="dash-hero-actions">
+          {status.connected ? (
             <Button variant="secondary" icon={RefreshCw} onClick={loadStatus} loading={reposLoading}>
               Refresh
             </Button>
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
+      </div>
 
       {error ? (
         <div className="inline-alert danger" role="alert">

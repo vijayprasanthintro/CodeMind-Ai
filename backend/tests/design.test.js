@@ -162,6 +162,24 @@ describe('Platform design APIs', () => {
     expect(unchanged.body.data.tokens.light.primary).toBe('#fefefe');
   });
 
+  test('accepts a complete catalog token round trip without rejecting derived tokens', async () => {
+    const admin = await makeAdmin();
+    const catalog = await request(app).get('/api/admin/design').set(admin.auth);
+    const preset = catalog.body.data.presets.find((entry) => entry.key === 'crystal-white');
+
+    const response = await request(app)
+      .put('/api/admin/design')
+      .set(admin.auth)
+      .send({ preset: preset.key, tokens: preset.tokens });
+
+    expect(response.status).toBe(200);
+    expect(response.body.error).toBeUndefined();
+    expect(response.body.data.theme.tokens.dark.chartSeries).toBeTruthy();
+    expect(response.body.data.theme.tokens.dark.glassBlur).toBeTruthy();
+    expect(response.body.data.theme.tokens.dark.foreground).toBeTruthy();
+    expect(response.body.data.theme.tokens.dark.primary).toBe(preset.tokens.dark.primary);
+  });
+
   test('resolves legacy stored themes without breaking existing database records', async () => {
     await PlatformTheme.create({
       key: 'global',

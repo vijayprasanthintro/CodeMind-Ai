@@ -19,6 +19,7 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import { SkeletonCard } from '../../components/ui/Skeleton';
+import { CountUp } from '../../motion/MotionSystem';
 
 const QUICK_ACTIONS = [
   { to: '/admin/users', label: 'User management', description: 'Review roles and account status', icon: Users },
@@ -55,7 +56,7 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="admin-grid">
+      <div className="admin-grid aurora-loading-grid">
         {Array.from({ length: 4 }).map((_, index) => (
           <SkeletonCard key={index} lines={2} />
         ))}
@@ -70,6 +71,7 @@ export default function AdminDashboard() {
         title="Platform overview unavailable"
         description={error}
         action={<Button icon={RefreshCw} onClick={load}>Try again</Button>}
+        className="aurora-state"
       />
     );
   }
@@ -81,9 +83,10 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-section">
-      <div className="section-heading">
-        <div>
-          <h2>Platform overview</h2>
+      <div className="section-heading aurora-page-hero">
+        <div className="aurora-page-hero-copy">
+          <span className="aurora-kicker"><span className="aurora-status-orb" /> Administration · Overview</span>
+          <h2 className="aurora-gradient-text">Platform overview</h2>
           <p>Real platform totals from the current database snapshot.</p>
         </div>
         <Button variant="ghost" size="sm" icon={RefreshCw} onClick={load}>
@@ -91,20 +94,20 @@ export default function AdminDashboard() {
         </Button>
       </div>
 
-      <div className="stat-grid stat-grid-four">
-        <StatCard icon={Users} label="Total users" value={formatNumber(summary?.users?.total)} hint={`${formatNumber(summary?.users?.active)} active · ${formatNumber(summary?.users?.new30d)} new in 30 days`} accent="cyan" />
-        <StatCard icon={FolderGit2} label="Repositories" value={formatNumber(total)} hint={`${formatNumber(health.github || 0)} connected from GitHub`} accent="violet" />
-        <StatCard icon={BrainCircuit} label="AI activity" value={formatNumber(summary?.conversations)} hint={`${formatNumber(summary?.testPlans)} test plans · ${formatNumber(summary?.architectureReports)} architecture reports`} accent="emerald" />
-        <StatCard icon={Activity} label="Tracked events" value={formatNumber(summary?.activityEvents)} hint="Persisted workspace activity" accent="amber" />
+      <div className="stat-grid stat-grid-four aurora-kpi-grid">
+        <StatCard icon={Users} label="Total users" value={<CountUp value={formatNumber(summary?.users?.total)} />} hint={`${formatNumber(summary?.users?.active)} active · ${formatNumber(summary?.users?.new30d)} new in 30 days`} accent="cyan" />
+        <StatCard icon={FolderGit2} label="Repositories" value={<CountUp value={formatNumber(total)} />} hint={`${formatNumber(health.github || 0)} connected from GitHub`} accent="violet" />
+        <StatCard icon={BrainCircuit} label="AI activity" value={<CountUp value={formatNumber(summary?.conversations)} />} hint={`${formatNumber(summary?.testPlans)} test plans · ${formatNumber(summary?.architectureReports)} architecture reports`} accent="emerald" />
+        <StatCard icon={Activity} label="Tracked events" value={<CountUp value={formatNumber(summary?.activityEvents)} />} hint="Persisted workspace activity" accent="amber" />
       </div>
 
       <div className="admin-overview-grid">
-        <section className="card admin-card">
-          <div className="card-heading">
+        <section className="card admin-card aurora-health-panel">
+          <div className="card-heading aurora-panel-heading">
             <h3>Index health</h3>
-            <Badge tone={health.failed ? 'warning' : 'success'}>{readyPercent}% ready</Badge>
+            <Badge tone={health.failed ? 'warning' : 'success'} className={health.failed ? 'aurora-status aurora-status-warning' : 'aurora-status aurora-status-success'}>{readyPercent}% ready</Badge>
           </div>
-          <div className="health-meter" role="img" aria-label={`${readyPercent}% of repositories are ready`}>
+          <div className="health-meter aurora-health-meter" role="img" aria-label={`${readyPercent}% of repositories are ready`}>
             <span style={{ width: `${readyPercent}%` }} />
           </div>
           <div className="health-legend">
@@ -114,13 +117,13 @@ export default function AdminDashboard() {
           </div>
         </section>
 
-        <section className="card admin-card">
-          <div className="card-heading">
+        <section className="card admin-card aurora-health-panel">
+          <div className="card-heading aurora-panel-heading">
             <h3>Quick actions</h3>
           </div>
-          <div className="admin-quick-actions">
+          <div className="admin-quick-actions aurora-quick-actions">
             {QUICK_ACTIONS.map(({ to, label, description, icon: Icon }) => (
-              <Link key={to} to={to} className="admin-quick-action">
+              <Link key={to} to={to} className="admin-quick-action aurora-quick-action">
                 <span className="quick-icon"><Icon size={17} /></span>
                 <span>
                   <strong>{label}</strong>
@@ -133,15 +136,15 @@ export default function AdminDashboard() {
         </section>
       </div>
 
-      <section className="card admin-card">
-        <div className="card-heading">
+      <section className="card admin-card aurora-health-panel">
+        <div className="card-heading aurora-panel-heading">
           <h3>Recent platform activity</h3>
           <Link to="/admin/activity" className="text-link">View all <ArrowRight size={13} /></Link>
         </div>
         {events.length ? (
-          <div className="admin-event-list">
+          <div className="admin-event-list aurora-event-list">
             {events.map((event) => (
-              <div key={event._id} className="admin-event-row">
+              <div key={event._id} className="admin-event-row aurora-event-row">
                 <span className={`event-dot status-${event.status || 'success'}`} />
                 <div className="admin-event-main">
                   <strong>{event.message || event.type}</strong>
@@ -159,6 +162,7 @@ export default function AdminDashboard() {
             icon={Activity}
             title="No activity recorded yet"
             description="Events appear here as users work in the platform."
+            className="aurora-state"
           />
         )}
       </section>

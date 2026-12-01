@@ -1,0 +1,113 @@
+/* ============================================================
+   CodeMind AI — central design tokens
+   CSS-first source of truth. ThemeContext may override dynamic
+   aliases (--primary, --background, etc.) at :root; the cm-*
+   tokens below are stable primitives used by aurora-ui.css.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* Type */
+  --cm-font-ui: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cm-font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 8px spacing grid */
+  --cm-space-0: 0px;
+  --cm-space-1: 4px;
+  --cm-space-2: 8px;
+  --cm-space-3: 12px;
+  --cm-space-4: 16px;
+  --cm-space-5: 24px;
+  --cm-space-6: 32px;
+  --cm-space-7: 40px;
+  --cm-space-8: 48px;
+  --cm-space-9: 64px;
+  --cm-space-10: 80px;
+
+  /* Radius */
+  --cm-radius-xs: 8px;
+  --cm-radius-sm: 10px;
+  --cm-radius-md: 12px;
+  --cm-radius-lg: 16px;
+  --cm-radius-xl: 24px;
+  --cm-radius-full: 999px;
+
+  /* Signature palette */
+  --cm-violet: #8b35ff;
+  --cm-blue: #286bff;
+  --cm-cyan: #00e5ff;
+  --cm-pink: #e54bff;
+  --cm-ink-0: #050713;
+  --cm-ink-1: #080d1b;
+  --cm-ink-2: #10172a;
+  --cm-text: #f7f8ff;
+  --cm-muted: #a7b2ce;
+
+  --cm-accent-from: var(--primary, #8b35ff);
+  --cm-accent-to: var(--secondary, #00e5ff);
+  --cm-gradient: linear-gradient(135deg, var(--cm-accent-from), var(--cm-accent-to));
+  --cm-gradient-soft: linear-gradient(135deg, color-mix(in srgb, var(--cm-accent-from) 22%, transparent), color-mix(in srgb, var(--cm-accent-to) 14%, transparent));
+
+  /* Surfaces */
+  --cm-bg: var(--background, #050713);
+  --cm-bg-1: #080d1b;
+  --cm-bg-2: #10172a;
+  --cm-surface: color-mix(in srgb, var(--surface, #10172a) 88%, transparent);
+  --cm-surface-raised: color-mix(in srgb, var(--surface, #10172a) 94%, white 2%);
+  --cm-glass: rgba(20, 30, 60, 0.58);
+  --cm-glass-strong: rgba(12, 19, 38, 0.82);
+  --cm-glass-border: rgba(173, 143, 255, 0.22);
+  --cm-hairline: color-mix(in srgb, var(--border, #253252) 78%, transparent);
+  --cm-grid-line: rgba(148, 163, 184, 0.07);
+
+  /* Depth + glow */
+  --cm-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --cm-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --cm-shadow-md: 0 18px 50px rgba(0, 0, 0, 0.38);
+  --cm-shadow-lg: 0 32px 90px rgba(0, 0, 0, 0.48);
+  --cm-glow-violet: 0 0 32px rgba(139, 53, 255, 0.34);
+  --cm-glow-cyan: 0 0 26px rgba(0, 229, 255, 0.24);
+  --cm-glow: 0 0 0 1px rgba(139, 53, 255, 0.18), 0 18px 60px rgba(139, 53, 255, 0.16);
+  --cm-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+
+  /* Motion */
+  --cm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cm-duration-fast: 140ms;
+  --cm-duration: 240ms;
+  --cm-duration-slow: 520ms;
+
+  /* Texture */
+  --cm-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+
+  --cm-violet: #6d28d9;
+  --cm-blue: #2563eb;
+  --cm-cyan: #0891b2;
+  --cm-pink: #c026d3;
+  --cm-ink-0: #f6f8ff;
+  --cm-ink-1: #edf2ff;
+  --cm-ink-2: #ffffff;
+  --cm-text: #0b1220;
+  --cm-muted: #5c6b86;
+
+  --cm-surface: rgba(255, 255, 255, 0.86);
+  --cm-surface-raised: rgba(255, 255, 255, 0.96);
+  --cm-glass: rgba(255, 255, 255, 0.72);
+  --cm-glass-strong: rgba(255, 255, 255, 0.9);
+  --cm-glass-border: rgba(109, 40, 217, 0.18);
+  --cm-hairline: rgba(109, 40, 217, 0.14);
+  --cm-grid-line: rgba(15, 23, 42, 0.06);
+
+  --cm-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --cm-shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --cm-shadow-md: 0 18px 48px rgba(15, 23, 42, 0.12);
+  --cm-shadow-lg: 0 32px 84px rgba(15, 23, 42, 0.16);
+  --cm-glow-violet: 0 0 32px rgba(109, 40, 217, 0.16);
+  --cm-glow-cyan: 0 0 26px rgba(8, 145, 178, 0.14);
+  --cm-glow: 0 0 0 1px rgba(109, 40, 217, 0.1), 0 18px 60px rgba(109, 40, 217, 0.1);
+  --cm-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+}

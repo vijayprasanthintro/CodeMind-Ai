@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, BarChart3, CalendarDays, Code2, FileCode2, Layers3, MessageSquare, Network, RefreshCw } from 'lucide-react';
-import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import { CountUp, GlowOrb, GradientMesh, Reveal } from '../motion/MotionSystem';
 import Badge from '../components/ui/Badge';
 import { Skeleton } from '../components/ui/Skeleton';
 import {
@@ -19,7 +19,7 @@ const RANGES = [7, 30, 90, 365];
 
 function Panel({ title, description, icon: Icon, children }) {
   return (
-    <article className="analytics-panel">
+    <Reveal className="analytics-panel aurora-analytics-panel">
       <div className="analytics-panel-head">
         <div className="analytics-panel-title">
           <span className="analytics-panel-icon"><Icon size={15} /></span>
@@ -30,7 +30,7 @@ function Panel({ title, description, icon: Icon, children }) {
         </div>
       </div>
       <div className="analytics-panel-body">{children}</div>
-    </article>
+    </Reveal>
   );
 }
 
@@ -69,22 +69,23 @@ export default function WorkspaceAnalytics() {
 
   return (
     <div className="page analytics-page">
-      <div className="dash-hero animated-surface">
-        <AnimatedBackdrop variant="hero" particle />
-        <div className="dash-hero-text">
-          <span className="eyebrow">Workspace intelligence</span>
+      <section className="dash-hero animated-surface aurora-hero aurora-dash-hero">
+        <GradientMesh />
+        <GlowOrb className="aurora-dash-orb" size={130} />
+        <Reveal className="dash-hero-text">
+          <span className="eyebrow aurora-kicker">Workspace intelligence</span>
           <h1>Analytics</h1>
           <p>Usage, indexing and codebase trends measured from real workspace events.</p>
-        </div>
-        <div className="dash-hero-actions">
+        </Reveal>
+        <Reveal className="dash-hero-actions" delay={0.1}>
           <Badge tone={data ? 'success' : 'neutral'} dot={Boolean(data)}>
             {loading ? 'Loading' : data ? 'Live data' : 'Unavailable'}
           </Badge>
-        </div>
-      </div>
+        </Reveal>
+      </section>
 
-      <section className="analytics-section" aria-labelledby="workspace-analytics-heading">
-        <div className="analytics-head">
+      <section className="analytics-section aurora-section" aria-labelledby="workspace-analytics-heading">
+        <Reveal className="analytics-head">
           <div>
             <span className="eyebrow">Reporting period</span>
             <h2 id="workspace-analytics-heading">Activity and usage</h2>
@@ -109,7 +110,7 @@ export default function WorkspaceAnalytics() {
               <RefreshCw size={15} />
             </button>
           </div>
-        </div>
+        </Reveal>
 
         {period ? (
           <div className="analytics-period">
@@ -142,7 +143,7 @@ export default function WorkspaceAnalytics() {
                 {data.metrics.map((metric) => (
                   <div className="analytics-metric" key={metric.key}>
                     <span className="analytics-metric-label">{metric.label}</span>
-                    <strong>{formatNumber(metric.value)}</strong>
+                    <strong><CountUp value={formatNumber(metric.value)} /></strong>
                   </div>
                 ))}
               </div>

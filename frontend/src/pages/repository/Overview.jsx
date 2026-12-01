@@ -16,6 +16,8 @@ import {
   TestTube2,
   XCircle
 } from 'lucide-react';
+import AnimatedBackdrop from '../../components/AnimatedBackdrop';
+import ParticleWave from '../../components/ParticleWave';
 import StatCard from '../../components/ui/StatCard';
 import { FileSizeBarChart, LanguageDonut } from '../../components/charts/Charts';
 import IndexingProgress from '../../components/ui/IndexingProgress';
@@ -28,6 +30,8 @@ import { fileService } from '../../services/fileService';
 import { useToast } from '../../context/ToastContext';
 import { LANGUAGE_COLORS } from '../../utils/constants';
 import { formatDateTime, formatNumber, formatRelativeTime, getErrorMessage } from '../../utils/format';
+import { CountUp, Reveal } from '../../motion/MotionSystem';
+import '../../styles/aurora-repository.css';
 
 const SECURITY_CHECKS = [
   { key: 'helmet', label: 'Secure headers (helmet)' },
@@ -129,41 +133,73 @@ export default function RepositoryOverview() {
   const sections = report?.sections || null;
 
   return (
-    <div className="repository-overview">
-      <IndexingProgress data={status} onRetry={reindex} />
+    <div className="repository-overview aurora-overview">
+      <Reveal className="aurora-overview-reveal" delay={0}>
+        <div className="aurora-index-wrap">
+          <IndexingProgress data={status} onRetry={reindex} />
+        </div>
+      </Reveal>
 
-      <div className="stats-grid">
-        <StatCard icon={FileCode2} label="Indexed files" value={formatNumber(stats.fileCount || 0)} hint={`${formatNumber(stats.totalLines || 0)} lines`} accent="indigo" />
-        <StatCard icon={Layers3} label="Code chunks" value={formatNumber(stats.chunkCount || 0)} hint={stats.embeddingModel ? `Embedded with ${stats.embeddingModel}` : 'Awaiting embeddings'} accent="violet" />
-        <StatCard icon={Boxes} label="Languages" value={formatNumber(languages.length)} hint={languages.slice(0, 2).map((language) => language.name).join(', ') || 'None detected'} accent="cyan" />
-        <StatCard icon={MessageSquare} label="Conversations" value={formatNumber(recentConversations.length)} hint="AI chat history for this repo" accent="emerald" />
-      </div>
-
-      <div className="repo-chart-grid">
-        <div className="repo-chart-card">
-          <h3>
-            <Layers3 size={15} /> Language mix
-          </h3>
-          <p>Share of indexed lines by language.</p>
-          <LanguageDonut
-            languages={languages.map((language) => ({
-              language: language.name,
-              lines: language.lines,
-              files: language.files
-            }))}
+      <Reveal className="aurora-overview-reveal" delay={0.06}>
+        <div className="stats-grid aurora-stat-grid">
+          <StatCard
+            icon={FileCode2}
+            label="Indexed files"
+            value={<CountUp value={formatNumber(stats.fileCount || 0)} className="aurora-count" />}
+            hint={`${formatNumber(stats.totalLines || 0)} lines`}
+            accent="indigo"
+          />
+          <StatCard
+            icon={Layers3}
+            label="Code chunks"
+            value={<CountUp value={formatNumber(stats.chunkCount || 0)} className="aurora-count" />}
+            hint={stats.embeddingModel ? `Embedded with ${stats.embeddingModel}` : 'Awaiting embeddings'}
+            accent="violet"
+          />
+          <StatCard
+            icon={Boxes}
+            label="Languages"
+            value={<CountUp value={formatNumber(languages.length)} className="aurora-count" />}
+            hint={languages.slice(0, 2).map((language) => language.name).join(', ') || 'None detected'}
+            accent="cyan"
+          />
+          <StatCard
+            icon={MessageSquare}
+            label="Conversations"
+            value={<CountUp value={formatNumber(recentConversations.length)} className="aurora-count" />}
+            hint="AI chat history for this repo"
+            accent="emerald"
           />
         </div>
-        <div className="repo-chart-card">
-          <h3>
-            <FileCode2 size={15} /> Largest files
-          </h3>
-          <p>Size in kilobytes — useful refactor candidates.</p>
-          <FileSizeBarChart files={files} />
+      </Reveal>
+
+      <Reveal className="aurora-overview-reveal" delay={0.12}>
+        <div className="repo-chart-grid aurora-chart-grid">
+          <div className="repo-chart-card aurora-chart-card">
+            <h3>
+              <Layers3 size={15} /> Language mix
+            </h3>
+            <p>Share of indexed lines by language.</p>
+            <LanguageDonut
+              languages={languages.map((language) => ({
+                language: language.name,
+                lines: language.lines,
+                files: language.files
+              }))}
+            />
+          </div>
+          <div className="repo-chart-card aurora-chart-card">
+            <h3>
+              <FileCode2 size={15} /> Largest files
+            </h3>
+            <p>Size in kilobytes — useful refactor candidates.</p>
+            <FileSizeBarChart files={files} />
+          </div>
         </div>
-      </div>
+      </Reveal>
 
       {!ready && !active ? (
-        <div className="inline-alert warning">
+        <div className="inline-alert warning aurora-index-alert">
           <RefreshCw size={15} />
           <span>
             This repository is not indexed yet. Upload the archive or start indexing to unlock code browsing, AI chat
@@ -172,9 +208,9 @@ export default function RepositoryOverview() {
         </div>
       ) : null}
 
-      <div className="overview-grid">
-        <div className="overview-main">
-          <section className="panel">
+      <div className="overview-grid aurora-overview-grid">
+        <div className="overview-main aurora-overview-main">
+          <section className="panel aurora-overview-panel aurora-report-panel">
             <div className="panel-head panel-head-row">
               <div>
                 <h2>
@@ -188,11 +224,11 @@ export default function RepositoryOverview() {
             </div>
 
             {reportLoading ? (
-              <p className="panel-loading">Loading latest architecture report…</p>
+              <p className="panel-loading aurora-loading-text">Loading latest architecture report…</p>
             ) : report ? (
               <>
-                <p className="report-summary">{report.summary}</p>
-                <div className="report-facts">
+                <p className="report-summary aurora-report-summary">{report.summary}</p>
+                <div className="report-facts aurora-report-facts">
                   <div>
                     <span>Frameworks</span>
                     <strong>{sections?.overview?.frameworks?.join(', ') || 'Not detected'}</strong>
@@ -212,7 +248,7 @@ export default function RepositoryOverview() {
                 </div>
 
                 {sections?.overview?.frameworks?.length ? (
-                  <div className="chip-row">
+                  <div className="chip-row aurora-chip-row">
                     {sections.overview.frameworks.map((framework) => (
                       <Badge key={framework} tone="accent">
                         {framework}
@@ -222,7 +258,7 @@ export default function RepositoryOverview() {
                 ) : null}
 
                 {sections?.security ? (
-                  <div className="security-checks">
+                  <div className="security-checks aurora-security-checks">
                     {SECURITY_CHECKS.map((check) => {
                       const ok = Boolean(sections.security[check.key]);
                       return (

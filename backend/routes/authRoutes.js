@@ -15,6 +15,7 @@ const router = express.Router();
 
 router.post('/register', authLimiter, registerValidator, validate, authController.register);
 router.post('/login', authLimiter, loginValidator, validate, authController.login);
+router.post('/admin/login', authLimiter, loginValidator, validate, authController.adminLogin);
 router.get('/me', protect, authController.me);
 router.post('/logout', optionalAuth, authController.logout);
 router.post('/forgot-password', authLimiter, forgotPasswordValidator, validate, authController.forgotPassword);

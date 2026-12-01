@@ -21,6 +21,7 @@ import Tabs from '../components/ui/Tabs';
 import ProgressBar from '../components/ui/ProgressBar';
 import Badge from '../components/ui/Badge';
 import AnimatedBackdrop from '../components/AnimatedBackdrop';
+import ParticleWave from '../components/ParticleWave';
 import RepositoryImportPanel from '../components/github/RepositoryImportPanel';
 import GitHubPatGuide from '../components/GitHubPatGuide';
 import { useAuth } from '../context/AuthContext';
