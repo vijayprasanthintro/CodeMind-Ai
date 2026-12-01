@@ -170,7 +170,7 @@ The Vite dev server proxies `/api` to `http://localhost:5000`, so the default `V
 3. Upload a ZIP of a small project (without `node_modules`) or connect GitHub.
 4. Wait for indexing to reach **Ready**.
 5. Open **Code**, **Chat**, **Architecture**, **Relationships** and **Tests**.
-6. Review **Activity** and **Analytics** on the dashboard. To open `/admin`, an existing account must be assigned `role: "admin"` directly in MongoDB; there is no seeded admin login.
+6. Review **Activity** and **Analytics** on the dashboard. To open `/admin`, an existing account must be assigned `role: "admin"` directly in MongoDB, or an administrator can be seeded with `npm run seed:admin`.
 
 ## Environment variables
 
@@ -242,7 +242,14 @@ Successful provider sign-in sets the httpOnly `cm_token` cookie and redirects to
 
 ### Administrator access
 
-There is no seeded admin account or password. To create the first administrator, set `role: "admin"` on an existing user directly in MongoDB, then sign in again. The admin panel appears in the sidebar and is protected by both client routing and server-side RBAC. Full instructions are in [`docs/PLATFORM.md`](docs/PLATFORM.md#administration).
+An administrator can be created or updated with `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional `ADMIN_NAME` environment variables:
+
+```bash
+cd backend
+ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='strong-password' npm run seed:admin
+```
+
+The command creates the account when missing or resets the password and role when it exists. The admin panel is protected by both client routing and server-side RBAC. Full instructions are in [`docs/PLATFORM.md`](docs/PLATFORM.md#administration).
 
 ## Scripts
 
@@ -358,7 +365,7 @@ Backend tests use `mongodb-memory-server` (no external database required) and ex
 - Prompt-injection defense: retrieved code is delimited and explicitly labeled as untrusted data.
 - Notification preferences are persisted per user; outbound email delivery is not implemented.
 - Repository access is scoped to the owning user on every query.
-- Admin routes require a server-assigned `role: 'admin'`; there is no seeded admin credential. Self-demotion/self-deactivation and removal of the last active administrator are rejected.
+- Admin routes require a server-assigned `role: 'admin'`; use `npm run seed:admin` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create or reset an administrator. Self-demotion/self-deactivation and removal of the last active administrator are rejected.
 - Administrative role/status changes and design changes are written to an append-only audit log.
 - Global theme tokens are non-secret design values; no API key, OAuth secret or token is exposed through design/admin responses. Only the four published preset ids and validated hex token overrides are accepted by the design validator.
 
