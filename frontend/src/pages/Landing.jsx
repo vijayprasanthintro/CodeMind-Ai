@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -13,11 +13,14 @@ import {
   Layers,
   Lock,
   MessageSquare,
+  Moon,
   Network,
   ScanSearch,
   ShieldCheck,
   Sparkles,
+  Sun,
   TestTube2,
+  UsersRound,
   Workflow,
   Zap
 } from 'lucide-react';
@@ -27,6 +30,7 @@ const HoloCore = React.lazy(() => import('../components/HoloCore'));
 import Reveal from '../components/Reveal';
 import TiltCard from '../components/TiltCard';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const FEATURES = [
@@ -59,6 +63,13 @@ const FEATURES = [
     points: ['Dependency graph by layer', 'Risk score with affected files']
   },
   {
+    icon: UsersRound,
+    title: 'Collaborative GitHub workflows',
+    description:
+      'Bring the repositories you work on with your team into CodeMind, including private, organization and collaborator-accessible repos.',
+    points: ['Import repos your GitHub account can access', 'Explore architecture and dependencies for team repos']
+  },
+  {
     icon: TestTube2,
     title: 'Test generation',
     description:
@@ -80,22 +91,74 @@ const STEPS = [
   { icon: Sparkles, title: 'Ask, map, and ship', text: 'Chat with citations, generate diagrams, inspect impact and produce tests — all from the same index.' }
 ];
 
+const NAV_SECTIONS = ['features', 'how', 'security'];
+
 export default function Landing() {
   const { isAuthenticated } = useAuth();
+  const { resolvedTheme, setTheme } = useTheme();
+  const [activeSection, setActiveSection] = useState(() =>
+    typeof window !== 'undefined' && NAV_SECTIONS.includes(window.location.hash.slice(1))
+      ? window.location.hash.slice(1)
+      : 'features'
+  );
   useDocumentTitle('AI-Powered Codebase Intelligence');
+
+  useEffect(() => {
+    const sync = () => {
+      const section = window.location.hash.slice(1);
+      if (NAV_SECTIONS.includes(section)) setActiveSection(section);
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
 
   return (
     <div className="landing">
+      <AnimatedBackdrop className="landing-ambient" />
+      <Suspense fallback={null}>
+        <HoloCore variant="mini" className="landing-diamond" />
+      </Suspense>
       <header className="landing-nav">
         <Link to="/" className="landing-brand" aria-label="CodeMind AI home">
           <Logo size={32} />
         </Link>
         <nav className="landing-nav-links">
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#security">Security</a>
+          <a
+            href="#features"
+            className={activeSection === 'features' ? 'is-active' : undefined}
+            aria-current={activeSection === 'features' ? 'true' : undefined}
+            onClick={() => setActiveSection('features')}
+          >
+            Features
+          </a>
+          <a
+            href="#how"
+            className={activeSection === 'how' ? 'is-active' : undefined}
+            aria-current={activeSection === 'how' ? 'true' : undefined}
+            onClick={() => setActiveSection('how')}
+          >
+            How it works
+          </a>
+          <a
+            href="#security"
+            className={activeSection === 'security' ? 'is-active' : undefined}
+            aria-current={activeSection === 'security' ? 'true' : undefined}
+            onClick={() => setActiveSection('security')}
+          >
+            Security
+          </a>
         </nav>
         <div className="landing-nav-actions">
+          <button
+            type="button"
+            className="icon-btn landing-theme-toggle"
+            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {resolvedTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
           {isAuthenticated ? (
             <Link to="/dashboard" className="btn btn-primary btn-sm">
               Open workspace
@@ -115,11 +178,7 @@ export default function Landing() {
         </div>
       </header>
 
-      <section className="hero animated-surface">
-        <AnimatedBackdrop />
-        <Suspense fallback={null}>
-          <HoloCore />
-        </Suspense>
+      <section className="hero">
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="hero-inner cm-stagger">

@@ -11,7 +11,7 @@ export default function Profile() {
 
   return (
     <div className="page profile-page cm-stagger">
-      <div className="dash-hero animated-surface">
+      <div className="dash-hero animated-surface soft-hero-surface">
         <AnimatedBackdrop variant="hero" particle />
         <div className="dash-hero-text">
           <span className="eyebrow">Account</span>

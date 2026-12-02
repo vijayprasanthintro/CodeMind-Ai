@@ -362,6 +362,42 @@
   opacity: 0.14;
 }
 
+.design-mockup[data-motion='fade'] .dm-main {
+  animation: studio-preview-fade 5s ease-in-out infinite alternate;
+}
+
+.design-mockup[data-motion='soft-fade'] .dm-chart {
+  animation: studio-preview-soft-fade 5.4s ease-in-out infinite;
+}
+
+.design-mockup[data-motion='section-reveal'] .dm-stats {
+  animation: studio-preview-section 5.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.design-mockup[data-motion='mono-reveal'] .dm-title {
+  animation: studio-preview-mono 4.8s steps(2, end) infinite;
+}
+
+@keyframes studio-preview-fade {
+  from { opacity: 0.64; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes studio-preview-soft-fade {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+@keyframes studio-preview-section {
+  0%, 15%, 100% { opacity: 1; transform: none; }
+  45%, 70% { opacity: 0.72; transform: translateY(3px); }
+}
+
+@keyframes studio-preview-mono {
+  0%, 100% { opacity: 0.9; filter: contrast(1); }
+  50% { opacity: 0.56; filter: contrast(1.7); }
+}
+
 .design-mockup.is-detailed {
   min-height: 430px;
   font-size: 10px;
@@ -599,7 +635,8 @@
 @media (prefers-reduced-motion: reduce) {
   .studio-preset-card,
   .studio-selection-indicator,
-  .studio-preset-card::after {
+  .studio-preset-card::after,
+  .design-mockup[data-motion] :is(.dm-main, .dm-chart, .dm-stats, .dm-title) {
     animation: none !important;
     transition: none !important;
   }

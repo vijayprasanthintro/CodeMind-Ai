@@ -35,6 +35,13 @@ const TOKEN_FIELDS = [
   { key: 'muted', label: 'Muted', description: 'Secondary typography' }
 ];
 
+function editableTokenPatch(values = {}) {
+  return TOKEN_FIELDS.reduce((patch, { key }) => {
+    if (values[key] !== undefined) patch[key] = values[key];
+    return patch;
+  }, {});
+}
+
 function previewVars(preset, mode) {
   const tokens = preset?.tokens?.[mode] || {};
   return {
@@ -64,6 +71,7 @@ function DesignMockup({ preset, mode = 'dark', detailed = false }) {
       className={`design-mockup${detailed ? ' is-detailed' : ''}`}
       style={variables}
       data-preset={preset?.key}
+      data-motion={preset?.motion?.reveal}
       aria-hidden="true"
     >
       <div className="dm-navbar">
@@ -135,11 +143,12 @@ function presetToDesign(preset) {
 }
 
 export default function AdminDesign() {
-  const { design, activePreset, isPreviewing, startPreview, stopPreview, publishDesign } = useTheme();
+  const { design, activePreset, isPreviewing, selectDesign, startPreview, stopPreview, publishDesign } = useTheme();
   const toast = useToast();
   const [theme, setTheme] = useState(null);
   const [selectedKey, setSelectedKey] = useState('');
   const [mode, setMode] = useState('dark');
+  const [applyingSelection, setApplyingSelection] = useState(false);
   const [tokens, setTokens] = useState({ dark: {}, light: {} });
   const [applyToBoth, setApplyToBoth] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -182,14 +191,49 @@ export default function AdminDesign() {
     );
   }, [presets, debouncedCatalogQuery]);
 
-  const selectPreset = useCallback((preset) => {
+  const selectPreset = useCallback(async (preset) => {
     setSelectedKey(preset.key);
     setTokens({
       dark: { ...preset.tokens.dark },
       light: { ...preset.tokens.light }
     });
-    if (isPreviewing) startPreview(presetToDesign(preset));
-  }, [isPreviewing, startPreview]);
+    setError('');
+
+    // One click is the real action: apply locally now, then persist globally.
+    const previousDesign = design;
+    const applied = selectDesign(preset.key);
+    if (!applied) return;
+
+    setApplyingSelection(true);
+    try {
+      const result = await designService.update({
+        preset: preset.key,
+        tokens: {
+          dark: editableTokenPatch(preset.tokens.dark),
+          light: editableTokenPatch(preset.tokens.light)
+        }
+      });
+      publishDesign(result.theme);
+      setTheme((current) => ({ ...current, ...result.theme }));
+      toast.success('Design applied', `${preset.label} is active across the entire platform.`);
+    } catch (selectionError) {
+      // The platform kept the previous theme, so the studio must show that
+      // same theme rather than a local selection that was never published.
+      if (previousDesign?.preset) {
+        publishDesign(previousDesign);
+        setSelectedKey(previousDesign.preset);
+        setTokens({
+          dark: { ...previousDesign.tokens.dark },
+          light: { ...previousDesign.tokens.light }
+        });
+      }
+      const message = getErrorMessage(selectionError, 'Unable to apply this design.');
+      setError(message);
+      toast.error('Theme update failed', message);
+    } finally {
+      setApplyingSelection(false);
+    }
+  }, [design, publishDesign, selectDesign, toast]);
 
   const updateToken = (key, value) => {
     setTokens((current) => ({ ...current, [mode]: { ...current[mode], [key]: value } }));
@@ -213,7 +257,9 @@ export default function AdminDesign() {
     try {
       const result = await designService.update({
         preset: selectedPreset.key,
-        tokens: applyToBoth ? { dark: tokens.dark, light: tokens.light } : tokens[mode],
+        tokens: applyToBoth
+          ? { dark: editableTokenPatch(tokens.dark), light: editableTokenPatch(tokens.light) }
+          : editableTokenPatch(tokens[mode]),
         ...(applyToBoth ? {} : { mode })
       });
       publishDesign(result.theme);
@@ -366,7 +412,9 @@ export default function AdminDesign() {
                     <span><Eye size={12} /> Glass {preset.glass?.blur} · blur {preset.glass?.blur}</span>
                   </div>
                 </div>
-                <span className="studio-select-label">{isSelected ? 'Selected' : 'Select design'}</span>
+                <span className="studio-select-label">
+                  {isSelected ? (applyingSelection ? 'Applying…' : 'Selected') : 'Select design'}
+                </span>
               </button>
             );
           })}

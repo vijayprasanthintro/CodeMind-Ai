@@ -1720,3 +1720,173 @@ html body .breadcrumbs a {
     gap: 6px;
   }
 }
+
+/* Keep the landing atmosphere behind every section instead of limiting it to
+   the hero, and restore useful navigation and readable sizing on small screens. */
+html body .landing {
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+html body .landing > .landing-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+html body .landing > .landing-diamond {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+html body .landing > .landing-nav {
+  position: sticky;
+  top: 10px;
+  z-index: 20;
+  border-color: rgba(201, 214, 224, 0.18);
+  background: rgba(12, 17, 24, 0.86);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3), inset 0 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+html body .landing .landing-nav-links a {
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #c3cbd3;
+  font-weight: 600;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+html body .landing .landing-nav-links a::after {
+  display: none;
+}
+
+html body .landing .landing-nav-links a:hover,
+html body .landing .landing-nav-links a:focus-visible {
+  border-color: rgba(215, 189, 138, 0.24);
+  background: rgba(215, 189, 138, 0.1);
+  color: #f0dfb9;
+  transform: translateY(-1px);
+}
+
+html body .landing .landing-section,
+html body .landing .landing-cta {
+  scroll-margin-top: 112px;
+}
+
+@media (max-width: 980px) {
+  html body .landing .landing-nav-links {
+    display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  html body .landing .landing-nav {
+    flex-wrap: wrap;
+    top: 8px;
+    row-gap: 4px;
+  }
+
+  html body .landing .landing-nav-links {
+    display: flex;
+    order: 3;
+    justify-content: space-around;
+    gap: 8px;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid rgba(201, 214, 224, 0.1);
+  }
+
+  html body .landing .landing-nav-links a {
+    min-width: 0;
+    font-size: 11px;
+  }
+
+  html body .landing .hero {
+    min-height: 0;
+  }
+
+  html body .landing .hero h1 {
+    font-size: clamp(30px, 9.5vw, 48px);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  html body .landing .hero-inner,
+  html body .landing .hero-preview,
+  html body .landing .feature-grid > .reveal {
+    min-width: 0;
+  }
+
+  html body .landing .feature-card {
+    height: 100%;
+  }
+}
+
+/* Keep the admin theme catalogue readable against its fixed dark workspace. */
+html body .design-studio .studio-preset-card {
+  border-color: rgba(201, 214, 224, 0.18) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+
+html body .design-studio .studio-preset-card:hover,
+html body .design-studio .studio-preset-card.is-selected {
+  border-color: var(--accent) !important;
+}
+
+html body .design-studio .studio-preset-copy strong {
+  font-size: 17px;
+  color: var(--text) !important;
+}
+
+html body .design-studio .studio-preset-copy p,
+html body .design-studio .studio-meta {
+  color: var(--text-secondary) !important;
+}
+
+html body .design-studio .studio-preset-copy p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+html body .design-studio .studio-meta {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html body .design-studio .studio-tokens .token-row {
+  grid-template-columns: 22px minmax(0, 1fr) 44px auto;
+}
+
+html body .design-studio .studio-tokens .token-copy small {
+  overflow: visible;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+html body .design-studio .studio-tokens .token-row code {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  html body .design-studio .studio-tokens .token-row {
+    grid-template-columns: 22px minmax(0, 1fr) 44px;
+  }
+
+  html body .design-studio .studio-tokens .token-row code {
+    grid-column: 2;
+  }
+}

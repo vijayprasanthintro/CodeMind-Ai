@@ -69,7 +69,7 @@ export default function WorkspaceAnalytics() {
 
   return (
     <div className="page analytics-page cm-stagger">
-      <div className="dash-hero animated-surface">
+      <div className="dash-hero animated-surface soft-hero-surface">
         <AnimatedBackdrop variant="hero" particle />
         <div className="dash-hero-text">
           <span className="eyebrow">Workspace intelligence</span>

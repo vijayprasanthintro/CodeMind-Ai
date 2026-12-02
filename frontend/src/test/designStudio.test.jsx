@@ -79,7 +79,12 @@ function makePreset(key, label, overrides = {}) {
       palette: ['#030712', '#0b1220', '#111c30', '#38bdf8', '#22d3ee']
     },
     glass: { blur: '22px', background: 'rgba(18, 22, 28, 0.66)', border: 'rgba(214, 226, 238, 0.16)', opacity: 0.78 },
-    motion: { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', reveal: 'glass-rise', hoverLift: -4 },
+    motion: {
+      duration: 520,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      reveal: overrides.motion?.reveal || 'glass-rise',
+      hoverLift: -4
+    },
     tokens: {
       dark: { ...DARK_BASE, ...(overrides.dark || {}) },
       light: { ...LIGHT_BASE, ...(overrides.light || {}) }
@@ -88,16 +93,19 @@ function makePreset(key, label, overrides = {}) {
 }
 
 const PRESETS = [
-  makePreset('obsidian-glass', 'Obsidian Glass'),
+  makePreset('obsidian-glass', 'Obsidian Glass', { motion: { reveal: 'fade' } }),
   makePreset('crystal-white', 'Crystal White', {
+    motion: { reveal: 'soft-fade' },
     dark: { background: '#f7fafc', surface: '#ffffff', primary: '#0f766e', card: '#ffffff' },
     light: { primary: '#0f766e', accent: '#a16207' }
   }),
   makePreset('graphite-luxury', 'Graphite Luxury', {
+    motion: { reveal: 'section-reveal' },
     dark: { background: '#12100e', surface: '#1c1917', primary: '#c3a98b', card: '#221e1a' },
     light: { primary: '#7c5a3a' }
   }),
   makePreset('monochrome-fusion', 'Monochrome Fusion', {
+    motion: { reveal: 'mono-reveal' },
     dark: { background: '#000000', surface: '#0a0a0a', primary: '#ffffff', card: '#050505' },
     light: { primary: '#000000', accent: '#585858' }
   })
@@ -181,23 +189,34 @@ describe('Admin Design Studio', () => {
     }
     expect(screen.getAllByText('Selected')).toHaveLength(1);
     expect(screen.getByText(/Currently active: Obsidian Glass/i)).toBeInTheDocument();
+    expect(
+      Array.from(document.querySelectorAll('.studio-preset-card .design-mockup')).map((preview) => preview.dataset.motion)
+    ).toEqual(['fade', 'soft-fade', 'section-reveal', 'mono-reveal']);
   });
 
-  it('previews locally without publishing and restores the published theme on cancel', async () => {
+  it('applies a design in one click and keeps preview/cancel available', async () => {
     renderStudio();
     await screen.findAllByRole('button', { name: /Select design|Selected/i });
 
-    const candidate = screen.getByRole('button', { name: /Crystal White/i });
-    fireEvent.click(candidate);
-    fireEvent.click(screen.getByRole('button', { name: /Preview theme/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Crystal White/i }));
 
+    await waitFor(() =>
+      expect(apiMock.put).toHaveBeenCalledWith(
+        '/admin/design',
+        expect.objectContaining({ preset: 'crystal-white' })
+      )
+    );
     await waitFor(() => expect(document.documentElement.dataset.design).toBe('crystal-white'));
-    expect(apiMock.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/Preview mode is active for this administrator only/i)).toBeInTheDocument();
+    expect(screen.getByText(/Design applied/i)).toBeInTheDocument();
+
+    const callsAfterSelection = apiMock.put.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: /Preview theme/i }));
+    expect(await screen.findByText(/Preview mode is active for this administrator only/i)).toBeInTheDocument();
+    expect(apiMock.put).toHaveBeenCalledTimes(callsAfterSelection);
 
     fireEvent.click(screen.getAllByRole('button', { name: /Cancel preview/i })[0]);
-    await waitFor(() => expect(document.documentElement.dataset.design).toBe('obsidian-glass'));
-    expect(apiMock.put).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.documentElement.dataset.design).toBe('crystal-white'));
+    expect(apiMock.put).toHaveBeenCalledTimes(callsAfterSelection);
   });
 
   it('publishes the selected theme globally and updates the active indicator', async () => {
@@ -205,7 +224,6 @@ describe('Admin Design Studio', () => {
     await screen.findAllByRole('button', { name: /Select design|Selected/i });
 
     fireEvent.click(screen.getByRole('button', { name: /Graphite Luxury/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Apply theme globally/i }));
 
     await waitFor(() => {
       expect(apiMock.put).toHaveBeenCalledWith(
@@ -219,12 +237,41 @@ describe('Admin Design Studio', () => {
         })
       );
     });
+    const editableKeys = ['accent', 'background', 'border', 'muted', 'primary', 'surface', 'surfaceAlt', 'text'];
+    const payload = apiMock.put.mock.calls[0][1];
+    expect(Object.keys(payload.tokens.dark).sort()).toEqual(editableKeys);
+    expect(Object.keys(payload.tokens.light).sort()).toEqual(editableKeys);
     await waitFor(() => expect(document.documentElement.dataset.design).toBe('graphite-luxury'));
     expect(screen.getAllByText(/Graphite Luxury/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Theme published/i)).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText(/Design applied/i)).toBeInTheDocument();
   });
 
-  it('keeps the previous theme and surfaces an error when publishing fails', async () => {
+  it('sends only supported tokens when publishing one color mode', async () => {
+    renderStudio();
+    await screen.findAllByRole('button', { name: /Select design|Selected/i });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
+    fireEvent.click(screen.getByLabelText('Both modes'));
+    fireEvent.click(screen.getByRole('button', { name: /Apply theme globally/i }));
+
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
+    const [url, payload] = apiMock.put.mock.calls[0];
+    expect(url).toBe('/admin/design');
+    expect(payload.mode).toBe('light');
+    expect(Object.keys(payload.tokens).sort()).toEqual([
+      'accent',
+      'background',
+      'border',
+      'muted',
+      'primary',
+      'surface',
+      'surfaceAlt',
+      'text'
+    ]);
+  });
+
+  it('keeps the previous theme and surfaces an error when selection fails', async () => {
     apiMock.put.mockRejectedValueOnce({
       response: { data: { error: { message: 'Invalid design preset.' } } }
     });
@@ -232,11 +279,11 @@ describe('Admin Design Studio', () => {
     await screen.findAllByRole('button', { name: /Select design|Selected/i });
 
     fireEvent.click(screen.getByRole('button', { name: /Monochrome Fusion/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Apply theme globally/i }));
 
     expect((await screen.findAllByText('Invalid design preset.')).length).toBeGreaterThan(0);
-    expect(document.documentElement.dataset.design).toBe('obsidian-glass');
+    await waitFor(() => expect(document.documentElement.dataset.design).toBe('obsidian-glass'));
     expect(screen.getByText(/Theme update failed/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Selected')).toHaveLength(1);
   });
 });
 

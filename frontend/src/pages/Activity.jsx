@@ -19,7 +19,6 @@ import {
   Sparkles,
   UserRound
 } from 'lucide-react';
-import AnimatedBackdrop from '../components/AnimatedBackdrop';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -188,8 +187,7 @@ export default function ActivityPage() {
   const lastVisible = Math.min(pagination.page * pagination.limit, pagination.total);
 
   return (
-    <div className="page activity-page animated-surface cm-stagger">
-      <AnimatedBackdrop variant="compact" />
+    <div className="page activity-page soft-hero-surface cm-stagger">
 
       <PageHeader
         eyebrow="Workspace"

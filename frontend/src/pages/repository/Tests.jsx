@@ -229,7 +229,7 @@ export default function Tests() {
 
   return (
     <div className="tests-page cm-stagger">
-      <div className="tests-hero animated-surface">
+      <div className="tests-hero animated-surface soft-hero-surface">
         <AnimatedBackdrop variant="compact" className="tests-hero-backdrop" />
         <PageHeader
           eyebrow="Quality"

@@ -36,29 +36,9 @@ html[data-theme='light'] {
   --cm-admin-glow: none;
 }
 
-/* Scoped chart palette: keeps the published theme engine intact
-   everywhere else while giving analytics surfaces the signature
-   violet-to-cyan data language. */
-.analytics-page,
-.admin-page,
-.dashboard-page {
-  --chart-1: #7C6CFF !important;
-  --chart-2: #3DD6F5 !important;
-  --chart-3: #9486FF !important;
-  --chart-4: #60A5FA !important;
-  --chart-5: #A8B0BF !important;
-  --chart-6: #9486FF !important;
-  --chart-7: #60A5FA !important;
-  --chart-grid: rgba(255, 255, 255, 0.07) !important;
-  --theme-primary: #7C6CFF !important;
-  --theme-accent: #9486FF !important;
-}
-
-html[data-theme='light'] .analytics-page,
-html[data-theme='light'] .admin-page,
-html[data-theme='light'] .dashboard-page {
-  --chart-grid: rgba(0, 0, 0, 0.1) !important;
-}
+/* Chart palettes inherit the active design tokens from <html>. Keeping this
+   layer variable-only means every design and colour mode recolours analytics,
+   admin and dashboard charts together with the rest of the product. */
 
 /* ---------------- Shared chart system ---------------- */
 

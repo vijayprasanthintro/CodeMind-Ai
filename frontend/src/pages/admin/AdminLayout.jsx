@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Users
 } from 'lucide-react';
-import AnimatedBackdrop from '../../components/AnimatedBackdrop';
 import { useAuth } from '../../context/AuthContext';
 import Badge from '../../components/ui/Badge';
 
@@ -30,8 +29,7 @@ export default function AdminLayout() {
   const { user } = useAuth();
 
   return (
-    <div className="page admin-page animated-surface cm-stagger">
-      <AnimatedBackdrop variant="compact" />
+    <div className="page admin-page soft-hero-surface cm-stagger">
       <header className="admin-hero">
         <div>
           <span className="eyebrow">Administration</span>

@@ -17,6 +17,7 @@ import './styles/authenticated-pages.css';
 import './styles/analytics-admin-pages.css';
 import './styles/holo3d.css';
 import './styles/redesign.css';
+import './styles/theme-system.css';
 
 const container = document.getElementById('root');
 const root = createRoot(container);

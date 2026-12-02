@@ -551,10 +551,15 @@ html[data-design='monochrome-fusion'][data-theme='light'] .admin-nav a.is-active
 /* ---------------- Animation personalities ---------------- */
 
 html[data-design-motion='glass-rise'] .route-view,
+html[data-design-motion='fade'] .route-view,
 html[data-design-motion='soft-fade'] .route-view,
 html[data-design-motion='section-reveal'] .route-view,
 html[data-design-motion='mono-reveal'] .route-view {
   animation: ds-route-in var(--design-duration) var(--design-easing) both;
+}
+
+html[data-design-motion='fade'] .route-view {
+  animation-name: ds-fade;
 }
 
 html[data-design-motion='soft-fade'] .route-view {
@@ -588,6 +593,11 @@ html[data-design-motion='mono-reveal'] .route-view {
 
 @keyframes ds-route-in {
   from { opacity: 0; transform: translateY(14px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ds-fade {
+  from { opacity: 0; transform: scale(0.985); }
   to { opacity: 1; transform: none; }
 }
 

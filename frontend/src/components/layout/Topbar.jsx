@@ -103,6 +103,7 @@ export default function Topbar({ onMenu, onSearch }) {
   };
 
   const ThemeIcon = theme === 'system' ? Monitor : resolvedTheme === 'light' ? Sun : Moon;
+  const pageTitle = crumbs[crumbs.length - 1]?.label || 'Dashboard';
 
   return (
     <header className="topbar">
@@ -110,6 +111,9 @@ export default function Topbar({ onMenu, onSearch }) {
         <button type="button" className="icon-btn topbar-menu" onClick={onMenu} aria-label="Open navigation">
           <Menu size={19} />
         </button>
+        <span className="topbar-title" title={pageTitle}>
+          {pageTitle}
+        </span>
         <nav className="breadcrumbs" aria-label="Breadcrumb">
           <Link to="/dashboard">CodeMind AI</Link>
           {crumbs.map((crumb) => (
@@ -179,7 +183,7 @@ export default function Topbar({ onMenu, onSearch }) {
           <ThemeIcon size={17} />
         </button>
 
-        <Link to="/repositories/new" className="btn btn-primary btn-sm topbar-add">
+        <Link to="/repositories/new" className="btn btn-primary btn-sm topbar-add" aria-label="Add repository" title="Add repository">
           <Plus size={15} />
           <span>New</span>
         </Link>

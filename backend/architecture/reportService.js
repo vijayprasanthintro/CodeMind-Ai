@@ -23,40 +23,26 @@ async function generateArchitectureReport({ repository, user }) {
   const diagrams = buildDiagrams(structural, files);
   const warnings = [];
 
-  let aiNarrative = '';
-  let model = '';
-  let provider = '';
-  let generatedBy = 'static-analysis';
-
   const config = await resolveAIConfig(user._id);
-  if (config.configured) {
-    try {
-      const messages = buildArchitectureMessages({ repository, structural });
-      const result = await chatCompletion({ config, messages, maxTokens: 2600 });
-      aiNarrative = result.content;
-      model = result.model;
-      provider = result.provider;
-      generatedBy = 'ai+static-analysis';
-    } catch (error) {
-      logger.warn(`Architecture AI narrative failed: ${error.message}`);
-      warnings.push(`AI narrative could not be generated: ${error.message}`);
-    }
-  } else {
+  if (!config.configured) {
     warnings.push('No AI provider is configured. Diagrams and structural analysis were generated deterministically.');
   }
 
+  // Persist the deterministic report first. Diagrams are produced from the
+  // indexed source tree and never depend on the AI call, so waiting for a slow
+  // provider only risked timing out the request and leaving the UI blank.
   const report = await ArchitectureReport.create({
     repository: repository._id,
     user: user._id,
     status: 'ready',
     summary: buildSummary(repository, structural),
-    aiNarrative,
+    aiNarrative: '',
     sections: structural,
     diagrams,
     metadata: {
-      model,
-      provider,
-      generatedBy,
+      model: '',
+      provider: '',
+      generatedBy: 'static-analysis',
       fileCount: structural.overview.files,
       chunkCount: repository.stats?.chunkCount || 0,
       indexVersion: repository.indexVersion || 0
@@ -64,6 +50,36 @@ async function generateArchitectureReport({ repository, user }) {
     warnings,
     generatedAt: new Date()
   });
+
+  if (config.configured) {
+    const reportId = report._id;
+    // Deliberately detached: the request can return the usable diagrams
+    // immediately while the optional narrative finishes in the background.
+    setImmediate(async () => {
+      try {
+        const messages = buildArchitectureMessages({ repository, structural });
+        const result = await chatCompletion({ config, messages, maxTokens: 2600 });
+        if (!result?.content) return;
+        await ArchitectureReport.findByIdAndUpdate(reportId, {
+          $set: {
+            aiNarrative: result.content,
+            'metadata.model': result.model || '',
+            'metadata.provider': result.provider || '',
+            'metadata.generatedBy': 'ai+static-analysis'
+          }
+        });
+      } catch (error) {
+        logger.warn(`Architecture AI narrative failed: ${error.message}`);
+        try {
+          await ArchitectureReport.findByIdAndUpdate(reportId, {
+            $push: { warnings: `AI narrative could not be generated: ${error.message}` }
+          });
+        } catch (updateError) {
+          logger.warn(`Could not record architecture AI warning: ${updateError.message}`);
+        }
+      }
+    });
+  }
 
   // Keep only the five most recent reports per repository.
   const oldReports = await ArchitectureReport.find({ repository: repository._id })

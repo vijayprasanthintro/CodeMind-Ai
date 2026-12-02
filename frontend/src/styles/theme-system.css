@@ -1,0 +1,917 @@
+/* ============================================================
+   CodeMind AI — real multi-theme system.
+
+   Four design identities x two colour modes. Every palette value
+   is a CSS custom property on <html>, so one click can recolour
+   the entire product (including the public landing page) without
+   remounting components. ThemeContext writes the same properties
+   inline for admin-published overrides; normal inline declarations
+   win over the normal declarations below, which are the no-flash
+   defaults.
+   ============================================================ */
+
+html {
+  /* Derived aliases: every legacy component reads one of these. */
+  --surface-1: var(--surface);
+  --surface-2: var(--surfaceAlt);
+  --surface-3: color-mix(in srgb, var(--surfaceAlt) 84%, var(--text));
+  --text-primary: var(--text);
+  --text-secondary: var(--muted);
+  --text-dim: color-mix(in srgb, var(--muted) 76%, var(--bg));
+  --foreground: var(--text);
+
+  --bg-elevated: var(--surface);
+  --bg-subtle: var(--surfaceAlt);
+  --bg-hover: color-mix(in srgb, var(--surfaceAlt) 78%, var(--primary));
+  --bg-active: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  --bg-panel: var(--glass-background);
+  --bg-panel-solid: var(--surface);
+  --modal-background: var(--modal-surface);
+
+  --theme-background: var(--bg);
+  --theme-surface: var(--surface);
+  --theme-surface-alt: var(--surfaceAlt);
+  --theme-border: var(--border);
+  --theme-text: var(--text);
+  --theme-muted: var(--muted);
+  --theme-primary: var(--primary);
+  --theme-accent: var(--accent);
+
+  --border-strong: color-mix(in srgb, var(--border) 64%, var(--text));
+  --divider: color-mix(in srgb, var(--border) 78%, transparent);
+  --glass-border: var(--glass-line);
+  --cm-glass-border: var(--glass-line);
+
+  --primary-bg: var(--button-background);
+  --primary-bg-hover: color-mix(in srgb, var(--button-background) 82%, var(--text));
+  --primary-text: var(--button-text);
+  --accent-hover: color-mix(in srgb, var(--accent) 78%, var(--text));
+  --accent-subtle: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-soft: var(--accent-subtle);
+  --accent-strong: var(--accent);
+  --cm-violet: var(--accent);
+  --violet: var(--accent);
+  --secondary: var(--accent-secondary);
+  --cyan: var(--accent-secondary);
+  --cm-cyan: var(--accent-secondary);
+
+  --glow: 0 0 0 1px var(--accent-subtle), 0 18px 48px var(--accent-subtle);
+  --shadow-sm: 0 6px 18px var(--shadow-color);
+  --shadow-md: var(--shadow);
+  --shadow-lg: 0 28px 72px var(--shadow-color);
+  --hover-elevation: var(--shadow);
+  --shadow-ambient: var(--shadow);
+  --shadow-glow: var(--glow);
+  --cm-shadow-glow: var(--glow);
+  --cm-shadow-layered: var(--shadow);
+  --focus-ring: 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+  --chart-grid: color-mix(in srgb, var(--border) 72%, transparent);
+  --cm-chart-violet: var(--chart-1);
+  --cm-chart-cyan: var(--chart-2);
+  --cm-chart-glow: var(--accent-subtle);
+  --accent-gradient: linear-gradient(135deg, var(--primary), var(--accent));
+  --cm-accent-gradient: var(--accent-gradient);
+  --glass-highlight: linear-gradient(135deg, var(--accent-subtle), transparent 52%);
+
+  --cm-app-sidebar: var(--sidebar-background);
+  --cm-app-topbar: var(--navbar-background);
+  --cm-app-surface: var(--surface);
+  --cm-app-surface-2: var(--surfaceAlt);
+  --cm-app-border: var(--border);
+  --cm-app-border-strong: var(--border-strong);
+  --cm-app-text: var(--text);
+  --cm-app-muted: var(--muted);
+  --cm-app-dim: var(--text-dim);
+  --cm-app-title-gradient: var(--text);
+  --cm-app-pill: var(--accent-subtle);
+  --cm-admin-surface: var(--surface);
+  --cm-admin-surface-2: var(--surfaceAlt);
+  --cm-admin-border: var(--border);
+  --cm-admin-border-strong: var(--border-strong);
+  --cm-admin-text: var(--text);
+  --cm-admin-muted: var(--muted);
+  --cm-admin-dim: var(--text-dim);
+  --cm-admin-title: var(--text);
+  --code-bg: var(--surface);
+  --cm-bg: var(--bg);
+  --cm-public-glass: var(--glass-background);
+  --cm-public-glass-strong: var(--surface);
+  --cm-public-text-glow: var(--text);
+  --cm-public-preview-bg: var(--surface);
+  --cm-public-cta-bg: var(--surfaceAlt);
+  --cm-public-aside-bg: var(--surface);
+  --cm-public-pill-bg: var(--accent-subtle);
+  --cm-public-pill-color: var(--accent);
+  --cm-public-violet-border: var(--border-strong);
+  --cm-public-cta-border: var(--border-strong);
+}
+
+/* ---------------- 1. Obsidian Indigo ---------------- */
+
+html[data-design='obsidian-glass'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #07080b;
+  --background: #07080b;
+  --surface: #0e1015;
+  --surfaceAlt: #151821;
+  --card: #0e1015;
+  --border: rgba(255, 255, 255, 0.07);
+  --text: #f5f7fa;
+  --muted: #a8b0bf;
+  --primary: #7c6cff;
+  --accent: #7c6cff;
+  --accent-secondary: #3dd6f5;
+  --button-background: #7c6cff;
+  --button-text: #ffffff;
+  --sidebar-background: #07080b;
+  --navbar-background: #0e1015;
+  --input-background: #151821;
+  --modal-surface: #0e1015;
+  --glass-background: #0e1015;
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-blur: 0px;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --shadow: 0 10px 30px var(--shadow-color);
+  --chart-series: #7c6cff, #3dd6f5, #9486ff, #60a5fa, #34d399, #a8b0bf;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --chart-1: #7c6cff;
+  --chart-2: #3dd6f5;
+  --chart-3: #9486ff;
+  --chart-4: #60a5fa;
+  --chart-5: #34d399;
+  --chart-6: #a8b0bf;
+}
+
+html[data-design='obsidian-glass'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f6fa;
+  --background: #f5f6fa;
+  --surface: #ffffff;
+  --surfaceAlt: #eef0f7;
+  --card: rgba(255, 255, 255, 0.92);
+  --border: #d7dbe6;
+  --text: #111420;
+  --muted: #5f6678;
+  --primary: #5b4bd6;
+  --accent: #7c6cff;
+  --accent-secondary: #0ea5c6;
+  --button-background: #5b4bd6;
+  --button-text: #ffffff;
+  --sidebar-background: #f5f6fa;
+  --navbar-background: rgba(255, 255, 255, 0.88);
+  --input-background: #ffffff;
+  --modal-surface: #ffffff;
+  --glass-background: rgba(255, 255, 255, 0.9);
+  --glass-line: rgba(124, 108, 255, 0.18);
+  --glass-blur: 8px;
+  --shadow-color: rgba(15, 18, 30, 0.12);
+  --shadow: 0 10px 30px var(--shadow-color);
+  --chart-series: #5b4bd6, #0ea5c6, #7c6cff, #2563eb, #059669, #64748b;
+  --chart-1: #5b4bd6;
+  --chart-2: #0ea5c6;
+  --chart-3: #7c6cff;
+  --chart-4: #2563eb;
+  --chart-5: #059669;
+  --chart-6: #64748b;
+}
+
+/* ---------------- 2. Crystal White Glass ---------------- */
+
+html[data-design='crystal-white'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --surfaceAlt: #eef1f4;
+  --card: rgba(255, 255, 255, 0.9);
+  --border: #d9dfe5;
+  --text: #0b1017;
+  --muted: #5f6b78;
+  --primary: #111820;
+  --accent: #6b7a89;
+  --accent-secondary: #7b8894;
+  --button-background: #111820;
+  --button-text: #ffffff;
+  --sidebar-background: rgba(247, 248, 250, 0.78);
+  --navbar-background: rgba(255, 255, 255, 0.55);
+  --input-background: rgba(255, 255, 255, 0.92);
+  --modal-surface: rgba(255, 255, 255, 0.95);
+  --glass-background: rgba(255, 255, 255, 0.74);
+  --glass-line: rgba(110, 130, 150, 0.24);
+  --glass-blur: 20px;
+  --shadow-color: rgba(38, 55, 72, 0.14);
+  --shadow: 0 20px 50px var(--shadow-color);
+  --chart-series: #111820, #6b7a89, #9aa8b5, #c2ccd5, #b5a58e, #7b8894;
+  --radius-sm: 12px;
+  --radius: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --chart-1: #111820;
+  --chart-2: #6b7a89;
+  --chart-3: #9aa8b5;
+  --chart-4: #c2ccd5;
+  --chart-5: #b5a58e;
+  --chart-6: #7b8894;
+}
+
+html[data-design='crystal-white'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #10161d;
+  --background: #10161d;
+  --surface: #1a222b;
+  --surfaceAlt: #222c36;
+  --card: rgba(26, 34, 43, 0.86);
+  --border: #3a4652;
+  --text: #f4f8fb;
+  --muted: #a4b0bc;
+  --primary: #dce6ef;
+  --accent: #9fb0c0;
+  --accent-secondary: #8798a8;
+  --button-background: #e8f0f7;
+  --button-text: #101820;
+  --sidebar-background: rgba(11, 17, 23, 0.86);
+  --navbar-background: rgba(13, 19, 26, 0.7);
+  --input-background: rgba(9, 14, 20, 0.76);
+  --modal-surface: rgba(19, 26, 34, 0.94);
+  --glass-background: rgba(26, 34, 43, 0.72);
+  --glass-line: rgba(220, 230, 239, 0.18);
+  --glass-blur: 20px;
+  --shadow-color: rgba(0, 0, 0, 0.38);
+  --shadow: 0 22px 56px var(--shadow-color);
+  --chart-series: #dce6ef, #9fb0c0, #7c90a3, #5b7085, #b5a58e, #8798a8;
+  --radius-sm: 12px;
+  --radius: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --chart-1: #dce6ef;
+  --chart-2: #9fb0c0;
+  --chart-3: #7c90a3;
+  --chart-4: #5b7085;
+  --chart-5: #b5a58e;
+  --chart-6: #8798a8;
+}
+
+/* ---------------- 3. Graphite Luxury ---------------- */
+
+html[data-design='graphite-luxury'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #16191d;
+  --background: #16191d;
+  --surface: #20252b;
+  --surfaceAlt: #272d34;
+  --card: #232930;
+  --border: #3c444d;
+  --text: #eceff2;
+  --muted: #9aa2ab;
+  --primary: #c8ced5;
+  --accent: #a9b3bd;
+  --accent-secondary: #8c959e;
+  --button-background: #d6dce2;
+  --button-text: #15191e;
+  --sidebar-background: #12151a;
+  --navbar-background: #1a1e24;
+  --input-background: #1a1f25;
+  --modal-surface: rgba(27, 32, 38, 0.97);
+  --glass-background: rgba(32, 37, 43, 0.9);
+  --glass-line: rgba(190, 200, 210, 0.18);
+  --glass-blur: 12px;
+  --shadow-color: rgba(0, 0, 0, 0.42);
+  --shadow: 0 20px 44px var(--shadow-color);
+  --chart-series: #c8ced5, #a9b3bd, #78838e, #525c66, #b4a48c, #8c959e;
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --chart-1: #c8ced5;
+  --chart-2: #a9b3bd;
+  --chart-3: #78838e;
+  --chart-4: #525c66;
+  --chart-5: #b4a48c;
+  --chart-6: #8c959e;
+}
+
+html[data-design='graphite-luxury'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef0f2;
+  --background: #eef0f2;
+  --surface: #ffffff;
+  --surfaceAlt: #e3e7ea;
+  --card: #ffffff;
+  --border: #ccd2d8;
+  --text: #1b2026;
+  --muted: #6b747d;
+  --primary: #39424b;
+  --accent: #6c7782;
+  --accent-secondary: #78828b;
+  --button-background: #39424b;
+  --button-text: #ffffff;
+  --sidebar-background: #e4e8eb;
+  --navbar-background: #f7f8f9;
+  --input-background: #ffffff;
+  --modal-surface: rgba(255, 255, 255, 0.97);
+  --glass-background: rgba(255, 255, 255, 0.92);
+  --glass-line: rgba(90, 102, 114, 0.2);
+  --glass-blur: 10px;
+  --shadow-color: rgba(30, 38, 46, 0.16);
+  --shadow: 0 18px 42px var(--shadow-color);
+  --chart-series: #39424b, #6c7782, #99a3ac, #c0c7cd, #b4a48c, #78828b;
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --chart-1: #39424b;
+  --chart-2: #6c7782;
+  --chart-3: #99a3ac;
+  --chart-4: #c0c7cd;
+  --chart-5: #b4a48c;
+  --chart-6: #78828b;
+}
+
+/* ---------------- 4. Monochrome Fusion ---------------- */
+
+html[data-design='monochrome-fusion'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --background: #000000;
+  --surface: #0d0d0d;
+  --surfaceAlt: #1a1a1a;
+  --card: rgba(10, 10, 10, 0.88);
+  --border: #4d4d4d;
+  --text: #ffffff;
+  --muted: #b3b3b3;
+  --primary: #ffffff;
+  --accent: #cfcfcf;
+  --accent-secondary: #a6a6a6;
+  --button-background: #ffffff;
+  --button-text: #000000;
+  --sidebar-background: #000000;
+  --navbar-background: rgba(0, 0, 0, 0.9);
+  --input-background: rgba(0, 0, 0, 0.82);
+  --modal-surface: rgba(8, 8, 8, 0.95);
+  --glass-background: rgba(0, 0, 0, 0.62);
+  --glass-line: rgba(255, 255, 255, 0.24);
+  --glass-blur: 16px;
+  --shadow-color: rgba(0, 0, 0, 0.7);
+  --shadow: 0 24px 56px var(--shadow-color);
+  --chart-series: #ffffff, #cfcfcf, #9a9a9a, #6b6b6b, #3d3d3d, #a6a6a6;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --chart-1: #ffffff;
+  --chart-2: #cfcfcf;
+  --chart-3: #9a9a9a;
+  --chart-4: #6b6b6b;
+  --chart-5: #3d3d3d;
+  --chart-6: #a6a6a6;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2f2;
+  --background: #f2f2f2;
+  --surface: #ffffff;
+  --surfaceAlt: #e6e6e6;
+  --card: rgba(255, 255, 255, 0.82);
+  --border: #b8b8b8;
+  --text: #070707;
+  --muted: #5c5c5c;
+  --primary: #000000;
+  --accent: #4d4d4d;
+  --accent-secondary: #666666;
+  --button-background: #000000;
+  --button-text: #ffffff;
+  --sidebar-background: #000000;
+  --navbar-background: #ffffff;
+  --input-background: #ffffff;
+  --modal-surface: rgba(255, 255, 255, 0.96);
+  --glass-background: rgba(255, 255, 255, 0.78);
+  --glass-line: rgba(0, 0, 0, 0.2);
+  --glass-blur: 14px;
+  --shadow-color: rgba(0, 0, 0, 0.18);
+  --shadow: 0 20px 48px var(--shadow-color);
+  --chart-series: #000000, #585858, #8f8f8f, #bfbfbf, #e6e6e6, #666666;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --chart-1: #000000;
+  --chart-2: #585858;
+  --chart-3: #8f8f8f;
+  --chart-4: #bfbfbf;
+  --chart-5: #e6e6e6;
+  --chart-6: #666666;
+}
+
+/* ---------------- Global surfaces follow the theme ---------------- */
+
+html body {
+  background: var(--bg) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+}
+
+html body .app-shell,
+html body .sidebar,
+html body .topbar,
+html body .card,
+html body .panel,
+html body .stat-card,
+html body .admin-card,
+html body .glass-card,
+html body .chart-shell,
+html body .analytics-chart-shell,
+html body .preview-window,
+html body .auth-card,
+html body .modal,
+html body .empty-state,
+html body .table-wrap,
+html body .dash-hero,
+html body .admin-hero,
+html body .arch-hero,
+html body .tests-hero,
+html body .repository-head,
+html body .analytics-section {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+html body .sidebar {
+  background-color: var(--sidebar-background) !important;
+}
+
+html body .topbar {
+  background-color: var(--navbar-background) !important;
+}
+
+html body .panel-muted,
+html body .surface-muted,
+html body .field-control,
+html body input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
+html body textarea,
+html body select {
+  background-color: var(--input-background) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+html body .page-header-text h1,
+html body .page-header-text p,
+html body .dash-hero h1,
+html body .dash-hero p,
+html body .admin-hero h1,
+html body .admin-hero p,
+html body .landing h1,
+html body .landing h2,
+html body .landing h3,
+html body .section-heading p,
+html body .landing-cta-inner p {
+  color: var(--text) !important;
+}
+
+html body a {
+  color: inherit;
+}
+
+html body .btn-primary,
+html body .button-primary {
+  background: var(--button-background) !important;
+  color: var(--button-text) !important;
+  border-color: var(--button-background) !important;
+}
+
+html body .badge,
+html body .chip,
+html body .status-pill {
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+  background: var(--accent-subtle) !important;
+}
+
+/* Glass identities opt back into GPU blur; opaque identities stay cheap. */
+html[data-design='crystal-white'] .card,
+html[data-design='crystal-white'] .glass-card,
+html[data-design='crystal-white'] .sidebar,
+html[data-design='crystal-white'] .topbar,
+html[data-design='crystal-white'] .landing-nav,
+html[data-design='crystal-white'] .modal,
+html[data-design='graphite-luxury'] .card,
+html[data-design='graphite-luxury'] .glass-card,
+html[data-design='graphite-luxury'] .topbar,
+html[data-design='monochrome-fusion'] .card,
+html[data-design='monochrome-fusion'] .glass-card,
+html[data-design='monochrome-fusion'] .topbar,
+html[data-design='monochrome-fusion'] .modal {
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+html[data-design='crystal-white'][data-theme='light'] body .sidebar,
+html[data-design='crystal-white'][data-theme='dark'] body .sidebar {
+  background-color: var(--glass-background) !important;
+  border-right: 1px solid var(--glass-line) !important;
+}
+
+html[data-design='crystal-white'][data-theme='light'] body .topbar,
+html[data-design='crystal-white'][data-theme='dark'] body .topbar {
+  background-color: var(--navbar-background) !important;
+  border-bottom: 1px solid var(--glass-line) !important;
+}
+
+html[data-design='graphite-luxury'] body .sidebar {
+  background-color: var(--sidebar-background) !important;
+  border-right: 1px solid color-mix(in srgb, #c8ced5 42%, transparent) !important;
+}
+
+html[data-design='monochrome-fusion'] body .sidebar {
+  background-color: var(--sidebar-background) !important;
+  border-right: 1px solid var(--border) !important;
+}
+
+/* ---------------- Landing page treatments ---------------- */
+
+html[data-design='crystal-white'][data-theme='light'] body .landing {
+  background:
+    radial-gradient(ellipse 60% 40% at 78% 2%, rgba(255, 255, 255, 0.96), transparent 70%),
+    radial-gradient(ellipse 42% 32% at 8% 22%, rgba(212, 223, 233, 0.5), transparent 72%),
+    #f7f8fa !important;
+  color: #0b1017 !important;
+}
+
+html[data-design='crystal-white'][data-theme='light'] .landing-nav {
+  background: rgba(255, 255, 255, 0.68) !important;
+  border-color: rgba(120, 140, 160, 0.26) !important;
+  box-shadow: 0 18px 48px rgba(38, 55, 72, 0.12) !important;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+html[data-design='crystal-white'][data-theme='light'] .landing .feature-card,
+html[data-design='crystal-white'][data-theme='light'] .landing .security-card,
+html[data-design='crystal-white'][data-theme='light'] .landing .step-card,
+html[data-design='crystal-white'][data-theme='light'] .landing .preview-window {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid rgba(120, 140, 160, 0.22) !important;
+  box-shadow: 0 20px 50px rgba(38, 55, 72, 0.14) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+html[data-design='crystal-white'][data-theme='light'] .landing-footer {
+  background: rgba(238, 241, 244, 0.9) !important;
+  border-top: 1px solid rgba(120, 140, 160, 0.24) !important;
+  color: #5f6b78 !important;
+}
+
+html[data-design='monochrome-fusion'] body .landing {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .landing {
+  background:
+    linear-gradient(180deg, #ffffff 0%, #f2f2f2 42%, #ffffff 100%) !important;
+}
+
+html[data-design='monochrome-fusion'] .landing-nav {
+  background: var(--navbar-background) !important;
+  border: 1px solid var(--glass-line) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+html[data-design='monochrome-fusion'] .landing .hero h1 {
+  font-weight: 800 !important;
+  letter-spacing: -0.04em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-design='monochrome-fusion'] .landing .feature-card,
+html[data-design='monochrome-fusion'] .landing .security-card,
+html[data-design='monochrome-fusion'] .landing .step-card,
+html[data-design='monochrome-fusion'] .landing .preview-window {
+  background: var(--glass-background) !important;
+  border: 1px solid var(--glass-line) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .feature-card:nth-child(even),
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .step-card:nth-child(even) {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #4d4d4d !important;
+}
+
+html[data-design='monochrome-fusion'] .landing-footer {
+  background: var(--surface) !important;
+  border-top: 1px solid var(--glass-line) !important;
+}
+
+html[data-design='graphite-luxury'] body .landing {
+  background:
+    radial-gradient(ellipse 60% 38% at 82% 0%, rgba(200, 206, 213, 0.08), transparent 70%),
+    #16191d !important;
+}
+
+html[data-design='graphite-luxury'][data-theme='light'] body .landing {
+  background:
+    radial-gradient(ellipse 60% 38% at 82% 0%, rgba(57, 66, 75, 0.08), transparent 70%),
+    #eef0f2 !important;
+}
+
+/* ---------------- Theme transition ---------------- */
+
+html[data-theme-transition='true'] body,
+html[data-theme-transition='true'] .card,
+html[data-theme-transition='true'] .sidebar,
+html[data-theme-transition='true'] .topbar,
+html[data-theme-transition='true'] .landing {
+  transition:
+    background-color var(--design-duration, 320ms) var(--design-easing, ease),
+    color var(--design-duration, 320ms) var(--design-easing, ease),
+    border-color var(--design-duration, 320ms) var(--design-easing, ease),
+    box-shadow var(--design-duration, 320ms) var(--design-easing, ease);
+}
+
+/* ============================================================
+   Shared soft hero surface (Task 1)
+
+   Pages used to paint radial gradients on an unrounded page
+   element, which produced a visible rectangular block. This single
+   class paints only soft, edge-fading light on top of the real page
+   or hero surface. It intentionally has no border or hard stop.
+   ============================================================ */
+
+html body .soft-hero-surface {
+  background-image:
+    radial-gradient(ellipse 58% 74% at 12% -4%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%),
+    radial-gradient(ellipse 52% 68% at 92% 8%, color-mix(in srgb, var(--accent-secondary) 12%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surfaceAlt) 24%, transparent), transparent 82%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+}
+
+html body :is(
+  .dash-hero,
+  .profile-hero,
+  .arch-hero,
+  .tests-hero,
+  .admin-hero,
+  .repository-head,
+  .analytics-section
+).soft-hero-surface {
+  border-color: color-mix(in srgb, var(--border) 74%, transparent) !important;
+  background-color: var(--surface) !important;
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--shadow-color) 52%, transparent) !important;
+}
+
+/* The repository shell used to be a full-bleed unrounded gradient panel. */
+html body .repository-shell {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html body .soft-hero-surface .animated-backdrop {
+  background: transparent !important;
+  opacity: 0.5;
+}
+
+html body .soft-hero-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================================
+   Landing navigation (Task 4)
+
+   Gold is the resting colour. Interaction adds a soft white-yellow
+   glow rather than switching to a different hue. The active section
+   is deliberately brighter than hover/focus.
+   ============================================================ */
+
+html body .landing .landing-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+html body .landing .landing-theme-toggle {
+  flex: 0 0 auto;
+  color: #d4af37;
+  border-color: rgba(255, 236, 160, 0.24);
+  background: rgba(255, 236, 160, 0.06);
+  transition:
+    color 200ms ease,
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    text-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+html body .landing .landing-theme-toggle:hover,
+html body .landing .landing-theme-toggle:focus-visible {
+  color: #fff0b8;
+  border-color: rgba(255, 236, 160, 0.5);
+  background: rgba(255, 236, 160, 0.12);
+  text-shadow: 0 0 10px rgba(255, 236, 160, 0.5);
+  box-shadow: 0 0 18px rgba(255, 236, 160, 0.28);
+  outline-color: rgba(255, 236, 160, 0.6);
+}
+
+html body .landing .landing-nav-links a {
+  color: #d4af37;
+  border-color: transparent;
+  text-shadow: 0 0 10px rgba(255, 236, 160, 0.08);
+  transition:
+    color 200ms ease,
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    text-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+html body .landing .landing-nav-links a:hover,
+html body .landing .landing-nav-links a:focus-visible {
+  color: #f5c542;
+  border-color: rgba(255, 236, 160, 0.38);
+  background: rgba(255, 236, 160, 0.09);
+  text-shadow: 0 0 12px rgba(255, 236, 160, 0.5);
+  box-shadow: 0 0 18px rgba(255, 236, 160, 0.24), inset 0 0 12px rgba(255, 236, 160, 0.12);
+  outline-color: rgba(255, 236, 160, 0.6);
+  transform: translateY(-1px);
+}
+
+html body .landing .landing-nav-links a:active,
+html body .landing .landing-nav-links a.is-active,
+html body .landing .landing-nav-links a[aria-current='true'] {
+  color: #ffe9a8;
+  border-color: rgba(255, 236, 160, 0.56);
+  background: rgba(255, 236, 160, 0.14);
+  text-shadow: 0 0 14px rgba(255, 236, 160, 0.72);
+  box-shadow: 0 0 26px rgba(255, 236, 160, 0.5), inset 0 0 14px rgba(255, 236, 160, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .landing .landing-nav-links a,
+  html body .landing .landing-theme-toggle {
+    transition: none;
+  }
+}
+
+/* ============================================================
+   Responsive topbar (Task 6)
+
+   The topbar must stay fully visible, sticky and overflow-free
+   from 320px up. This is the last imported stylesheet, so these
+   rules deliberately win over the older fixed-height mobile rules.
+   ============================================================ */
+
+html body .topbar {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
+  height: auto;
+  padding:
+    env(safe-area-inset-top, 0px)
+    max(22px, env(safe-area-inset-right, 0px))
+    0
+    max(22px, env(safe-area-inset-left, 0px));
+  gap: 12px;
+  flex-wrap: nowrap;
+  overflow: visible;
+}
+
+html body .topbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px;
+  overflow: hidden;
+}
+
+html body .topbar-right {
+  flex: 0 0 auto;
+  min-width: 0;
+  gap: 8px;
+}
+
+/* Only shown once the breadcrumb trail is collapsed. */
+html body .topbar-title {
+  display: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+html body .breadcrumbs {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  html body .topbar {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    gap: 8px;
+  }
+
+  html body .breadcrumbs {
+    display: none !important;
+  }
+
+  html body .topbar-title {
+    display: block;
+  }
+
+  html body .topbar-search {
+    width: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  html body .topbar-search span,
+  html body .topbar-search kbd {
+    display: none !important;
+  }
+
+  html body .topbar-right {
+    gap: 4px;
+  }
+
+  /* The cycle-icon and the dropdown both control the mode; the dropdown label
+     is dropped here so the icon row always fits. */
+  html body .topbar-theme-label {
+    display: none !important;
+  }
+
+  html body .topbar-add {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  html body .topbar-add span {
+    display: none !important;
+  }
+
+  html body .topbar-profile,
+  html body .topbar-notifications {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 420px) {
+  html body .topbar {
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+
+  html body .topbar-left {
+    gap: 4px;
+  }
+
+  html body .topbar-right {
+    gap: 2px;
+  }
+
+  html body .topbar .icon-btn,
+  html body .topbar-profile,
+  html body .topbar-add,
+  html body .topbar-search {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+
+  html body .topbar-title {
+    font-size: 13px;
+  }
+}

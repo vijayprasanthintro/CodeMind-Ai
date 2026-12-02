@@ -1,13 +1,34 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-design="obsidian-glass">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#07080B" />
     <meta
       name="description"
       content="CodeMind AI - upload or connect a repository, index it, and understand architecture, dependencies and code with grounded AI answers."
     />
+    <script>
+      // Apply persisted appearance before styles paint so a reload never flashes
+      // the wrong design or colour mode while React boots.
+      (function () {
+        try {
+          var designs = ['obsidian-glass', 'crystal-white', 'graphite-luxury', 'monochrome-fusion'];
+          var root = document.documentElement;
+          var mode = localStorage.getItem('cm_theme');
+          if (mode === 'system' || mode !== 'dark' && mode !== 'light') {
+            var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+            mode = prefersLight ? 'light' : 'dark';
+          }
+          var design = localStorage.getItem('cm_design');
+          root.dataset.theme = mode;
+          root.dataset.mode = localStorage.getItem('cm_theme') || 'system';
+          root.dataset.design = designs.indexOf(design) >= 0 ? design : 'obsidian-glass';
+        } catch (error) {
+          // Keep the static dark default when storage is unavailable.
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

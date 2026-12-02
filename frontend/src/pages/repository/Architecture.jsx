@@ -10,6 +10,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
+  useNodesInitialized,
   useNodesState,
   useReactFlow
 } from '@xyflow/react';
@@ -236,6 +237,8 @@ const NODE_TYPES = { archNode: ArchitectureNode };
 function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
   const { fitView, zoomIn, zoomOut } = useReactFlow();
   const shellRef = useRef(null);
+  const canvasRef = useRef(null);
+  const fitFrame = useRef(null);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [selectedId, setSelectedId] = useState('');
@@ -243,6 +246,7 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
   const [expanded, setExpanded] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [exporting, setExporting] = useState('');
+  const nodesInitialized = useNodesInitialized();
 
   const prepared = useMemo(() => prepareGraph(graph, diagramId), [graph, diagramId]);
   const nodeMap = useMemo(() => new Map(prepared.nodes.map((node) => [node.id, node])), [prepared]);
@@ -305,9 +309,35 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
     setNodes(flowNodes);
     setEdges(flowEdges);
     setSelectedId((current) => (flowNodes.some((node) => node.id === current) ? current : ''));
-    const timer = setTimeout(() => fitView({ padding: 0.18, duration: 240 }), 90);
-    return () => clearTimeout(timer);
-  }, [flowNodes, flowEdges, setNodes, setEdges, fitView]);
+  }, [flowNodes, flowEdges, setNodes, setEdges]);
+
+  // Fit only after React Flow has measured the nodes. A fixed timeout raced the
+  // first paint on slower laptops and mobile viewports and left a blank viewport.
+  useEffect(() => {
+    if (!nodesInitialized || !flowNodes.length) return undefined;
+    const frame = requestAnimationFrame(() => fitView({ padding: 0.18, duration: 220 }));
+    return () => cancelAnimationFrame(frame);
+  }, [nodesInitialized, flowNodes.length, expanded, fitView]);
+
+  // Keep the graph framed when the responsive container changes size, including
+  // device rotation and the mobile detail drawer opening below the canvas.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      if (fitFrame.current) cancelAnimationFrame(fitFrame.current);
+      fitFrame.current = requestAnimationFrame(() => {
+        if (canvas.clientWidth > 0 && canvas.clientHeight > 0) {
+          fitView({ padding: 0.18, duration: 140 });
+        }
+      });
+    });
+    observer.observe(canvas);
+    return () => {
+      observer.disconnect();
+      if (fitFrame.current) cancelAnimationFrame(fitFrame.current);
+    };
+  }, [fitView]);
 
   useEffect(() => {
     if (!expanded) return undefined;
@@ -475,34 +505,54 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
       </div>
 
       <div className="arch-flow-layout">
-        <div className="arch-canvas" style={expanded ? undefined : { height: 500 }}>
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={NODE_TYPES}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onNodeClick={(_, node) => setSelectedId(node.id)}
-            onPaneClick={() => setSelectedId('')}
-            onMove={(_, viewport) => setZoom(viewport.zoom)}
-            minZoom={0.2}
-            maxZoom={1.8}
-            nodesConnectable={false}
-            elementsSelectable
-            proOptions={{ hideAttribution: true }}
-            fitView
-          >
-            <Background color="var(--border)" gap={20} size={1} />
-            <Controls showInteractive={false} />
-            <MiniMap
-              pannable
-              zoomable
-              nodeStrokeWidth={2}
-              nodeColor={(node) => (node.data?.evidence === 'inferred' ? 'var(--text-dim)' : 'var(--theme-primary, var(--accent))')}
-              maskColor="rgba(120, 130, 145, 0.18)"
-              style={{ width: 130, height: 84 }}
-            />
-          </ReactFlow>
+        <div className="arch-canvas" ref={canvasRef}>
+          {flowNodes.length ? (
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={NODE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onNodeClick={(_, node) => setSelectedId(node.id)}
+              onPaneClick={() => setSelectedId('')}
+              onMove={(_, viewport) => setZoom(viewport.zoom)}
+              onInit={(instance) => requestAnimationFrame(() => instance.fitView({ padding: 0.18 }))}
+              minZoom={0.2}
+              maxZoom={1.8}
+              panOnDrag
+              zoomOnPinch
+              zoomOnScroll
+              nodesConnectable={false}
+              elementsSelectable
+              proOptions={{ hideAttribution: true }}
+              fitView
+              fitViewOptions={{ padding: 0.18 }}
+            >
+              <Background color="var(--border)" gap={20} size={1} />
+              <Controls showInteractive={false} />
+              <MiniMap
+                pannable
+                zoomable
+                nodeStrokeWidth={2}
+                nodeColor={(node) => (node.data?.evidence === 'inferred' ? 'var(--text-dim)' : 'var(--theme-primary, var(--accent))')}
+                maskColor="rgba(120, 130, 145, 0.18)"
+                style={{ width: 130, height: 84 }}
+              />
+            </ReactFlow>
+          ) : (
+            <div className="arch-canvas-empty" role="status">
+              <EmptyState
+                icon={Layers3}
+                title="Every layer is hidden"
+                description="Show at least one layer to render this diagram."
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => setHiddenGroups([])}>
+                    Show all layers
+                  </Button>
+                }
+              />
+            </div>
+          )}
         </div>
 
         {selected ? (
@@ -595,11 +645,18 @@ export default function Architecture() {
     setLoading(true);
     try {
       const data = await architectureService.get(repository._id);
+      if (!data?.report || typeof data.report !== 'object') {
+        throw new Error('The API returned an invalid architecture report.');
+      }
       setReport(data.report);
       setError('');
     } catch (requestError) {
       setReport(null);
-      if (requestError?.response?.status !== 404) {
+      const status = requestError?.response?.status;
+      const code = requestError?.response?.data?.error?.code;
+      if (status === 404 && code === 'REPORT_NOT_FOUND') {
+        setError('');
+      } else {
         setError(getErrorMessage(requestError, 'Could not load the architecture report'));
       }
     } finally {
@@ -616,10 +673,15 @@ export default function Architecture() {
     setGenerating(true);
     try {
       const data = await architectureService.generate(repository._id);
+      if (!data?.report || typeof data.report !== 'object') {
+        throw new Error('The API returned no architecture report.');
+      }
       setReport(data.report);
       toast.success('Architecture report ready', 'Diagrams were generated from the indexed files.');
     } catch (requestError) {
-      toast.error('Could not generate architecture', getErrorMessage(requestError));
+      const message = getErrorMessage(requestError, 'Could not generate the architecture report');
+      setError(message);
+      toast.error('Could not generate architecture', message);
     } finally {
       setGenerating(false);
     }
@@ -628,14 +690,22 @@ export default function Architecture() {
   const sections = report?.sections || null;
   const activeDiagram = DIAGRAMS.find((item) => item.id === diagram) || DIAGRAMS[0];
   const mermaidCode = report?.diagrams?.[diagram] || '';
-  const flowGraph = isFlowchart(mermaidCode) ? parseMermaidFlowchart(mermaidCode) : null;
+  let flowGraph = null;
+  let parseError = '';
+  if (isFlowchart(mermaidCode)) {
+    try {
+      flowGraph = parseMermaidFlowchart(mermaidCode);
+    } catch (parseFailure) {
+      parseError = parseFailure?.message || 'The diagram source could not be parsed.';
+    }
+  }
   const interactive = Boolean(flowGraph?.nodes.length);
 
   if (loading) return <ArchitectureSkeleton />;
 
   if (!report) {
     return (
-      <div className="architecture-page architecture-page--empty animated-surface">
+      <div className="architecture-page architecture-page--empty soft-hero-surface">
         <AnimatedBackdrop variant="compact" className="arch-page-backdrop" />
         <div className="arch-empty-wrap">
           <EmptyState
@@ -668,7 +738,7 @@ export default function Architecture() {
 
   return (
     <div className="architecture-page cm-stagger">
-      <div className="arch-hero animated-surface">
+      <div className="arch-hero animated-surface soft-hero-surface">
         <AnimatedBackdrop variant="compact" className="arch-hero-backdrop" />
         <PageHeader
           eyebrow="Structural analysis"
@@ -760,6 +830,13 @@ export default function Architecture() {
           onChange={setDiagram}
           ariaLabel="Architecture diagrams"
         />
+
+        {parseError ? (
+          <div className="inline-alert warning" role="alert">
+            <AlertTriangle size={15} />
+            <span>The interactive graph could not be parsed ({parseError}). Showing the Mermaid fallback.</span>
+          </div>
+        ) : null}
 
         {!mermaidCode.trim() ? (
           <EmptyState

@@ -1,51 +1,50 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../services/api';
+import { BUILT_IN_DESIGNS, getBuiltInDesign, isValidDesignKey } from '../utils/builtInDesigns';
 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = 'cm_theme';
+const DESIGN_STORAGE_KEY = 'cm_design';
 const REFRESH_INTERVAL_MS = 60000;
+const VALID_MODES = ['dark', 'light', 'system'];
 
-const FALLBACK_DESIGN = {
-  preset: 'obsidian-glass',
-  activeTheme: 'obsidian-glass',
-  label: 'Obsidian Indigo',
-  description: 'Deep obsidian surfaces with indigo-violet accents and cyan highlights.',
-  identity: {
-    style: 'Obsidian indigo glass',
-    animationStyle: 'Holographic core, layered particle drift and cinematic reveals',
-    palette: ['#07080B', '#151821', '#7C6CFF', '#3DD6F5', '#F5F7FA']
-  },
-  glass: { blur: '0px', background: 'rgba(14, 16, 21, 0.96)', border: 'rgba(255, 255, 255, 0.12)' },
-  motion: { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', float: true, glow: false, reveal: 'fade', hoverLift: -2 },
-  tokens: {
-    dark: {
-      primary: '#7C6CFF', accent: '#7C6CFF', background: '#07080B', surface: '#0E1015', surfaceAlt: '#151821',
-      border: '#2A2D36', text: '#F5F7FA', muted: '#A8B0BF', foreground: '#F5F7FA', surfaceSecondary: '#151821',
-      card: '#0E1015', cardBorder: '#2A2D36', sidebarBackground: '#07080B',
-      navbarBackground: '#0E1015', secondary: '#3DD6F5', buttonBackground: '#7C6CFF',
-      buttonText: '#FFFFFF', shadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
-      glassBackground: '#0E1015', glassBorder: '#2A2D36', glassBlur: '0px',
-      chartSeries: '#7C6CFF, #3DD6F5, #9486FF, #60A5FA, #34D399, #A8B0BF',
-      inputBackground: '#151821', modalBackground: '#0E1015',
-      hoverElevation: '0 10px 30px rgba(0, 0, 0, 0.45)'
-    },
-    light: {
-      primary: '#5B4BD6', accent: '#7C6CFF', background: '#F5F6FA', surface: '#FFFFFF', surfaceAlt: '#EEF0F7',
-      border: '#D7DBE6', text: '#111420', muted: '#5F6678', foreground: '#111420', surfaceSecondary: '#F0F2F8',
-      card: 'rgba(255, 255, 255, 0.92)', cardBorder: 'rgba(124, 108, 255, 0.18)', sidebarBackground: '#F5F6FA',
-      navbarBackground: 'rgba(255, 255, 255, 0.88)', secondary: '#0EA5C6', buttonBackground: '#5B4BD6',
-      buttonText: '#FFFFFF', shadow: '0 10px 30px rgba(15, 18, 30, 0.12)',
-      glassBackground: 'rgba(255, 255, 255, 0.9)', glassBorder: 'rgba(124, 108, 255, 0.18)', glassBlur: '0px',
-      chartSeries: '#5B4BD6, #0EA5C6, #7C6CFF, #2563EB, #059669, #64748B',
-      inputBackground: '#FFFFFF', modalBackground: '#FFFFFF',
-      hoverElevation: '0 10px 30px rgba(15, 18, 30, 0.12)'
-    }
-  }
-};
+const FALLBACK_DESIGN = BUILT_IN_DESIGNS['obsidian-glass'];
+
+function prefersLight() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-color-scheme: light)').matches;
+}
 
 function getSystemTheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return prefersLight() ? 'light' : 'dark';
+}
+
+function readStoredMode() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (VALID_MODES.includes(stored)) return stored;
+  } catch (error) {
+    // Storage can be unavailable in private browsing and test environments.
+  }
+  return 'system';
+}
+
+function readStoredDesignKey() {
+  try {
+    const stored = localStorage.getItem(DESIGN_STORAGE_KEY);
+    if (isValidDesignKey(stored)) return stored;
+  } catch (error) {
+    // Storage can be unavailable in private browsing and test environments.
+  }
+  return null;
+}
+
+function persistValue(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    // Ignore storage failures; the in-memory theme still works.
+  }
 }
 
 function chartColors(palette) {
@@ -57,16 +56,19 @@ function chartColors(palette) {
   return colors;
 }
 
-function applyDesign(design, mode) {
+function applyDesign(design, mode, preference = mode) {
   if (typeof document === 'undefined') return;
-  const palette = design?.tokens?.[mode] || FALLBACK_DESIGN.tokens[mode] || FALLBACK_DESIGN.tokens.dark;
+
+  const palette = design?.tokens?.[mode] || design?.tokens?.dark || FALLBACK_DESIGN.tokens.dark;
   const identity = design?.identity || FALLBACK_DESIGN.identity;
   const motion = design?.motion || FALLBACK_DESIGN.motion;
   const glass = design?.glass || FALLBACK_DESIGN.glass;
   const root = document.documentElement;
   const style = root.style;
   const colors = chartColors(palette.chartSeries);
-  const softPrimary = `color-mix(in srgb, ${palette.primary} 14%, transparent)`;
+  const accent = palette.accent || palette.primary;
+  const secondary = palette.secondary || accent;
+  const softAccent = `color-mix(in srgb, ${accent} 14%, transparent)`;
   const strongPrimary = `color-mix(in srgb, ${palette.primary} 72%, ${mode === 'dark' ? 'white' : 'black'})`;
   const glassBackground = palette.glassBackground || glass.background || palette.surface;
   const glassBorder = palette.glassBorder || glass.border || palette.border;
@@ -75,73 +77,134 @@ function applyDesign(design, mode) {
   const cardBorder = palette.cardBorder || palette.border;
   const foreground = palette.foreground || palette.text;
   const surfaceSecondary = palette.surfaceSecondary || palette.surfaceAlt;
+  const shadow = palette.shadow || '0 18px 48px rgba(0, 0, 0, 0.35)';
+  const background = palette.background || FALLBACK_DESIGN.tokens.dark.background;
+  const surface = palette.surface || background;
+  const border = palette.border || 'rgba(255, 255, 255, 0.1)';
 
   const variables = {
-    // Explicitly requested global design tokens.
-    '--background': palette.background,
-    '--foreground': foreground,
-    '--surface': palette.surface,
+    // Core palette.
+    '--bg': background,
+    '--background': background,
+    '--surface': surface,
+    '--surfaceAlt': surfaceSecondary,
+    '--surface-1': surface,
+    '--surface-2': surfaceSecondary,
+    '--surface-3': `color-mix(in srgb, ${surfaceSecondary} 84%, ${palette.text})`,
     '--surface-secondary': surfaceSecondary,
     '--card': card,
     '--card-border': cardBorder,
-    '--sidebar-background': palette.sidebarBackground || palette.surface,
-    '--navbar-background': palette.navbarBackground || glassBackground,
-    '--primary': palette.primary,
-    '--secondary': palette.secondary || palette.accent,
+    '--foreground': foreground,
+    '--text': palette.text,
+    '--text-primary': palette.text,
+    '--text-secondary': palette.muted,
+    '--text-muted': palette.muted,
+    '--text-dim': `color-mix(in srgb, ${palette.muted} 76%, ${background})`,
     '--muted': palette.muted,
-    '--border': palette.border,
-    '--shadow': palette.shadow || '0 18px 48px rgba(0, 0, 0, 0.35)',
-    '--glass-background': glassBackground,
-    '--glass-border': glassBorder,
-    '--glass-blur': glassBlur,
+    '--border': border,
+    '--border-strong': `color-mix(in srgb, ${border} 64%, ${palette.text})`,
+    '--divider': `color-mix(in srgb, ${border} 78%, transparent)`,
+
+    // Accents, controls and charts.
+    '--primary': palette.primary,
+    '--accent': accent,
+    '--accent-secondary': secondary,
+    '--secondary': secondary,
+    '--cyan': secondary,
+    '--accent-hover': `color-mix(in srgb, ${accent} 78%, ${palette.text})`,
+    '--accent-subtle': softAccent,
+    '--accent-soft': softAccent,
+    '--accent-strong': accent,
+    '--accent-gradient': `linear-gradient(135deg, ${palette.primary}, ${accent})`,
+    '--cm-accent-gradient': `linear-gradient(135deg, ${palette.primary}, ${accent})`,
     '--chart-series': colors.join(', '),
     '--button-background': palette.buttonBackground || palette.primary,
-    '--button-text': palette.buttonText || palette.background,
+    '--button-text': palette.buttonText || background,
+    '--primary-bg': palette.buttonBackground || palette.primary,
+    '--primary-bg-hover': strongPrimary,
+    '--primary-text': palette.buttonText || background,
+
+    // Surfaces, glass and depth.
+    '--sidebar-background': palette.sidebarBackground || surface,
+    '--navbar-background': palette.navbarBackground || glassBackground,
     '--input-background': palette.inputBackground || glassBackground,
-    '--modal-background': palette.modalBackground || palette.surface,
-    '--hover-elevation': palette.hoverElevation || palette.shadow,
-    '--divider': `color-mix(in srgb, ${palette.border} 78%, transparent)`,
+    '--modal-background': palette.modalBackground || surface,
+    '--modal-surface': palette.modalBackground || surface,
+    '--glass-background': glassBackground,
+    '--glass-border': glassBorder,
+    '--glass-line': glassBorder,
+    '--glass-blur': glassBlur,
+    '--shadow': shadow,
+    '--shadow-color': mode === 'dark' ? 'rgba(0, 0, 0, 0.45)' : 'rgba(24, 32, 44, 0.14)',
+    '--shadow-sm': shadow,
+    '--shadow-md': shadow,
+    '--shadow-lg': shadow,
+    '--shadow-ambient': shadow,
+    '--shadow-glow': `0 0 0 1px ${softAccent}, 0 18px 48px ${softAccent}`,
+    '--hover-elevation': palette.hoverElevation || shadow,
+    '--glow': `0 0 0 1px ${softAccent}, 0 18px 48px ${softAccent}`,
+    '--glass-highlight': `linear-gradient(135deg, ${softAccent}, transparent 52%)`,
+    '--focus-ring': `0 0 0 2px ${accent}, 0 0 0 5px ${softAccent}`,
+    '--chart-grid': `color-mix(in srgb, ${border} 72%, transparent)`,
+
+    // Legacy aliases used throughout the product and landing page.
+    '--theme-primary': palette.primary,
+    '--theme-accent': accent,
+    '--theme-background': background,
+    '--theme-surface': surface,
+    '--theme-surface-alt': surfaceSecondary,
+    '--theme-border': border,
+    '--theme-text': palette.text,
+    '--theme-muted': palette.muted,
+    '--bg-elevated': surface,
+    '--bg-panel': glassBackground,
+    '--bg-panel-solid': surface,
+    '--bg-subtle': surfaceSecondary,
+    '--bg-hover': `color-mix(in srgb, ${surfaceSecondary} 82%, ${palette.primary})`,
+    '--bg-active': `color-mix(in srgb, ${palette.primary} 12%, ${surface})`,
+    '--cm-violet': accent,
+    '--cm-cyan': secondary,
+    '--cm-chart-violet': colors[0],
+    '--cm-chart-cyan': colors[1],
+    '--cm-chart-glow': softAccent,
+    '--cm-public-glass': glassBackground,
+    '--cm-public-glass-strong': surface,
+    '--cm-public-text-glow': palette.text,
+    '--cm-public-preview-bg': surface,
+    '--cm-public-cta-bg': surfaceSecondary,
+    '--cm-public-aside-bg': surface,
+    '--cm-public-pill-bg': softAccent,
+    '--cm-public-pill-color': accent,
+    '--cm-public-violet-border': `color-mix(in srgb, ${accent} 40%, transparent)`,
+    '--cm-public-cta-border': `color-mix(in srgb, ${accent} 40%, transparent)`,
+    '--cm-app-sidebar': palette.sidebarBackground || surface,
+    '--cm-app-topbar': palette.navbarBackground || glassBackground,
+    '--cm-app-surface': surface,
+    '--cm-app-surface-2': surfaceSecondary,
+    '--cm-app-border': border,
+    '--cm-app-border-strong': `color-mix(in srgb, ${border} 64%, ${palette.text})`,
+    '--cm-app-text': palette.text,
+    '--cm-app-muted': palette.muted,
+    '--cm-app-dim': `color-mix(in srgb, ${palette.muted} 76%, ${background})`,
+    '--cm-app-title-gradient': palette.text,
+    '--cm-app-pill': softAccent,
+    '--cm-admin-surface': surface,
+    '--cm-admin-surface-2': surfaceSecondary,
+    '--cm-admin-border': border,
+    '--cm-admin-border-strong': `color-mix(in srgb, ${border} 64%, ${palette.text})`,
+    '--cm-admin-text': palette.text,
+    '--cm-admin-muted': palette.muted,
+    '--cm-admin-dim': `color-mix(in srgb, ${palette.muted} 76%, ${background})`,
+    '--cm-admin-title': palette.text,
+    '--code-bg': surface,
+    '--cm-bg': background,
 
     // Design personality.
     '--design-duration': `${motion.duration || 420}ms`,
     '--design-easing': motion.easing || 'cubic-bezier(0.22, 1, 0.36, 1)',
     '--design-hover-lift': `${motion.hoverLift || -3}px`,
     '--design-reveal': motion.reveal || 'fade',
-    '--design-glass-opacity': String(glass.opacity ?? 0.78),
-
-    // Backwards-compatible aliases consumed across existing components.
-    '--theme-primary': palette.primary,
-    '--theme-accent': palette.accent,
-    '--theme-background': palette.background,
-    '--theme-surface': palette.surface,
-    '--theme-surface-alt': surfaceSecondary,
-    '--theme-border': palette.border,
-    '--theme-text': palette.text,
-    '--theme-muted': palette.muted,
-    '--bg': palette.background,
-    '--bg-elevated': palette.surface,
-    '--bg-panel': glassBackground,
-    '--bg-panel-solid': palette.surface,
-    '--bg-subtle': surfaceSecondary,
-    '--bg-hover': `color-mix(in srgb, ${surfaceSecondary} 82%, ${palette.primary})`,
-    '--bg-active': `color-mix(in srgb, ${palette.primary} 10%, ${palette.surface})`,
-    '--border-strong': `color-mix(in srgb, ${palette.border} 72%, ${palette.text})`,
-    '--text': palette.text,
-    '--text-muted': palette.muted,
-    '--text-dim': `color-mix(in srgb, ${palette.muted} 72%, ${palette.background})`,
-    '--accent': palette.primary,
-    '--accent-strong': palette.accent,
-    '--accent-soft': softPrimary,
-    '--primary-bg': palette.buttonBackground || palette.primary,
-    '--primary-bg-hover': strongPrimary,
-    '--primary-text': palette.buttonText || palette.background,
-    '--glow': `0 0 0 1px ${softPrimary}, 0 18px 48px ${softPrimary}`,
-    '--shadow-ambient': palette.shadow || '0 24px 70px rgba(14, 116, 220, 0.22)',
-    '--shadow-glow': `0 0 0 1px ${softPrimary}, 0 18px 48px ${softPrimary}`,
-    '--glass-highlight': `linear-gradient(135deg, ${softPrimary}, transparent 52%)`,
-    '--accent-gradient': `linear-gradient(135deg, ${palette.primary}, ${palette.accent || palette.secondary})`,
-    '--focus-ring': `0 0 0 3px ${softPrimary}, 0 0 18px ${softPrimary}`,
-    '--chart-grid': `color-mix(in srgb, ${palette.border} 70%, transparent)`
+    '--design-glass-opacity': String(glass.opacity ?? 0.78)
   };
 
   colors.forEach((color, index) => {
@@ -149,38 +212,41 @@ function applyDesign(design, mode) {
   });
   variables['--chart-7'] = colors[Math.min(colors.length - 1, 6)] || colors[0];
 
-  Object.entries(variables).forEach(([key, value]) => style.setProperty(key, value));
+  Object.entries(variables).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) style.setProperty(key, String(value));
+  });
+
   root.dataset.theme = mode;
+  root.dataset.mode = VALID_MODES.includes(preference) ? preference : mode;
   root.dataset.design = design?.preset || FALLBACK_DESIGN.preset;
   root.dataset.designMotion = motion.reveal || 'fade';
   root.dataset.designGlass = identity.style || 'frosted';
   style.colorScheme = mode;
 
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.setAttribute('content', palette.background);
+  if (themeColor) themeColor.setAttribute('content', background);
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return ['dark', 'light', 'system'].includes(stored) ? stored : 'dark';
-    } catch (error) {
-      return 'dark';
-    }
-  });
+  const localDesignKey = useRef(undefined);
+  if (localDesignKey.current === undefined) localDesignKey.current = readStoredDesignKey();
+
+  const [theme, setThemeState] = useState(readStoredMode);
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
-  const [design, setDesign] = useState(null);
+  const [design, setDesign] = useState(() => getBuiltInDesign(localDesignKey.current) || null);
   const [previewDesign, setPreviewDesign] = useState(null);
   const transitionTimer = useRef(null);
 
   const loadDesign = useCallback(async () => {
+    // A locally chosen design wins so a reload restores exactly what the user saw.
+    if (localDesignKey.current) return;
     try {
       const response = await api.get('/design/theme');
-      if (response.data?.success && response.data.data?.tokens) {
+      const next = response.data?.data;
+      if (next?.tokens && next?.preset) {
         setDesign((current) => {
-          if (!current || current.preset !== response.data.data.preset || current.updatedAt !== response.data.data.updatedAt) {
-            return response.data.data;
+          if (!current || current.preset !== next.preset || current.updatedAt !== next.updatedAt) {
+            return { ...next, preset: next.preset, activeTheme: next.preset };
           }
           return current;
         });
@@ -220,8 +286,8 @@ export function ThemeProvider({ children }) {
   const activePreset = activeDesign?.preset || FALLBACK_DESIGN.preset;
 
   useEffect(() => {
-    applyDesign(activeDesign, resolvedTheme);
-  }, [activeDesign, resolvedTheme]);
+    applyDesign(activeDesign, resolvedTheme, theme);
+  }, [activeDesign, resolvedTheme, theme]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
@@ -237,13 +303,20 @@ export function ThemeProvider({ children }) {
   }, [activePreset, resolvedTheme]);
 
   const setTheme = useCallback((nextTheme) => {
-    const value = ['dark', 'light', 'system'].includes(nextTheme) ? nextTheme : 'dark';
+    const value = VALID_MODES.includes(nextTheme) ? nextTheme : 'system';
     setThemeState(value);
-    try {
-      localStorage.setItem(STORAGE_KEY, value);
-    } catch (error) {
-      // Ignore storage failures.
-    }
+    persistValue(STORAGE_KEY, value);
+  }, []);
+
+  /** Apply a built-in design immediately and remember it for the next visit. */
+  const selectDesign = useCallback((key) => {
+    const next = getBuiltInDesign(key);
+    if (!next) return null;
+    localDesignKey.current = next.preset;
+    persistValue(DESIGN_STORAGE_KEY, next.preset);
+    setPreviewDesign(null);
+    setDesign(next);
+    return next;
   }, []);
 
   const startPreview = useCallback((presetDesign) => {
@@ -254,7 +327,11 @@ export function ThemeProvider({ children }) {
   const stopPreview = useCallback(() => setPreviewDesign(null), []);
 
   const publishDesign = useCallback((nextDesign) => {
-    if (nextDesign?.tokens) setDesign(nextDesign);
+    if (nextDesign?.tokens) {
+      localDesignKey.current = nextDesign.preset || nextDesign.activeTheme || null;
+      if (localDesignKey.current) persistValue(DESIGN_STORAGE_KEY, localDesignKey.current);
+      setDesign({ ...nextDesign, preset: nextDesign.preset || nextDesign.activeTheme });
+    }
     setPreviewDesign(null);
   }, []);
 
@@ -267,6 +344,7 @@ export function ThemeProvider({ children }) {
       activeDesign,
       activePreset,
       isPreviewing: Boolean(previewDesign),
+      selectDesign,
       startPreview,
       stopPreview,
       publishDesign,
@@ -280,6 +358,7 @@ export function ThemeProvider({ children }) {
       activeDesign,
       activePreset,
       previewDesign,
+      selectDesign,
       startPreview,
       stopPreview,
       publishDesign,

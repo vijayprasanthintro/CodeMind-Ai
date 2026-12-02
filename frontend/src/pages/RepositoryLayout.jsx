@@ -131,7 +131,7 @@ export default function RepositoryLayout() {
 
   return (
     <div className="repository-shell cm-stagger">
-      <div className="repository-head animated-surface">
+      <div className="repository-head animated-surface soft-hero-surface">
         <AnimatedBackdrop variant="surface" />
         <div className="repository-head-top">
           <Link to="/repositories" className="back-link">
