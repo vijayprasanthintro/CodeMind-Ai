@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -26,6 +26,7 @@ import {
   Users
 } from 'lucide-react';
 import AnimatedBackdrop from '../components/AnimatedBackdrop';
+const HoloCore = React.lazy(() => import('../components/HoloCore'));
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
@@ -42,7 +43,7 @@ import {
   LanguageBarChart,
   RepositoryStatusChart,
   RepositoryStatusLegend
-} from '../components/charts/Charts';
+} from '../components/charts/LazyCharts';
 import { useAuth } from '../context/AuthContext';
 import { adminService } from '../services/adminService';
 import { analyticsService } from '../services/analyticsService';
@@ -340,6 +341,9 @@ export default function Dashboard() {
     <div className="page dashboard-page cm-stagger">
       <div className="dash-hero animated-surface">
         <AnimatedBackdrop variant="hero" particle />
+        <Suspense fallback={null}>
+          <HoloCore variant="mini" />
+        </Suspense>
         <div className="dash-hero-text">
           <span className="eyebrow">Workspace overview</span>
           <h1>

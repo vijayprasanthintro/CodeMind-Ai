@@ -8,37 +8,37 @@ const REFRESH_INTERVAL_MS = 60000;
 const FALLBACK_DESIGN = {
   preset: 'obsidian-glass',
   activeTheme: 'obsidian-glass',
-  label: 'Obsidian Glass',
-  description: 'Deep midnight glass with violet-to-cyan ambient lighting.',
+  label: 'Obsidian Indigo',
+  description: 'Deep obsidian surfaces with indigo-violet accents and cyan highlights.',
   identity: {
-    style: 'Deep midnight glass',
-    animationStyle: 'Slow aurora orbs, glass border glow and staggered page reveals',
-    palette: ['#090c10', '#10151d', '#151b25', '#7c5cff', '#22d3ee']
+    style: 'Obsidian indigo glass',
+    animationStyle: 'Holographic core, layered particle drift and cinematic reveals',
+    palette: ['#07080B', '#151821', '#7C6CFF', '#3DD6F5', '#F5F7FA']
   },
-  glass: { blur: '18px', background: 'rgba(255, 255, 255, 0.06)', border: 'rgba(255, 255, 255, 0.12)' },
-  motion: { duration: 440, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', float: true, glow: true, reveal: 'glass-rise', hoverLift: -2 },
+  glass: { blur: '0px', background: 'rgba(14, 16, 21, 0.96)', border: 'rgba(255, 255, 255, 0.12)' },
+  motion: { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', float: true, glow: false, reveal: 'fade', hoverLift: -2 },
   tokens: {
     dark: {
-      primary: '#7c5cff', accent: '#22d3ee', background: '#090c10', surface: '#10151d', surfaceAlt: '#151b25',
-      border: '#242b36', text: '#e9edf5', muted: '#97a3b6', foreground: '#e9edf5', surfaceSecondary: '#121822',
-      card: 'rgba(255, 255, 255, 0.06)', cardBorder: 'rgba(255, 255, 255, 0.12)', sidebarBackground: '#0b0f15',
-      navbarBackground: 'rgba(9, 12, 16, 0.82)', secondary: '#22d3ee', buttonBackground: '#7c5cff', buttonText: '#ffffff',
-      shadow: '0 22px 60px -28px rgba(0, 0, 0, 0.9)', glassBackground: 'rgba(255, 255, 255, 0.06)',
-      glassBorder: 'rgba(255, 255, 255, 0.12)', glassBlur: '18px',
-      chartSeries: '#7c5cff, #22d3ee, #818cf8, #a78bfa, #34d399, #67e8f9',
-      inputBackground: 'rgba(255, 255, 255, 0.05)', modalBackground: 'rgba(13, 17, 24, 0.92)',
-      hoverElevation: '0 18px 48px -20px rgba(34, 211, 238, 0.3)'
+      primary: '#7C6CFF', accent: '#7C6CFF', background: '#07080B', surface: '#0E1015', surfaceAlt: '#151821',
+      border: '#2A2D36', text: '#F5F7FA', muted: '#A8B0BF', foreground: '#F5F7FA', surfaceSecondary: '#151821',
+      card: '#0E1015', cardBorder: '#2A2D36', sidebarBackground: '#07080B',
+      navbarBackground: '#0E1015', secondary: '#3DD6F5', buttonBackground: '#7C6CFF',
+      buttonText: '#FFFFFF', shadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
+      glassBackground: '#0E1015', glassBorder: '#2A2D36', glassBlur: '0px',
+      chartSeries: '#7C6CFF, #3DD6F5, #9486FF, #60A5FA, #34D399, #A8B0BF',
+      inputBackground: '#151821', modalBackground: '#0E1015',
+      hoverElevation: '0 10px 30px rgba(0, 0, 0, 0.45)'
     },
     light: {
-      primary: '#7c5cff', accent: '#22d3ee', background: '#f4f6fb', surface: '#ffffff', surfaceAlt: '#eef1f8',
-      border: '#dfe3ec', text: '#111827', muted: '#5f6b7f', foreground: '#111827', surfaceSecondary: '#f7f8fc',
-      card: 'rgba(255, 255, 255, 0.72)', cardBorder: 'rgba(9, 12, 16, 0.1)', sidebarBackground: '#f1f3fa',
-      navbarBackground: 'rgba(255, 255, 255, 0.86)', secondary: '#0891b2', buttonBackground: '#7c5cff',
-      buttonText: '#ffffff', shadow: '0 22px 60px -30px rgba(15, 23, 42, 0.28)',
-      glassBackground: 'rgba(255, 255, 255, 0.72)', glassBorder: 'rgba(9, 12, 16, 0.1)', glassBlur: '18px',
-      chartSeries: '#7c5cff, #0891b2, #6366f1, #a78bfa, #10b981, #22d3ee',
-      inputBackground: 'rgba(255, 255, 255, 0.82)', modalBackground: 'rgba(255, 255, 255, 0.94)',
-      hoverElevation: '0 18px 42px -22px rgba(124, 92, 255, 0.24)'
+      primary: '#5B4BD6', accent: '#7C6CFF', background: '#F5F6FA', surface: '#FFFFFF', surfaceAlt: '#EEF0F7',
+      border: '#D7DBE6', text: '#111420', muted: '#5F6678', foreground: '#111420', surfaceSecondary: '#F0F2F8',
+      card: 'rgba(255, 255, 255, 0.92)', cardBorder: 'rgba(124, 108, 255, 0.18)', sidebarBackground: '#F5F6FA',
+      navbarBackground: 'rgba(255, 255, 255, 0.88)', secondary: '#0EA5C6', buttonBackground: '#5B4BD6',
+      buttonText: '#FFFFFF', shadow: '0 10px 30px rgba(15, 18, 30, 0.12)',
+      glassBackground: 'rgba(255, 255, 255, 0.9)', glassBorder: 'rgba(124, 108, 255, 0.18)', glassBlur: '0px',
+      chartSeries: '#5B4BD6, #0EA5C6, #7C6CFF, #2563EB, #059669, #64748B',
+      inputBackground: '#FFFFFF', modalBackground: '#FFFFFF',
+      hoverElevation: '0 10px 30px rgba(15, 18, 30, 0.12)'
     }
   }
 };
@@ -51,7 +51,7 @@ function getSystemTheme() {
 function chartColors(palette) {
   const raw = typeof palette === 'string'
     ? palette.split(',')
-    : ['#38bdf8', '#22d3ee', '#60a5fa', '#818cf8', '#34d399', '#93c5fd'];
+    : ['#7C6CFF', '#3DD6F5', '#9486FF', '#60A5FA', '#34D399', '#A8B0BF'];
   const colors = raw.map((value) => String(value).trim()).filter(Boolean).slice(0, 6);
   while (colors.length < 6) colors.push(colors[colors.length % Math.max(colors.length, 1)] || '#8a97a4');
   return colors;

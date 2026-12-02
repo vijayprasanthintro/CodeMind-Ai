@@ -17,23 +17,23 @@ describe('Platform design APIs', () => {
     expect(response.body.data).toMatchObject({
       preset: 'obsidian-glass',
       activeTheme: 'obsidian-glass',
-      label: 'Obsidian Glass',
+      label: 'Obsidian Indigo',
       updatedAt: null
     });
-    expect(response.body.data.identity.style).toBe('Deep midnight-navy glass');
+    expect(response.body.data.identity.style).toBe('Obsidian indigo glass');
     expect(response.body.data.glass.blur).toBeTruthy();
     expect(response.body.data.motion.animationStyle || response.body.data.motion.reveal).toBeTruthy();
     expect(response.body.data.tokens.dark).toMatchObject({
-      primary: '#38bdf8',
-      background: '#030712',
-      text: '#e8f2ff',
+      primary: '#7C6CFF',
+      background: '#07080B',
+      text: '#F5F7FA',
       chartSeries: expect.any(String),
-      glassBlur: '22px',
-      sidebarBackground: '#050a14'
+      glassBlur: '0px',
+      sidebarBackground: '#07080B'
     });
     expect(response.body.data.tokens.light).toMatchObject({
-      primary: '#0284c7',
-      background: '#f4f9ff'
+      primary: '#5B4BD6',
+      background: '#F5F6FA'
     });
     expect(response.body.data.presets).toBeUndefined();
     expect(response.body.data.modes).toBeUndefined();
@@ -61,7 +61,7 @@ describe('Platform design APIs', () => {
       expect(preset.glass.blur).toBeTruthy();
       expect(preset.motion.duration).toBeGreaterThan(0);
       for (const mode of ['dark', 'light']) {
-        expect(preset.tokens[mode].background).toMatch(/^#[0-9a-f]{6}$/);
+        expect(preset.tokens[mode].background).toMatch(/^#[0-9a-f]{6}$/i);
         expect(preset.tokens[mode].chartSeries).toBeTruthy();
         expect(preset.tokens[mode].sidebarBackground).toBeTruthy();
       }
@@ -94,7 +94,7 @@ describe('Platform design APIs', () => {
       .send({
         preset: 'crystal-white',
         mode: 'dark',
-        tokens: { primary: '#123456', accent: '#ABCDEF' }
+        tokens: { primary: '#123456', accent: '#abcdef' }
       });
     expect(patched.status).toBe(200);
     expect(patched.body.data.theme.tokens.dark).toMatchObject({ primary: '#123456', accent: '#abcdef' });
@@ -118,8 +118,8 @@ describe('Platform design APIs', () => {
 
     const reset = await request(app).post('/api/admin/design/reset').set(admin.auth);
     expect(reset.status).toBe(200);
-    expect(reset.body.data.theme).toMatchObject({ preset: 'obsidian-glass', label: 'Obsidian Glass' });
-    expect(reset.body.data.theme.tokens.dark.primary).toBe('#38bdf8');
+    expect(reset.body.data.theme).toMatchObject({ preset: 'obsidian-glass', label: 'Obsidian Indigo' });
+    expect(reset.body.data.theme.tokens.dark.primary).toBe('#7C6CFF');
     expect(await PlatformTheme.countDocuments()).toBe(0);
 
     const logs = await request(app).get('/api/admin/audit-logs').set(admin.auth);
@@ -173,7 +173,7 @@ describe('Platform design APIs', () => {
     const response = await request(app).get('/api/design/theme');
     expect(response.status).toBe(200);
     expect(response.body.data.preset).toBe('obsidian-glass');
-    expect(response.body.data.label).toBe('Obsidian Glass');
+    expect(response.body.data.label).toBe('Obsidian Indigo');
     expect(response.body.data.tokens.dark.primary).toBe('#123456');
   });
 });

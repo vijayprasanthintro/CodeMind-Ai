@@ -137,9 +137,9 @@ export default function AdminSettings() {
           <tbody>
             {ENDPOINTS.map(([method, endpoint, purpose]) => (
               <tr key={`${method}-${endpoint}`}>
-                <td><Badge tone={method === 'GET' ? 'info' : 'warning'}>{method}</Badge></td>
-                <td><code>{endpoint}</code></td>
-                <td className="muted-text">{purpose}</td>
+                <td data-label="Method"><Badge tone={method === 'GET' ? 'info' : 'warning'}>{method}</Badge></td>
+                <td data-label="Endpoint"><code>{endpoint}</code></td>
+                <td data-label="Purpose" className="muted-text">{purpose}</td>
               </tr>
             ))}
           </tbody>

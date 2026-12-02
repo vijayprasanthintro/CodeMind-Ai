@@ -9,49 +9,48 @@ export const STATUS_META = {
 };
 
 export const LAYER_META = {
-  frontend: { label: 'Frontend', color: '#1f2937' },
-  backend: { label: 'Backend', color: '#475569' },
-  database: { label: 'Data', color: '#0f766e' },
-  shared: { label: 'Shared', color: '#047857' },
-  docs: { label: 'Docs', color: '#b45309' },
-  config: { label: 'Config', color: '#8a929e' },
-  other: { label: 'Other', color: '#64748b' }
+  frontend: { label: 'Frontend', color: '#7C6CFF' },
+  backend: { label: 'Backend', color: '#3DD6F5' },
+  database: { label: 'Data', color: '#60A5FA' },
+  shared: { label: 'Shared', color: '#9486FF' },
+  docs: { label: 'Docs', color: '#A8B0BF' },
+  config: { label: 'Config', color: '#6F7788' },
+  other: { label: 'Other', color: '#A8B0BF' }
 };
 
-/* Muted, professional data colours. Kept deliberately desaturated so
-   charts and graphs read as enterprise analytics rather than decoration. */
+/* Data colors aligned to the single indigo-violet identity. */
 export const LANGUAGE_COLORS = {
-  javascript: '#a16207',
-  typescript: '#1e3a5f',
-  json: '#6b7280',
-  markdown: '#475569',
-  css: '#0f766e',
-  scss: '#92400e',
-  less: '#92400e',
-  html: '#9a3412',
-  python: '#1e3a5f',
-  java: '#92400e',
-  kotlin: '#475569',
-  go: '#0f766e',
-  ruby: '#991b1b',
-  php: '#334155',
-  csharp: '#0f766e',
-  cpp: '#1e3a5f',
-  c: '#1e3a5f',
-  rust: '#7c2d12',
-  swift: '#b45309',
-  vue: '#047857',
-  svelte: '#9a3412',
-  sql: '#a16207',
-  graphql: '#b45309',
-  yaml: '#7f1d1d',
-  toml: '#7c2d12',
-  shell: '#3f6212',
-  dotenv: '#a16207',
-  text: '#8a929e'
+  javascript: '#7C6CFF',
+  typescript: '#60A5FA',
+  json: '#A8B0BF',
+  markdown: '#9486FF',
+  css: '#3DD6F5',
+  scss: '#9486FF',
+  less: '#9486FF',
+  html: '#F87171',
+  python: '#60A5FA',
+  java: '#9486FF',
+  kotlin: '#A8B0BF',
+  go: '#3DD6F5',
+  ruby: '#F87171',
+  php: '#9486FF',
+  csharp: '#34D399',
+  cpp: '#60A5FA',
+  c: '#60A5FA',
+  rust: '#F87171',
+  swift: '#9486FF',
+  vue: '#34D399',
+  svelte: '#F87171',
+  sql: '#7C6CFF',
+  graphql: '#9486FF',
+  yaml: '#A8B0BF',
+  toml: '#A8B0BF',
+  shell: '#34D399',
+  dotenv: '#7C6CFF',
+  text: '#A8B0BF'
 };
 
-export const CHART_COLORS = ['#1f2937', '#475569', '#0f766e', '#b45309', '#7f1d1d', '#64748b'];
+export const CHART_COLORS = ['#7C6CFF', '#3DD6F5', '#9486FF', '#60A5FA', '#34D399', '#A8B0BF'];
 
 export const SUGGESTED_QUESTIONS = [
   'Explain the entire project and how the main pieces fit together.',

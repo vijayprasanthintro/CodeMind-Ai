@@ -25,6 +25,7 @@ import { settingsService } from '../services/settingsService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useDebounce } from '../hooks/useDebounce';
 import { formatDateTime, formatNumber, getErrorMessage } from '../utils/format';
 
 export default function GitHub() {
@@ -40,6 +41,7 @@ export default function GitHub() {
   const [reposLoading, setReposLoading] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 220);
   const [visibility, setVisibility] = useState('all');
   const [selected, setSelected] = useState(null);
   const [token, setToken] = useState('');
@@ -157,7 +159,7 @@ export default function GitHub() {
   };
 
   const filteredRepos = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = debouncedQuery.trim().toLowerCase();
     return repos.filter((repository) => {
       if (visibility === 'private' && !repository.private) return false;
       if (visibility === 'public' && repository.private) return false;
@@ -168,7 +170,7 @@ export default function GitHub() {
         (repository.language || '').toLowerCase().includes(needle)
       );
     });
-  }, [repos, query, visibility]);
+  }, [repos, debouncedQuery, visibility]);
 
   if (loading) {
     return (

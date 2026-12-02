@@ -36,6 +36,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setSettings(null);
       setToken(null);
+      if (force) throw error;
       return null;
     } finally {
       setLoading(false);
@@ -64,7 +65,11 @@ export function AuthProvider({ children }) {
       const data = await authService.login({ email, password, rememberMe });
       setStoredToken(data.token, rememberMe);
       setToken(data.token);
-      await bootstrap();
+      setUser(data.user);
+      setSettings(null);
+      setAiConfigured(false);
+      setGithubConnected(false);
+      setLoading(false);
       return data;
     },
     [bootstrap]
@@ -75,7 +80,11 @@ export function AuthProvider({ children }) {
       const data = await authService.register(payload);
       setStoredToken(data.token, true);
       setToken(data.token);
-      await bootstrap();
+      setUser(data.user);
+      setSettings(null);
+      setAiConfigured(false);
+      setGithubConnected(false);
+      setLoading(false);
       return data;
     },
     [bootstrap]

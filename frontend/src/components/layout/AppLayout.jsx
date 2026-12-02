@@ -1,12 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, FolderGit2, Search } from 'lucide-react';
+import { pageVariants } from '../ui/motion';
+import { PageLoader } from '../ui/Skeleton';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import Modal from '../ui/Modal';
 import { repositoryService } from '../../services/repositoryService';
 import { useAuth } from '../../context/AuthContext';
 import { formatRelativeTime } from '../../utils/format';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const QUICK_LINKS = [
   { label: 'Dashboard', to: '/dashboard' },
@@ -21,11 +25,31 @@ const QUICK_LINKS = [
   { label: 'Settings', to: '/settings' }
 ];
 
+function PageTransition({ children }) {
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={pathname}
+        className="route-view"
+        variants={reduceMotion ? undefined : pageVariants}
+        initial={reduceMotion ? false : 'hidden'}
+        animate={reduceMotion ? false : 'show'}
+        exit={reduceMotion ? false : 'exit'}
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [repositories, setRepositories] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 180);
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -72,7 +96,7 @@ export default function AppLayout() {
   );
 
   const results = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = debouncedQuery.trim().toLowerCase();
     const repos = needle
       ? repositories.filter(
           (repository) =>
@@ -84,7 +108,7 @@ export default function AppLayout() {
       ? quickLinks.filter((link) => link.label.toLowerCase().includes(needle))
       : quickLinks;
     return { repos: repos.slice(0, 8), links: links.slice(0, 5) };
-  }, [query, repositories, quickLinks]);
+  }, [debouncedQuery, repositories, quickLinks]);
 
   const go = (to) => {
     setSearchOpen(false);
@@ -98,7 +122,11 @@ export default function AppLayout() {
       <div className="app-main">
         <Topbar onMenu={() => setSidebarOpen(true)} onSearch={() => setSearchOpen(true)} />
         <main className="app-content">
-          <Outlet context={{ repositories, refreshRepositories: loadRepositories }} />
+          <PageTransition>
+            <Suspense fallback={<PageLoader label="Loading page" />}>
+              <Outlet context={{ repositories, refreshRepositories: loadRepositories }} />
+            </Suspense>
+          </PageTransition>
         </main>
       </div>
 

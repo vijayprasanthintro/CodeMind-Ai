@@ -1,38 +1,38 @@
-import React, { Suspense, useEffect } from 'react';
-import { Route, Routes, useLocation, Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import React, { Suspense, useEffect, useRef } from 'react';
+import { Route, Routes, useLocation, useNavigationType, Link } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
-import Landing from './pages/Landing';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import Dashboard from './pages/Dashboard';
-import Repositories from './pages/Repositories';
-import NewRepository from './pages/NewRepository';
-import RepositoryLayout from './pages/RepositoryLayout';
-import RepositoryOverview from './pages/repository/Overview';
-import CodeExplorer from './pages/repository/CodeExplorer';
-import Chat from './pages/repository/Chat';
-import Architecture from './pages/repository/Architecture';
-import Relationships from './pages/repository/Relationships';
-import Tests from './pages/repository/Tests';
-import Conversations from './pages/Conversations';
-import Settings from './pages/Settings';
-import ActivityPage from './pages/Activity';
-import GitHub from './pages/GitHub';
-import WorkspaceAnalytics from './pages/WorkspaceAnalytics';
-import Profile from './pages/Profile';
 import AuroraBackground from './components/AuroraBackground';
-import ParticleWave from './components/ParticleWave';
-import { pageVariants } from './components/ui/motion';
 import EmptyState from './components/ui/EmptyState';
 import ErrorBoundary from './components/ErrorBoundary';
 import AdminRoute from './components/AdminRoute';
 import AdminLayout from './pages/admin/AdminLayout';
 import { PageLoader } from './components/ui/Skeleton';
+import PointerGlow from './components/PointerGlow';
+
+const Landing = React.lazy(() => import('./pages/Landing'));
+const Login = React.lazy(() => import('./pages/Login'));
+const Register = React.lazy(() => import('./pages/Register'));
+const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = React.lazy(() => import('./pages/ResetPassword'));
+const ParticleWave = React.lazy(() => import('./components/ParticleWave'));
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
+const Repositories = React.lazy(() => import('./pages/Repositories'));
+const NewRepository = React.lazy(() => import('./pages/NewRepository'));
+const RepositoryLayout = React.lazy(() => import('./pages/RepositoryLayout'));
+const RepositoryOverview = React.lazy(() => import('./pages/repository/Overview'));
+const CodeExplorer = React.lazy(() => import('./pages/repository/CodeExplorer'));
+const Chat = React.lazy(() => import('./pages/repository/Chat'));
+const Architecture = React.lazy(() => import('./pages/repository/Architecture'));
+const Relationships = React.lazy(() => import('./pages/repository/Relationships'));
+const Tests = React.lazy(() => import('./pages/repository/Tests'));
+const Conversations = React.lazy(() => import('./pages/Conversations'));
+const Settings = React.lazy(() => import('./pages/Settings'));
+const ActivityPage = React.lazy(() => import('./pages/Activity'));
+const GitHub = React.lazy(() => import('./pages/GitHub'));
+const WorkspaceAnalytics = React.lazy(() => import('./pages/WorkspaceAnalytics'));
+const Profile = React.lazy(() => import('./pages/Profile'));
 
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminUsers = React.lazy(() => import('./pages/admin/AdminUsers'));
@@ -43,13 +43,48 @@ const AdminActivity = React.lazy(() => import('./pages/admin/AdminActivity'));
 const AdminDesign = React.lazy(() => import('./pages/admin/AdminDesign'));
 const AdminSettings = React.lazy(() => import('./pages/admin/AdminSettings'));
 
+const SCROLL_STORE_KEY = 'cm_scroll_positions';
+
+function readScrollStore() {
+  try {
+    return JSON.parse(sessionStorage.getItem(SCROLL_STORE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const previousKey = useRef(location.key);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     const content = document.querySelector('.app-content');
-    if (content) content.scrollTop = 0;
-  }, [pathname]);
+    const store = readScrollStore();
+
+    if (navigationType === 'POP') {
+      const saved = store[location.key];
+      if (content && typeof saved === 'number') {
+        content.scrollTop = saved;
+      } else {
+        if (content) content.scrollTop = 0;
+        window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+      }
+    } else {
+      const previousScroll = content ? content.scrollTop : window.scrollY;
+      store[previousKey.current] = previousScroll;
+      try {
+        sessionStorage.setItem(SCROLL_STORE_KEY, JSON.stringify(store));
+      } catch {
+        // Storage may be unavailable; scroll reset still applies.
+      }
+      if (content) content.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    }
+
+    previousKey.current = location.key;
+  }, [location.key, location.pathname, navigationType]);
+
   return null;
 }
 
@@ -72,25 +107,35 @@ function NotFound() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const reduceMotion = useReducedMotion();
+  const showGlobalWave = pathname === '/';
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const updateMotion = () => {
+      root.dataset.motion = document.visibilityState === 'hidden' ? 'paused' : 'running';
+    };
+
+    updateMotion();
+    document.addEventListener('visibilitychange', updateMotion);
+    return () => {
+      document.removeEventListener('visibilitychange', updateMotion);
+      delete root.dataset.motion;
+    };
+  }, []);
 
   return (
     <>
       <AuroraBackground />
-      <ParticleWave className="particle-wave--global" />
+      {showGlobalWave ? (
+        <Suspense fallback={null}>
+          <ParticleWave className="particle-wave--global" />
+        </Suspense>
+      ) : null}
+      <PointerGlow />
       <ScrollToTop />
       <ErrorBoundary>
         <Suspense fallback={<PageLoader label="Loading page" />}>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={pathname}
-              className="route-view"
-              variants={reduceMotion ? undefined : pageVariants}
-              initial={reduceMotion ? false : 'hidden'}
-              animate={reduceMotion ? false : 'show'}
-              exit={reduceMotion ? false : 'exit'}
-            >
-              <Routes>
+          <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -144,8 +189,6 @@ export default function App() {
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
-            </motion.div>
-          </AnimatePresence>
         </Suspense>
       </ErrorBoundary>
     </>

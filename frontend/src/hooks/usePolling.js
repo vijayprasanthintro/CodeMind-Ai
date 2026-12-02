@@ -13,6 +13,7 @@ export function usePolling(callback, delay = 3000, enabled = true) {
 
     const tick = async () => {
       if (inFlightRef.current) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
       inFlightRef.current = true;
       try {
         await callbackRef.current();

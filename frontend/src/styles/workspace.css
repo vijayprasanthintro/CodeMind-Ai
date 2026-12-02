@@ -191,7 +191,7 @@
   gap: 8px;
   padding: 8px 12px;
   border-radius: 9px;
-  border: 1px solid rgba(31, 41, 55, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   background: var(--accent-soft);
   color: var(--text-muted);
   font-size: 11.5px;
@@ -231,8 +231,8 @@
 .explain-panel {
   padding: 16px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(31, 41, 55, 0.28);
-  background: linear-gradient(140deg, rgba(31, 41, 55, 0.08), transparent 60%), var(--bg-panel);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.08), transparent 60%), var(--bg-panel);
   animation: fade-up 0.25s ease;
 }
 
@@ -475,7 +475,7 @@
 
 .chat-conversation.active {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px rgba(31, 41, 55, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
 .chat-conversation-icon {
@@ -646,14 +646,14 @@
 
 .chat-message.assistant .chat-avatar {
   background: var(--accent-soft);
-  border-color: rgba(31, 41, 55, 0.24);
+  border-color: rgba(255, 255, 255, 0.24);
   color: var(--accent);
 }
 
 .chat-message.user .chat-avatar {
   background: linear-gradient(135deg, var(--accent), var(--violet));
   border-color: transparent;
-  color: #fff;
+  color: #F5F7FA;
 }
 
 .chat-bubble {
@@ -670,8 +670,8 @@
 
 .chat-message.user .chat-bubble {
   border-top-right-radius: 4px;
-  background: linear-gradient(135deg, rgba(31, 41, 55, 0.18), rgba(51, 65, 85, 0.12));
-  border-color: rgba(31, 41, 55, 0.3);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.12));
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 .chat-bubble-head {
@@ -844,7 +844,7 @@
   border: 0;
   border-radius: 9px;
   background: linear-gradient(135deg, var(--accent), var(--violet));
-  color: #fff;
+  color: #F5F7FA;
   flex-shrink: 0;
   transition: opacity 0.16s ease, transform 0.16s ease;
 }
@@ -1039,14 +1039,14 @@
 }
 
 .method-post {
-  background: rgba(31, 41, 55, 0.14);
-  color: #475569;
+  background: rgba(255, 255, 255, 0.14);
+  color: #1B1F2A;
 }
 
 .method-put,
 .method-patch {
-  background: rgba(251, 191, 36, 0.12);
-  color: #fbbf24;
+  background: rgba(124, 108, 255, 0.12);
+  color: #7C6CFF;
 }
 
 .method-delete {
@@ -1055,20 +1055,20 @@
 }
 
 :root[data-theme='light'] .method-get {
-  color: #047857;
+  color: #34D399;
 }
 
 :root[data-theme='light'] .method-post {
-  color: #334155;
+  color: #1B1F2A;
 }
 
 :root[data-theme='light'] .method-put,
 :root[data-theme='light'] .method-patch {
-  color: #92400e;
+  color: #7C6CFF;
 }
 
 :root[data-theme='light'] .method-delete {
-  color: #b91c1c;
+  color: #F87171;
 }
 
 .model-grid {
@@ -1600,7 +1600,7 @@
 .tests-file.selected {
   background: var(--accent-soft);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px rgba(31, 41, 55, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .tests-file svg {
@@ -1997,39 +1997,39 @@
 }
 
 .theme-dark {
-  background: #0b1220;
+  background: #0E1015;
 }
 
 .theme-dark i:first-child {
-  background: #1e293b;
+  background: #1B1F2A;
 }
 
 .theme-dark i:last-child {
-  background: #334155;
+  background: #1B1F2A;
 }
 
 .theme-light {
-  background: #f8fafc;
+  background: #F5F7FA;
 }
 
 .theme-light i:first-child {
-  background: #e2e8f0;
+  background: #F5F7FA;
 }
 
 .theme-light i:last-child {
-  background: #cbd5e1;
+  background: #A8B0BF;
 }
 
 .theme-system {
-  background: linear-gradient(120deg, #0b1220 50%, #f8fafc 50%);
+  background: linear-gradient(120deg, #0E1015 50%, #F5F7FA 50%);
 }
 
 .theme-system i:first-child {
-  background: #334155;
+  background: #1B1F2A;
 }
 
 .theme-system i:last-child {
-  background: #cbd5e1;
+  background: #A8B0BF;
 }
 
 .github-status {
@@ -2349,7 +2349,7 @@
 
 .github-repo.selected {
   background: var(--accent-soft);
-  border-color: rgba(31, 41, 55, 0.3);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 .github-repo-icon {

@@ -17,7 +17,7 @@ import {
   XCircle
 } from 'lucide-react';
 import StatCard from '../../components/ui/StatCard';
-import { FileSizeBarChart, LanguageDonut } from '../../components/charts/Charts';
+import { FileSizeBarChart, LanguageDonut } from '../../components/charts/LazyCharts';
 import IndexingProgress from '../../components/ui/IndexingProgress';
 import ProgressBar from '../../components/ui/ProgressBar';
 import Button from '../../components/ui/Button';

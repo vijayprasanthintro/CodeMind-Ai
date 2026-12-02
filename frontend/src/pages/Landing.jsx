@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -23,6 +23,9 @@ import {
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import AnimatedBackdrop from '../components/AnimatedBackdrop';
+const HoloCore = React.lazy(() => import('../components/HoloCore'));
+import Reveal from '../components/Reveal';
+import TiltCard from '../components/TiltCard';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -114,6 +117,9 @@ export default function Landing() {
 
       <section className="hero animated-surface">
         <AnimatedBackdrop />
+        <Suspense fallback={null}>
+          <HoloCore />
+        </Suspense>
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="hero-inner cm-stagger">
@@ -227,56 +233,58 @@ export default function Landing() {
       </section>
 
       <section className="landing-section" id="features">
-        <div className="section-heading">
+        <Reveal className="section-heading">
           <span className="eyebrow">Everything in one workspace</span>
           <h2>Built for real repositories, not demo snippets</h2>
           <p>
             Every feature runs against the files you actually indexed. Nothing is mocked, and nothing is invented
             when the model cannot ground an answer.
           </p>
-        </div>
-        <div className="feature-grid cm-stagger">
-          {FEATURES.map((feature) => (
-            <article key={feature.title} className="feature-card">
-              <span className="feature-icon">
-                <feature.icon size={20} />
-              </span>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-              <ul>
-                {feature.points.map((point) => (
-                  <li key={point}>
-                    <CheckCircle2 size={13} />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </article>
+        </Reveal>
+        <div className="feature-grid">
+          {FEATURES.map((feature, index) => (
+            <Reveal key={feature.title} delay={index * 60}>
+              <TiltCard className="feature-card">
+                <span className="feature-icon">
+                  <feature.icon size={20} />
+                </span>
+                <h3>{feature.title}</h3>
+                <p>{feature.description}</p>
+                <ul>
+                  {feature.points.map((point) => (
+                    <li key={point}>
+                      <CheckCircle2 size={13} />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </TiltCard>
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section className="landing-section landing-how" id="how">
-        <div className="section-heading">
+        <Reveal className="section-heading">
           <span className="eyebrow">How it works</span>
           <h2>Three steps from archive to insight</h2>
-        </div>
-        <div className="steps cm-stagger">
+        </Reveal>
+        <div className="steps">
           {STEPS.map((step, index) => (
-            <div key={step.title} className="step-card">
+            <Reveal key={step.title} delay={index * 90} className="step-card">
               <span className="step-number">0{index + 1}</span>
               <span className="step-icon">
                 <step.icon size={20} />
               </span>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section className="landing-section landing-security" id="security">
-        <div className="security-card">
+        <Reveal className="security-card">
           <div className="security-text">
             <span className="eyebrow">
               <Lock size={13} /> Security first
@@ -323,11 +331,11 @@ export default function Landing() {
               <strong>Sandboxed + normalised</strong>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <section className="landing-cta">
-        <div className="landing-cta-inner">
+        <Reveal className="landing-cta-inner">
           <h2>Point CodeMind at your codebase</h2>
           <p>Create an account, upload a ZIP or connect GitHub, and get your first grounded answer in minutes.</p>
           <div className="hero-actions">
@@ -339,7 +347,7 @@ export default function Landing() {
               Sign in
             </Link>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <footer className="landing-footer">

@@ -155,11 +155,11 @@ export default function AdminActivity() {
                 <tbody>
                   {auditData.logs.map((log) => (
                     <tr key={log._id}>
-                      <td><Badge tone="violet">{log.action}</Badge></td>
-                      <td>{log.admin?.email || 'System'}</td>
-                      <td>{log.targetUser?.email || '—'}</td>
-                      <td>{log.summary || '—'}</td>
-                      <td>{formatDateTime(log.createdAt)}</td>
+                      <td data-label="Action"><Badge tone="violet">{log.action}</Badge></td>
+                      <td data-label="Administrator">{log.admin?.email || 'System'}</td>
+                      <td data-label="Target">{log.targetUser?.email || '—'}</td>
+                      <td data-label="Summary">{log.summary || '—'}</td>
+                      <td data-label="Time">{formatDateTime(log.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>

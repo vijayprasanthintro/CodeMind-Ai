@@ -9,7 +9,7 @@ import {
   AnalyticsLanguageChart,
   AnalyticsRepositorySizeChart,
   AnalyticsUsageTrendChart
-} from '../components/charts/Charts';
+} from '../components/charts/LazyCharts';
 import { analyticsService } from '../services/analyticsService';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatDate, formatNumber, getErrorMessage } from '../utils/format';

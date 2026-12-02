@@ -28,6 +28,7 @@ import { useToast } from '../context/ToastContext';
 import { repositoryService } from '../services/repositoryService';
 import { githubService } from '../services/githubService';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useDebounce } from '../hooks/useDebounce';
 import { formatBytes, formatNumber, getErrorMessage } from '../utils/format';
 
 const TABS = [
@@ -64,6 +65,7 @@ export default function NewRepository() {
   const [oauthConfigured, setOauthConfigured] = useState(false);
   const [connectingGithub, setConnectingGithub] = useState(false);
   const [repoSearch, setRepoSearch] = useState('');
+  const debouncedRepoSearch = useDebounce(repoSearch, 220);
   const [selectedRepo, setSelectedRepo] = useState(null);
 
   useDocumentTitle('Add repository');
@@ -136,14 +138,14 @@ export default function NewRepository() {
   };
 
   const filteredRepos = useMemo(() => {
-    const needle = repoSearch.trim().toLowerCase();
+    const needle = debouncedRepoSearch.trim().toLowerCase();
     if (!needle) return repos;
     return repos.filter(
       (repository) =>
         repository.fullName.toLowerCase().includes(needle) ||
         (repository.description || '').toLowerCase().includes(needle)
     );
-  }, [repos, repoSearch]);
+  }, [repos, debouncedRepoSearch]);
 
   const submitZip = async (event) => {
     event.preventDefault();

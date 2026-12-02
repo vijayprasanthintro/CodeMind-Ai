@@ -139,7 +139,7 @@
     position: fixed;
     inset: 0;
     z-index: 39;
-    background: rgba(3, 7, 18, 0.6);
+    background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(3px);
     animation: fade-in 0.18s ease;
   }
@@ -263,7 +263,7 @@
     overflow-x: auto;
     padding: 10px;
     border-right: 0;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    border-bottom: 1px solid rgba(168, 176, 191, 0.1);
   }
 
   .preview-side-item {

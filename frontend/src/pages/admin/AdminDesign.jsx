@@ -10,6 +10,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   Sparkles
 } from 'lucide-react';
 import { designService } from '../../services/designService';
@@ -20,7 +21,7 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
-import { SkeletonCard } from '../../components/ui/Skeleton';
+import { useDebounce } from '../../hooks/useDebounce';
 import '../../styles/design-studio.css';
 
 const TOKEN_FIELDS = [
@@ -145,6 +146,8 @@ export default function AdminDesign() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const debouncedCatalogQuery = useDebounce(catalogQuery, 200);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -169,6 +172,15 @@ export default function AdminDesign() {
   const presets = theme?.presets || [];
   const selectedPreset = presets.find((preset) => preset.key === selectedKey) || null;
   const activeLabel = design?.label || 'Default platform theme';
+  const visiblePresets = useMemo(() => {
+    const needle = debouncedCatalogQuery.trim().toLowerCase();
+    if (!needle) return presets;
+    return presets.filter((preset) =>
+      [preset.label, preset.description, preset.identity?.surfaceStyle, preset.identity?.navigation]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(needle))
+    );
+  }, [presets, debouncedCatalogQuery]);
 
   const selectPreset = useCallback((preset) => {
     setSelectedKey(preset.key);
@@ -243,7 +255,23 @@ export default function AdminDesign() {
   );
 
   if (loading) {
-    return <div className="admin-grid"><SkeletonCard lines={6} /><SkeletonCard lines={6} /></div>;
+    return (
+      <div className="admin-section design-studio studio-loading" aria-busy="true" aria-label="Loading Design Studio">
+        <div className="studio-loading-head">
+          <span className="skeleton studio-loading-title" />
+          <span className="skeleton studio-loading-subtitle" />
+        </div>
+        <div className="studio-preset-grid">
+          {[0, 1, 2, 3].map((item) => (
+            <div key={item} className="admin-card studio-loading-card">
+              <span className="skeleton studio-loading-preview" />
+              <span className="skeleton studio-loading-line" />
+              <span className="skeleton studio-loading-line is-short" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (!theme || presets.length !== 4) {
@@ -293,11 +321,23 @@ export default function AdminDesign() {
           </div>
         </div>
 
-        <div className="studio-preset-grid">
-          {presets.map((preset) => {
-            const isSelected = selectedKey === preset.key;
-            const isActive = activePreset === preset.key;
-            return (
+        <label className="studio-search">
+          <Search size={16} />
+          <input
+            type="search"
+            value={catalogQuery}
+            onChange={(event) => setCatalogQuery(event.target.value)}
+            placeholder="Search design identities…"
+            aria-label="Search design identities"
+          />
+        </label>
+
+        {visiblePresets.length ? (
+          <div className="studio-preset-grid">
+            {visiblePresets.map((preset) => {
+              const isSelected = selectedKey === preset.key;
+              const isActive = activePreset === preset.key;
+              return (
               <button
                 type="button"
                 key={preset.key}
@@ -330,7 +370,10 @@ export default function AdminDesign() {
               </button>
             );
           })}
-        </div>
+          </div>
+        ) : (
+          <p className="studio-empty">No design identities match “{catalogQuery}”.</p>
+        )}
       </section>
 
       {selectedPreview ? (

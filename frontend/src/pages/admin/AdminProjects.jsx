@@ -90,20 +90,20 @@ export default function AdminProjects() {
             <tbody>
               {data.projects.map((project) => (
                 <tr key={project.id}>
-                  <td>
+                  <td data-label="Project">
                     <strong>{project.name}</strong>
                     {project.githubName ? <small className="muted-text"> {project.githubName}</small> : null}
                     {project.errorMessage ? <small className="muted-text"> {project.errorMessage}</small> : null}
                   </td>
-                  <td>{project.owner?.name || project.owner?.email || '—'}</td>
-                  <td>{project.source === 'github' ? 'GitHub' : 'ZIP'}</td>
-                  <td>
+                  <td data-label="Owner">{project.owner?.name || project.owner?.email || '—'}</td>
+                  <td data-label="Source">{project.source === 'github' ? 'GitHub' : 'ZIP'}</td>
+                  <td data-label="Status">
                     <Badge tone={project.status === 'ready' ? 'success' : project.status === 'failed' ? 'danger' : 'warning'}>
                       {project.status}
                     </Badge>
                   </td>
-                  <td>{formatNumber(project.fileCount)}</td>
-                  <td>{formatDate(project.createdAt)}</td>
+                  <td data-label="Files">{formatNumber(project.fileCount)}</td>
+                  <td data-label="Created">{formatDate(project.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

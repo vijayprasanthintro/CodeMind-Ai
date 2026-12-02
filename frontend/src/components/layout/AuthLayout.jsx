@@ -1,14 +1,19 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Sparkles } from 'lucide-react';
 import Logo from '../Logo';
 import AnimatedBackdrop from '../AnimatedBackdrop';
+
+const HoloCore = React.lazy(() => import('../HoloCore'));
 
 export default function AuthLayout({ title, subtitle, children, footer, backTo = '/' }) {
   return (
     <div className="auth-shell">
       <aside className="auth-aside animated-surface">
         <AnimatedBackdrop variant="compact" particle />
+        <Suspense fallback={null}>
+          <HoloCore variant="mini" />
+        </Suspense>
         <div className="auth-aside-glow" aria-hidden="true" />
         <div className="auth-mirror-field" aria-hidden="true">
           <span className="mirror-light mirror-light-one" />

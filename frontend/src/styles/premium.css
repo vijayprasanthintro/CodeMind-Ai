@@ -15,7 +15,7 @@
   --shadow-ambient: 0 24px 70px color-mix(in srgb, var(--primary) 18%, transparent);
   --shadow-glow: 0 0 0 1px var(--border-glow), 0 18px 48px color-mix(in srgb, var(--primary) 16%, transparent);
   --glass-highlight: linear-gradient(135deg, color-mix(in srgb, var(--primary) 12%, transparent), transparent 52%);
-  --accent-gradient: linear-gradient(135deg, var(--primary), var(--accent));
+  --accent-gradient: none;
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent),
     0 0 18px color-mix(in srgb, var(--primary) 18%, transparent);
 }
@@ -35,8 +35,8 @@
   position: fixed;
   z-index: 0;
   opacity: 0.72;
-  mask-image: linear-gradient(to bottom, transparent 2%, #000 22%, #000 88%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 2%, #000 22%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent 2%, #07080B 22%, #07080B 88%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 2%, #07080B 22%, #07080B 88%, transparent);
 }
 
 .particle-wave--surface {
@@ -128,7 +128,7 @@ body:has(.app-shell) {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-premium);
   background: var(--glass-background);
-  box-shadow: var(--shadow-ambient), inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
+  box-shadow: var(--shadow-ambient), inset 0 1px 0 color-mix(in srgb, #F5F7FA 10%, transparent);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
 }
@@ -203,7 +203,7 @@ select:focus,
   background: var(--accent-gradient) !important;
   color: var(--button-text);
   box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 26%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
+    inset 0 1px 0 color-mix(in srgb, #F5F7FA 24%, transparent);
 }
 
 .btn:hover:not(:disabled) {
@@ -220,7 +220,7 @@ select:focus,
   border: 1px solid var(--glass-border);
   border-radius: 24px;
   background: var(--glass-background);
-  box-shadow: var(--shadow-ambient), inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+  box-shadow: var(--shadow-ambient), inset 0 1px 0 color-mix(in srgb, #F5F7FA 8%, transparent);
 }
 
 .dash-hero::after {
@@ -504,7 +504,7 @@ select:focus,
 .preview-window {
   border-color: var(--glass-border);
   background: var(--glass-background);
-  box-shadow: var(--shadow-ambient), inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
+  box-shadow: var(--shadow-ambient), inset 0 1px 0 color-mix(in srgb, #F5F7FA 10%, transparent);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
 }
@@ -675,7 +675,7 @@ select:focus,
     position: fixed;
     inset: 0;
     z-index: 39;
-    background: rgba(3, 7, 18, 0.6);
+    background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(3px);
   }
 

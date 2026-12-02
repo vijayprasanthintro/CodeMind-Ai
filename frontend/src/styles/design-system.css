@@ -94,7 +94,7 @@ html[data-theme-transition='true'] .toast {
   border-color: var(--border);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  box-shadow: 0 10px 34px color-mix(in srgb, var(--shadow-color, #000) 12%, transparent);
+  box-shadow: 0 10px 34px color-mix(in srgb, var(--shadow-color, #07080B) 12%, transparent);
 }
 
 .topbar-theme-dot,
@@ -533,8 +533,8 @@ html[data-design='monochrome-fusion'] .admin-nav {
 
 html[data-design='monochrome-fusion'][data-theme='light'] .sidebar,
 html[data-design='monochrome-fusion'][data-theme='light'] .admin-nav {
-  background: #050505;
-  color: #ffffff;
+  background: #07080B;
+  color: #F5F7FA;
 }
 
 html[data-design='monochrome-fusion'][data-theme='light'] .sidebar-link,
@@ -545,7 +545,7 @@ html[data-design='monochrome-fusion'][data-theme='light'] .admin-nav a {
 html[data-design='monochrome-fusion'][data-theme='light'] .sidebar-link.active,
 html[data-design='monochrome-fusion'][data-theme='light'] .admin-nav a.is-active {
   background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  color: #F5F7FA;
 }
 
 /* ---------------- Animation personalities ---------------- */

@@ -9,7 +9,7 @@ import {
   Users
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
-import { AnalyticsAreaChart, AnalyticsBarChart } from '../../components/charts/Charts';
+import { AnalyticsAreaChart, AnalyticsBarChart } from '../../components/charts/LazyCharts';
 import StatCard from '../../components/ui/StatCard';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';

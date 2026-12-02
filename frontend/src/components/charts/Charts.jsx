@@ -17,10 +17,10 @@ import {
 import { formatBytes } from '../../utils/format';
 
 const STATUS_COLORS = {
-  ready: 'var(--success, #047857)',
-  failed: 'var(--danger, #b91c1c)',
-  indexing: 'var(--warning, #b45309)',
-  other: 'var(--muted, #64748b)'
+  ready: 'var(--success, #34D399)',
+  failed: 'var(--danger, #F87171)',
+  indexing: 'var(--accent, #7C6CFF)',
+  other: 'var(--text-secondary, #A8B0BF)'
 };
 
 /* All chart colours resolve through the active theme tokens so the charts

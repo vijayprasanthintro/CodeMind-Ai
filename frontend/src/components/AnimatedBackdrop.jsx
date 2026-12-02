@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import ParticleWave from './ParticleWave';
+import React, { Suspense, useMemo } from 'react';
+
+const ParticleWave = React.lazy(() => import('./ParticleWave'));
 
 function prefersLowPower() {
   if (typeof window === 'undefined') return false;
@@ -25,7 +26,11 @@ export default function AnimatedBackdrop({ variant = 'hero', className = '', par
       className={`animated-backdrop ${variants}${lowPower ? ' is-light' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
-      {particle ? <ParticleWave className="particle-wave--surface" /> : null}
+      {particle ? (
+        <Suspense fallback={null}>
+          <ParticleWave className="particle-wave--surface" />
+        </Suspense>
+      ) : null}
       <div className="ambient-grid" />
       <div className="ambient-orb orb-one" />
       <div className="ambient-orb orb-two" />

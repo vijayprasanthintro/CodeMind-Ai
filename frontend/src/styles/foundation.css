@@ -5,10 +5,10 @@
    ============================================================ */
 
 :root {
-  --cm-bg: #090c10;
-  --cm-violet: #7c5cff;
-  --cm-cyan: #22d3ee;
-  --cm-accent-gradient: linear-gradient(135deg, var(--cm-violet) 0%, var(--cm-cyan) 100%);
+  --cm-bg: #07080B;
+  --cm-violet: #7C6CFF;
+  --cm-cyan: #3DD6F5;
+  --cm-accent-gradient: none;
 
   /* Strict 8px spacing scale (4px is the only half-step). */
   --cm-space-0: 4px;
@@ -21,25 +21,25 @@
 
   --cm-glass-surface: rgba(255, 255, 255, 0.06);
   --cm-glass-border: rgba(255, 255, 255, 0.12);
-  --cm-glass-blur: 18px;
+  --cm-glass-blur: 14px;
   --cm-shadow-layered:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 2px 8px rgba(0, 0, 0, 0.36),
     0 22px 60px -28px rgba(0, 0, 0, 0.9);
   --cm-shadow-glow:
-    0 0 0 1px rgba(124, 92, 255, 0.26),
-    0 18px 48px -20px rgba(34, 211, 238, 0.3);
+    0 0 0 1px rgba(124, 108, 255, 0.26),
+    0 18px 48px -20px rgba(124, 108, 255, 0.3);
   --cm-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --cm-font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 html[data-theme='light'] {
   --cm-glass-surface: rgba(255, 255, 255, 0.72);
-  --cm-glass-border: rgba(9, 12, 16, 0.1);
+  --cm-glass-border: rgba(0, 0, 0, 0.1);
   --cm-shadow-layered:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 2px 8px rgba(15, 23, 42, 0.06),
-    0 22px 60px -30px rgba(15, 23, 42, 0.28);
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    0 22px 60px -30px rgba(0, 0, 0, 0.28);
 }
 
 html,
@@ -49,7 +49,7 @@ body {
 
 html[data-theme='light'],
 html[data-theme='light'] body {
-  background: #f4f6fb;
+  background: #07080B;
 }
 
 #root {
@@ -70,14 +70,14 @@ body {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(circle at 50% -10%, rgba(124, 92, 255, 0.12), transparent 58%);
+  background: radial-gradient(circle at 50% -10%, rgba(124, 108, 255, 0.12), transparent 58%);
 }
 
 .aurora-orb {
   position: absolute;
   display: block;
   border-radius: 50%;
-  filter: blur(84px);
+  filter: blur(72px);
   opacity: 0.24;
   will-change: transform;
   transform: translate3d(0, 0, 0);
@@ -155,7 +155,7 @@ body {
 
 .glass-card--interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(124, 92, 255, 0.42);
+  border-color: rgba(124, 108, 255, 0.42);
   box-shadow: var(--cm-shadow-glow);
 }
 
@@ -191,8 +191,8 @@ body {
   border-color: transparent;
   background: var(--cm-accent-gradient) !important;
   background-image: var(--cm-accent-gradient) !important;
-  color: #fff !important;
-  box-shadow: 0 12px 30px -12px rgba(124, 92, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: #F5F7FA !important;
+  box-shadow: var(--shadow);
 }
 
 .btn-primary,
@@ -207,7 +207,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.3) 50%, transparent 78%);
+  background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.42) 50%, transparent 78%);
   transform: translateX(-130%);
   transition: transform 620ms var(--cm-ease);
 }
@@ -233,25 +233,27 @@ body {
 
 .btn-ghost:hover:not(:disabled) {
   color: var(--text);
-  border-color: rgba(124, 92, 255, 0.34);
+  border-color: rgba(124, 108, 255, 0.34);
 }
 
 input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
 textarea,
 select,
 .field-control {
-  border-color: var(--cm-glass-border) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: var(--border) !important;
+  background: var(--surface-2) !important;
+  background-color: var(--surface-2) !important;
   color: var(--text) !important;
-  backdrop-filter: blur(var(--cm-glass-blur));
-  -webkit-backdrop-filter: blur(var(--cm-glass-blur));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 html[data-theme='light'] input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
 html[data-theme='light'] textarea,
 html[data-theme='light'] select,
 html[data-theme='light'] .field-control {
-  background: rgba(255, 255, 255, 0.82) !important;
+  background: var(--surface-2) !important;
+  background-color: var(--surface-2) !important;
 }
 
 .field-control:focus-within,
@@ -260,7 +262,7 @@ textarea:focus,
 select:focus {
   outline: none;
   border-color: var(--cm-violet) !important;
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.2), 0 0 20px rgba(34, 211, 238, 0.14) !important;
+  box-shadow: var(--shadow);
 }
 
 .field-icon,
@@ -289,8 +291,8 @@ select:focus {
   background: linear-gradient(
     100deg,
     rgba(255, 255, 255, 0.05) 20%,
-    rgba(124, 92, 255, 0.24) 42%,
-    rgba(34, 211, 238, 0.16) 58%,
+    rgba(124, 108, 255, 0.24) 42%,
+    rgba(124, 108, 255, 0.16) 58%,
     rgba(255, 255, 255, 0.05) 80%
   );
   background-size: 220% 100%;
@@ -299,7 +301,7 @@ select:focus {
 /* ---------------- Dialogs, drawers and notifications ---------------- */
 
 .modal-overlay {
-  background: rgba(4, 6, 10, 0.68);
+  background: rgba(0, 0, 0, 0.68);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -321,7 +323,7 @@ select:focus {
   inset: 0 auto 0 0;
   width: 1px;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgba(124, 92, 255, 0.42), rgba(34, 211, 238, 0.22), transparent);
+  background: linear-gradient(180deg, transparent, rgba(124, 108, 255, 0.42), rgba(124, 108, 255, 0.22), transparent);
 }
 
 .toast-viewport {
@@ -347,8 +349,8 @@ select:focus {
 }
 
 .toast-success .toast-icon { color: var(--cm-cyan); }
-.toast-error .toast-icon { color: #fb7185; }
-.toast-warning .toast-icon { color: #fbbf24; }
+.toast-error .toast-icon { color: #F87171; }
+.toast-warning .toast-icon { color: #7C6CFF; }
 .toast-info .toast-icon { color: var(--cm-violet); }
 
 /* ---------------- Chat polish (motion is attached in Chat.jsx) ---------------- */
@@ -361,7 +363,7 @@ select:focus {
 }
 
 .chat-message.assistant .chat-avatar {
-  border-color: rgba(124, 92, 255, 0.34);
+  border-color: rgba(124, 108, 255, 0.34);
   color: var(--cm-violet);
 }
 

@@ -54,9 +54,9 @@ export default function ParticleWave({ className = '' }) {
 
     function refreshPalette() {
       const styles = getComputedStyle(document.documentElement);
-      const primary = styles.getPropertyValue('--primary').trim() || '#38bdf8';
-      const accent = styles.getPropertyValue('--accent').trim() || '#22d3ee';
-      const secondary = styles.getPropertyValue('--secondary').trim() || '#60a5fa';
+      const primary = styles.getPropertyValue('--accent').trim() || '#7C6CFF';
+      const accent = styles.getPropertyValue('--cm-cyan').trim() || '#3DD6F5';
+      const secondary = styles.getPropertyValue('--accent-hover').trim() || '#9486FF';
       const nextKey = `${primary}|${accent}|${secondary}`;
       if (nextKey === paletteKey) return;
       paletteKey = nextKey;
@@ -65,9 +65,13 @@ export default function ParticleWave({ className = '' }) {
     }
 
     function buildParticles() {
-      const max = lowPower ? 900 : 2600;
-      const min = lowPower ? 260 : 520;
-      const count = Math.min(max, Math.max(min, Math.round((width * height) / 720)));
+      const narrow = width < 640;
+      const mobileCap = narrow ? 260 : 0;
+      const max = lowPower ? 320 : 1600;
+      const min = lowPower ? 90 : narrow ? 140 : 380;
+      const density = narrow ? 1600 : 900;
+      const target = Math.min(max, Math.max(min, Math.round((width * height) / density)));
+      const count = mobileCap ? Math.min(mobileCap, target) : target;
       particles = Array.from({ length: count }, (_unused, index) => ({
         layerIndex: index % LAYERS.length,
         baseX: Math.random(),

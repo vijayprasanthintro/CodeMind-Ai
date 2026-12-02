@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -18,11 +18,14 @@ import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import { SkeletonCard } from '../../components/ui/Skeleton';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const EMPTY_DETAIL = { counts: {}, recentActivity: [] };
 
 export default function AdminUsers() {
   const { user: currentUser } = useAuth();
+  const [searchInput, setSearchInput] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 300);
   const [filters, setFilters] = useState({ search: '', role: 'all', status: 'all', page: 1 });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,18 +35,20 @@ export default function AdminUsers() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
 
+  const query = useMemo(() => ({ ...filters, search: debouncedSearch }), [filters, debouncedSearch]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const result = await adminService.users(filters);
+      const result = await adminService.users(query);
       setData(result);
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Unable to load users.'));
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [query]);
 
   useEffect(() => {
     load();
@@ -93,9 +98,12 @@ export default function AdminUsers() {
           <Search size={16} />
           <input
             type="search"
-            value={filters.search}
+            value={searchInput}
             placeholder="Search by name or email"
-            onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value, page: 1 }))}
+            onChange={(event) => {
+              setSearchInput(event.target.value);
+              setFilters((current) => ({ ...current, page: 1 }));
+            }}
           />
         </label>
         <select
@@ -141,7 +149,7 @@ export default function AdminUsers() {
               <tbody>
                 {data.users.map((account) => (
                   <tr key={account.id}>
-                    <td>
+                    <td data-label="Account">
                       <div className="table-user">
                         <span className="avatar">{initials(account.name)}</span>
                         <span>
@@ -150,17 +158,17 @@ export default function AdminUsers() {
                         </span>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Role">
                       <Badge tone={account.role === 'admin' ? 'violet' : 'neutral'}>
                         {account.role === 'admin' ? <ShieldCheck size={12} /> : null}
                         {account.role}
                       </Badge>
                     </td>
-                    <td><Badge tone={account.isActive ? 'success' : 'danger'} dot>{account.isActive ? 'Active' : 'Inactive'}</Badge></td>
-                    <td>{formatNumber(account.repositoryCount)}</td>
-                    <td>{formatNumber(account.conversationCount)}</td>
-                    <td>{formatDate(account.lastLoginAt)}</td>
-                    <td>
+                    <td data-label="Status"><Badge tone={account.isActive ? 'success' : 'danger'} dot>{account.isActive ? 'Active' : 'Inactive'}</Badge></td>
+                    <td data-label="Repositories">{formatNumber(account.repositoryCount)}</td>
+                    <td data-label="Conversations">{formatNumber(account.conversationCount)}</td>
+                    <td data-label="Last login">{formatDate(account.lastLoginAt)}</td>
+                    <td data-label="Actions">
                       <Button variant="ghost" size="sm" onClick={() => openDetail(account)}>Manage</Button>
                     </td>
                   </tr>

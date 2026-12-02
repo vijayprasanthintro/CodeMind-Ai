@@ -5,6 +5,8 @@ function read(relativePath) {
   return readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 }
 
+const tokens = read('../styles/tokens.css');
+const redesign = read('../styles/redesign.css');
 const foundation = read('../styles/foundation.css');
 const publicPages = read('../styles/public-pages.css');
 const authenticatedPages = read('../styles/authenticated-pages.css');
@@ -13,15 +15,17 @@ const entry = read('../index.jsx');
 const packageJson = JSON.parse(read('../../package.json'));
 
 describe('premium design foundation', () => {
-  it('defines the required base, gradient, font and spacing tokens', () => {
-    expect(foundation).toContain('--cm-bg: #090c10');
-    expect(foundation).toContain('--cm-violet: #7c5cff');
-    expect(foundation).toContain('--cm-cyan: #22d3ee');
-    expect(foundation).toContain("font-family: var(--cm-font)");
-    expect(foundation).toContain("'Inter'");
-    for (const step of ['--cm-space-0: 4px', '--cm-space-1: 8px', '--cm-space-2: 16px', '--cm-space-3: 24px', '--cm-space-4: 32px', '--cm-space-5: 40px', '--cm-space-6: 48px']) {
-      expect(foundation).toContain(step);
-    }
+  it('defines the required base, accent, font and spacing tokens', () => {
+    expect(tokens).toContain('--bg: #07080B !important;');
+    expect(tokens).toContain('--surface: #0E1015 !important;');
+    expect(tokens).toContain('--surface-2: #151821 !important;');
+    expect(tokens).toContain('--surface-3: #1B1F2A !important;');
+    expect(tokens).toContain('--accent: #7C6CFF !important;');
+    expect(tokens).toContain('--cm-cyan: #3DD6F5 !important;');
+    expect(tokens).toContain('--text: #F5F7FA !important;');
+    expect(tokens).toContain('--text-secondary: #A8B0BF !important;');
+    expect(tokens).toContain("font-family: var(--font-sans);");
+    expect(tokens).toContain("'Inter'");
   });
 
   it('ships exactly three animated CSS aurora orbs', () => {
@@ -35,46 +39,41 @@ describe('premium design foundation', () => {
     }
   });
 
-  it('declares glassmorphism, stagger and reduced-motion fallbacks', () => {
-    expect(foundation).toContain('.glass-card');
-    expect(foundation).toContain('backdrop-filter: blur(var(--cm-glass-blur))');
-    expect(foundation).toContain('.cm-stagger > *');
-    expect(foundation).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(foundation).toContain('animation: none !important');
-    expect(foundation).toContain('transition: none !important');
+  it('declares dark color scheme, reduced-motion and hidden-tab fallbacks', () => {
+    expect(tokens).toContain('color-scheme: dark !important;');
+    expect(tokens).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(tokens).toContain("html[data-motion='paused'] *,");
+    expect(redesign).toContain('animation-play-state: paused !important;');
   });
 
-  it('uses the 375 / 768 / 1280 responsive breakpoints', () => {
-    for (const layer of [foundation, publicPages, authenticatedPages, analyticsAdmin]) {
-      expect(layer).toMatch(/@media[^{]*(?:max-width: 767px|min-width: 768px|min-width: 1280px)/);
-    }
-    expect(foundation).toContain('@media (min-width: 768px)');
-    expect(foundation).toContain('@media (min-width: 1280px)');
+  it('keeps responsive breakpoints for desktop, tablet and mobile', () => {
+    expect(redesign).toContain('@media (max-width: 1279px)');
+    expect(redesign).toContain('@media (max-width: 1023px)');
+    expect(redesign).toContain('@media (max-width: 767px)');
+    expect(redesign).toContain('@media (max-width: 400px)');
   });
 });
 
 describe('visual layer integration', () => {
-  it('loads each redesign layer in order with the charts/admin layer last', () => {
-    const order = [
-      './styles/foundation.css',
-      './styles/public-pages.css',
-      './styles/authenticated-pages.css',
-      './styles/analytics-admin-pages.css'
-    ].map((token) => entry.indexOf(token));
-
-    expect(order.every((index) => index >= 0)).toBe(true);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+  it('loads tokens first and redesign last', () => {
+    const tokenIndex = entry.indexOf('./styles/tokens.css');
+    const redesignIndex = entry.indexOf('./styles/redesign.css');
+    const foundationIndex = entry.indexOf('./styles/foundation.css');
+    expect(tokenIndex).toBeGreaterThanOrEqual(0);
+    expect(redesignIndex).toBeGreaterThanOrEqual(0);
+    expect(foundationIndex).toBeGreaterThan(tokenIndex);
+    expect(redesignIndex).toBeGreaterThan(foundationIndex);
   });
 
   it('keeps chart tokens scoped to analytics, admin and dashboard surfaces', () => {
     expect(analyticsAdmin).toContain('.analytics-page,');
     expect(analyticsAdmin).toContain('.admin-page,');
     expect(analyticsAdmin).toContain('.dashboard-page');
-    expect(analyticsAdmin).toContain('--chart-1: #7c5cff !important');
-    expect(analyticsAdmin).toContain('--chart-2: #22d3ee !important');
-    expect(analyticsAdmin).toContain(".analytics-page .chart-shell");
-    expect(analyticsAdmin).toContain('.admin-card');
-    expect(analyticsAdmin).toContain('.studio-preset-card');
+    expect(analyticsAdmin).toContain('--chart-1: #7C6CFF !important');
+    expect(analyticsAdmin).toContain('--chart-2: #3DD6F5 !important');
+    expect(redesign).toContain('html body .chart-shell');
+    expect(redesign).toContain('html body .admin-card');
+    expect(redesign).toContain('html body .studio-preset-card');
   });
 
   it('retains the approved motion, toast, chart and test libraries', () => {
