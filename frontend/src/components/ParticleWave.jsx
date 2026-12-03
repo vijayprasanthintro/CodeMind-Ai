@@ -48,6 +48,7 @@ export default function ParticleWave({ className = '' }) {
     let frame = 0;
     let elapsed = 0;
     let lastTimestamp = 0;
+    let isVisible = true;
     let particles = [];
     let paletteKey = '';
     let sprites = [];
@@ -67,9 +68,9 @@ export default function ParticleWave({ className = '' }) {
     function buildParticles() {
       const narrow = width < 640;
       const mobileCap = narrow ? 260 : 0;
-      const max = lowPower ? 320 : 1600;
-      const min = lowPower ? 90 : narrow ? 140 : 380;
-      const density = narrow ? 1600 : 900;
+      const max = lowPower ? 240 : 640;
+      const min = lowPower ? 80 : narrow ? 140 : 240;
+      const density = narrow ? 1600 : 1400;
       const target = Math.min(max, Math.max(min, Math.round((width * height) / density)));
       const count = mobileCap ? Math.min(mobileCap, target) : target;
       particles = Array.from({ length: count }, (_unused, index) => ({
@@ -116,7 +117,7 @@ export default function ParticleWave({ className = '' }) {
       const rect = canvas.getBoundingClientRect();
       width = Math.max(1, rect.width || window.innerWidth);
       height = Math.max(1, rect.height || window.innerHeight);
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -125,8 +126,8 @@ export default function ParticleWave({ className = '' }) {
     }
 
     function animate(timestamp) {
-      if (reducedMotion || document.visibilityState === 'hidden') return;
-      if (timestamp - lastTimestamp < 1000 / 45) {
+      if (reducedMotion || !isVisible || document.visibilityState === 'hidden') return;
+      if (timestamp - lastTimestamp < 1000 / 30) {
         frame = window.requestAnimationFrame(animate);
         return;
       }
@@ -145,6 +146,7 @@ export default function ParticleWave({ className = '' }) {
         draw(elapsed);
         return;
       }
+      if (!isVisible || document.visibilityState === 'hidden') return;
       frame = window.requestAnimationFrame(animate);
     }
 
@@ -154,7 +156,13 @@ export default function ParticleWave({ className = '' }) {
     }
 
     function handleVisibility() {
-      if (document.visibilityState === 'visible' && !reducedMotion) start();
+      if (document.visibilityState === 'visible' && isVisible && !reducedMotion) start();
+      else window.cancelAnimationFrame(frame);
+    }
+
+    function handleIntersection(entries) {
+      isVisible = entries.some((entry) => entry.isIntersecting);
+      if (isVisible) start();
       else window.cancelAnimationFrame(frame);
     }
 
@@ -164,6 +172,9 @@ export default function ParticleWave({ className = '' }) {
 
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     observer?.observe(canvas);
+    const visibilityObserver =
+      typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(handleIntersection) : null;
+    visibilityObserver?.observe(canvas);
     const themeObserver =
       typeof MutationObserver !== 'undefined' ? new MutationObserver(refreshPalette) : null;
     themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme', 'data-design'] });
@@ -174,6 +185,7 @@ export default function ParticleWave({ className = '' }) {
     return () => {
       window.cancelAnimationFrame(frame);
       observer?.disconnect();
+      visibilityObserver?.disconnect();
       themeObserver?.disconnect();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', handleVisibility);
