@@ -692,10 +692,33 @@ html body .soft-hero-surface > * {
 /* ============================================================
    Landing navigation (Task 4)
 
-   Gold is the resting colour. Interaction adds a soft white-yellow
-   glow rather than switching to a different hue. The active section
-   is deliberately brighter than hover/focus.
+   Champagne gold is the resting colour because it reads as premium
+   on dark surfaces. Light mode uses a deeper bronze-gold so the same
+   identity keeps strong contrast on white glass. Hover and active
+   states stay in the same hue and only change brightness/glow.
    ============================================================ */
+
+html {
+  --landing-nav-color: #e7c46e;
+  --landing-nav-hover: #ffe5a3;
+  --landing-nav-active: #fff3cf;
+  --landing-nav-border: rgba(255, 226, 150, 0.34);
+  --landing-nav-border-strong: rgba(255, 226, 150, 0.58);
+  --landing-nav-fill: rgba(255, 226, 150, 0.08);
+  --landing-nav-fill-strong: rgba(255, 226, 150, 0.15);
+  --landing-nav-glow: rgba(255, 216, 120, 0.46);
+}
+
+html[data-theme='light'] {
+  --landing-nav-color: #84600f;
+  --landing-nav-hover: #684a08;
+  --landing-nav-active: #4b3505;
+  --landing-nav-border: rgba(120, 86, 12, 0.34);
+  --landing-nav-border-strong: rgba(120, 86, 12, 0.58);
+  --landing-nav-fill: rgba(132, 96, 15, 0.07);
+  --landing-nav-fill-strong: rgba(132, 96, 15, 0.13);
+  --landing-nav-glow: rgba(132, 96, 15, 0.28);
+}
 
 html body .landing .landing-nav-actions {
   display: flex;
@@ -706,9 +729,9 @@ html body .landing .landing-nav-actions {
 
 html body .landing .landing-theme-toggle {
   flex: 0 0 auto;
-  color: #d4af37;
-  border-color: rgba(255, 236, 160, 0.24);
-  background: rgba(255, 236, 160, 0.06);
+  color: var(--landing-nav-color) !important;
+  border-color: var(--landing-nav-border);
+  background: var(--landing-nav-fill);
   transition:
     color 200ms ease,
     background 200ms ease,
@@ -720,18 +743,18 @@ html body .landing .landing-theme-toggle {
 
 html body .landing .landing-theme-toggle:hover,
 html body .landing .landing-theme-toggle:focus-visible {
-  color: #fff0b8;
-  border-color: rgba(255, 236, 160, 0.5);
-  background: rgba(255, 236, 160, 0.12);
-  text-shadow: 0 0 10px rgba(255, 236, 160, 0.5);
-  box-shadow: 0 0 18px rgba(255, 236, 160, 0.28);
-  outline-color: rgba(255, 236, 160, 0.6);
+  color: var(--landing-nav-hover) !important;
+  border-color: var(--landing-nav-border-strong);
+  background: var(--landing-nav-fill-strong);
+  text-shadow: 0 0 10px var(--landing-nav-glow);
+  box-shadow: 0 0 18px var(--landing-nav-glow);
+  outline-color: var(--landing-nav-border-strong);
 }
 
 html body .landing .landing-nav-links a {
-  color: #d4af37;
+  color: var(--landing-nav-color) !important;
   border-color: transparent;
-  text-shadow: 0 0 10px rgba(255, 236, 160, 0.08);
+  text-shadow: 0 0 10px var(--landing-nav-glow);
   transition:
     color 200ms ease,
     background 200ms ease,
@@ -743,23 +766,23 @@ html body .landing .landing-nav-links a {
 
 html body .landing .landing-nav-links a:hover,
 html body .landing .landing-nav-links a:focus-visible {
-  color: #f5c542;
-  border-color: rgba(255, 236, 160, 0.38);
-  background: rgba(255, 236, 160, 0.09);
-  text-shadow: 0 0 12px rgba(255, 236, 160, 0.5);
-  box-shadow: 0 0 18px rgba(255, 236, 160, 0.24), inset 0 0 12px rgba(255, 236, 160, 0.12);
-  outline-color: rgba(255, 236, 160, 0.6);
+  color: var(--landing-nav-hover) !important;
+  border-color: var(--landing-nav-border);
+  background: var(--landing-nav-fill);
+  text-shadow: 0 0 12px var(--landing-nav-glow);
+  box-shadow: 0 0 18px var(--landing-nav-glow), inset 0 0 12px var(--landing-nav-fill-strong);
+  outline-color: var(--landing-nav-border-strong);
   transform: translateY(-1px);
 }
 
 html body .landing .landing-nav-links a:active,
 html body .landing .landing-nav-links a.is-active,
 html body .landing .landing-nav-links a[aria-current='true'] {
-  color: #ffe9a8;
-  border-color: rgba(255, 236, 160, 0.56);
-  background: rgba(255, 236, 160, 0.14);
-  text-shadow: 0 0 14px rgba(255, 236, 160, 0.72);
-  box-shadow: 0 0 26px rgba(255, 236, 160, 0.5), inset 0 0 14px rgba(255, 236, 160, 0.18);
+  color: var(--landing-nav-active) !important;
+  border-color: var(--landing-nav-border-strong);
+  background: var(--landing-nav-fill-strong);
+  text-shadow: 0 0 14px var(--landing-nav-glow);
+  box-shadow: 0 0 26px var(--landing-nav-glow), inset 0 0 14px var(--landing-nav-fill-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -914,4 +937,538 @@ html body .breadcrumbs {
   html body .topbar-title {
     font-size: 13px;
   }
+}
+
+/* ============================================================
+   Light-mode legibility pass
+
+   The premium layer paints many surfaces with hardcoded dark
+   gradients. In light mode that produced dark-on-dark text that was
+   effectively invisible, so every persistent surface is repainted
+   with the active light palette and its text with the matching ink
+   tokens. Everything is scoped to html[data-theme='light'] and lives
+   in this final stylesheet so dark mode keeps its original cinematic
+   gradients.
+   ============================================================ */
+
+html[data-theme='light'] {
+  --cm-app-text: var(--text);
+  --cm-app-muted: var(--muted);
+  --cm-app-dim: var(--muted);
+  --cm-admin-text: var(--text);
+  --cm-admin-muted: var(--muted);
+  --cm-admin-dim: var(--muted);
+  --cm-admin-title: var(--text);
+  --text-dim: var(--muted);
+}
+
+html[data-theme='light'] body kbd {
+  color: var(--text) !important;
+}
+
+/* The redesign layer forces primary buttons onto --accent, which is a light
+   violet in the light palettes and fails AA with white text. Use the darker
+   button tokens the theme already defines instead. */
+html[data-theme='light'] body .btn-primary,
+html[data-theme='light'] body button.btn.btn-primary {
+  background: var(--button-background) !important;
+  border-color: var(--button-background) !important;
+  color: var(--button-text) !important;
+}
+
+html[data-theme='light'] body .btn-primary:hover:not(:disabled),
+html[data-theme='light'] body button.btn.btn-primary:hover:not(:disabled) {
+  background: var(--primary-bg-hover) !important;
+  border-color: var(--primary-bg-hover) !important;
+  color: var(--button-text) !important;
+}
+
+/* Active tabs/badges used a pastel violet that disappeared on light chrome. */
+html[data-theme='light'] body .tab.active,
+html[data-theme='light'] body .admin-nav-link.is-active,
+html[data-theme='light'] body .repository-tabs button.active,
+html[data-theme='light'] body .admin-tabs button.is-active,
+html[data-theme='light'] body .mode-switch button.is-active,
+html[data-theme='light'] body .repository-tab.active,
+html[data-theme='light'] body .filter-chip.active,
+html[data-theme='light'] body .settings-nav a.active {
+  color: var(--primary) !important;
+}
+
+/* Small accent copy (status pills, warnings, inline code) was painted with
+   the vivid --accent, which is too light for AA on white cards. */
+html[data-theme='light'] body .settings-nav-status .ok,
+html[data-theme='light'] body .settings-nav-status .warn,
+html[data-theme='light'] body .pat-warning,
+html[data-theme='light'] body .settings-note svg {
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .settings-note code {
+  color: var(--text) !important;
+}
+
+/* Auth screens keep the same pastel accent pills and alert colours. */
+html[data-theme='light'] body .auth-shell .hero-pill {
+  border-color: rgba(91, 75, 214, 0.28) !important;
+  background: rgba(91, 75, 214, 0.1) !important;
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .auth-aside-foot span,
+html[data-theme='light'] body .auth-aside-foot strong {
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .inline-alert.danger,
+html[data-theme='light'] body .inline-alert.is-error {
+  color: #a32323 !important;
+}
+
+html[data-theme='light'] body .inline-alert.success {
+  color: #066b47 !important;
+}
+
+html[data-theme='light'] body .inline-alert.warning {
+  color: #8a5300 !important;
+}
+
+/* ---- Shared surfaces ---- */
+
+html[data-theme='light'] body :is(
+  .panel,
+  .card,
+  .metric-card,
+  .stat-card,
+  .analytics-panel,
+  .dash-panel,
+  .admin-card,
+  .repo-card,
+  .glass-card,
+  .chart-shell,
+  .analytics-chart-shell,
+  .table-wrap,
+  .modal,
+  .dropdown,
+  .command-palette,
+  .empty-state,
+  .toast,
+  .auth-card,
+  .preview-window,
+  .feature-card,
+  .step-card,
+  .security-card,
+  .landing-cta-inner
+) {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--text) !important;
+}
+
+/* ---- Shared ink ---- */
+
+html[data-theme='light'] body :is(
+  .panel,
+  .card,
+  .metric-card,
+  .stat-card,
+  .analytics-panel,
+  .dash-panel,
+  .admin-card,
+  .repo-card,
+  .glass-card,
+  .chart-shell,
+  .analytics-chart-shell,
+  .table-wrap,
+  .modal,
+  .dropdown,
+  .command-palette,
+  .empty-state,
+  .toast,
+  .auth-card,
+  .preview-window,
+  .feature-card,
+  .step-card,
+  .security-card,
+  .landing-cta-inner
+) :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body :is(
+  .panel,
+  .card,
+  .metric-card,
+  .stat-card,
+  .analytics-panel,
+  .dash-panel,
+  .admin-card,
+  .repo-card,
+  .glass-card,
+  .chart-shell,
+  .analytics-chart-shell,
+  .table-wrap,
+  .modal,
+  .dropdown,
+  .command-palette,
+  .empty-state,
+  .toast,
+  .auth-card,
+  .preview-window,
+  .feature-card,
+  .step-card,
+  .security-card,
+  .landing-cta-inner
+) :is(p, li, small, dd, dt, .description, .muted-text, .text-dim) {
+  color: var(--muted) !important;
+}
+
+/* ---- Landing page ---- */
+
+html[data-theme='light'] body .landing {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .landing .landing-nav {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 18px 48px rgba(38, 55, 72, 0.12) !important;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+html[data-theme='light'] body .landing .logo-text {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .landing::before {
+  background:
+    radial-gradient(ellipse at 76% 10%, rgba(14, 165, 198, 0.12), transparent 34%),
+    radial-gradient(ellipse at 23% 4%, rgba(176, 138, 54, 0.12), transparent 35%),
+    linear-gradient(180deg, rgba(245, 246, 250, 0.2), var(--bg) 78%) !important;
+  opacity: 1 !important;
+}
+
+html[data-theme='light'] body .landing .hero-lede {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .hero-pill {
+  border-color: rgba(132, 96, 15, 0.34) !important;
+  background: rgba(132, 96, 15, 0.08) !important;
+  color: #6b4d0e !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.7), 0 8px 24px rgba(132, 96, 15, 0.08) !important;
+}
+
+html[data-theme='light'] body .landing .hero-gradient {
+  background: linear-gradient(105deg, #2f2591 2%, #5b4bd6 46%, #0b6f7a 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+html[data-theme='light'] body .landing .hero-trust span {
+  border-color: var(--border) !important;
+  background: var(--surfaceAlt) !important;
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .hero-trust svg {
+  color: #0b7a52 !important;
+}
+
+html[data-theme='light'] body .landing .eyebrow {
+  color: #6b4d0e !important;
+}
+
+html[data-theme='light'] body .landing .section-heading h2,
+html[data-theme='light'] body .landing .security-text h2,
+html[data-theme='light'] body .landing .landing-cta-inner h2 {
+  color: var(--text) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html[data-theme='light'] body .landing .section-heading p,
+html[data-theme='light'] body .landing .security-text > p,
+html[data-theme='light'] body .landing .landing-cta-inner p,
+html[data-theme='light'] body .landing .landing-footer p,
+html[data-theme='light'] body .landing .landing-footer-copy {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .feature-card h3,
+html[data-theme='light'] body .landing .step-card h3 {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .landing .feature-card p,
+html[data-theme='light'] body .landing .feature-card li,
+html[data-theme='light'] body .landing .step-card p {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .feature-card ul {
+  border-top-color: var(--border) !important;
+}
+
+html[data-theme='light'] body .landing .step-number {
+  color: var(--landing-nav-color) !important;
+}
+
+html[data-theme='light'] body .landing .feature-icon,
+html[data-theme='light'] body .landing .step-icon {
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 12%, transparent) !important;
+  color: var(--primary) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.7) !important;
+}
+
+html[data-theme='light'] body .landing .security-panel {
+  border-color: var(--border) !important;
+  background: var(--surfaceAlt) !important;
+}
+
+html[data-theme='light'] body .landing .security-panel-row {
+  border-bottom-color: var(--border) !important;
+}
+
+html[data-theme='light'] body .landing .security-panel-row span {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .security-panel-row strong {
+  color: #6b4d0e !important;
+}
+
+html[data-theme='light'] body .landing .security-points span {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .landing-footer {
+  border-top-color: var(--border) !important;
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .landing-footer-links a {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .landing-footer-links a:hover {
+  color: var(--primary) !important;
+}
+
+/* Landing preview window internals */
+
+html[data-theme='light'] body .landing .preview-bar {
+  border-bottom-color: var(--border) !important;
+  background: var(--surfaceAlt) !important;
+}
+
+html[data-theme='light'] body .landing .preview-title {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .preview-badge {
+  border-color: rgba(5, 120, 87, 0.32) !important;
+  background: rgba(5, 150, 105, 0.1) !important;
+  color: #066b47 !important;
+}
+
+html[data-theme='light'] body .landing .preview-side {
+  border-right-color: var(--border) !important;
+  background: var(--surfaceAlt) !important;
+}
+
+html[data-theme='light'] body .landing .preview-side-item {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .preview-side-item.active {
+  background: color-mix(in srgb, var(--primary) 12%, transparent) !important;
+  color: var(--primary) !important;
+  box-shadow: inset 2px 0 0 var(--primary) !important;
+}
+
+html[data-theme='light'] body .landing .preview-question,
+html[data-theme='light'] body .landing .preview-question * {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] body .landing .preview-answer {
+  border-color: color-mix(in srgb, var(--primary) 24%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 6%, transparent) !important;
+}
+
+html[data-theme='light'] body .landing .preview-answer p {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .landing .preview-answer code,
+html[data-theme='light'] body .landing .preview-sources span {
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .landing .preview-stats div {
+  border-color: var(--border) !important;
+  background: var(--surfaceAlt) !important;
+}
+
+html[data-theme='light'] body .landing .preview-stats strong {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .landing .preview-stats span {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .preview-float {
+  border-color: var(--border) !important;
+  background: var(--surfaceAlt) !important;
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .landing .preview-float svg {
+  color: var(--primary) !important;
+}
+
+/* ---- Authenticated app ---- */
+
+html[data-theme='light'] body .page-header-text p,
+html[data-theme='light'] body .dash-hero p,
+html[data-theme='light'] body .admin-hero p,
+html[data-theme='light'] body .dash-panel-head p,
+html[data-theme='light'] body .analytics-panel-head p,
+html[data-theme='light'] body .analytics-head p,
+html[data-theme='light'] body .metric-card-label,
+html[data-theme='light'] body .metric-hint,
+html[data-theme='light'] body .stat-hint,
+html[data-theme='light'] body .side-empty,
+html[data-theme='light'] body .muted-text,
+html[data-theme='light'] body .text-dim,
+html[data-theme='light'] body .timestamp,
+html[data-theme='light'] body .form-hint {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .page-header-text h1,
+html[data-theme='light'] body .dash-hero h1,
+html[data-theme='light'] body .admin-hero h1,
+html[data-theme='light'] body .repository-name-line h1,
+html[data-theme='light'] body .metric-value,
+html[data-theme='light'] body .stat-value,
+html[data-theme='light'] body .dash-panel-head h2,
+html[data-theme='light'] body .analytics-panel-head h3 {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .link-arrow,
+html[data-theme='light'] body .text-link {
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .sidebar-link.active,
+html[data-theme='light'] body .sidebar-link.active svg,
+html[data-theme='light'] body .badge-violet,
+html[data-theme='light'] body .badge-accent,
+html[data-theme='light'] body .badge-info,
+html[data-theme='light'] body .avatar {
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .sidebar-link:hover,
+html[data-theme='light'] body .sidebar-link:hover svg {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .badge-success,
+html[data-theme='light'] body .badge-emerald {
+  color: #066b47 !important;
+}
+
+html[data-theme='light'] body .badge-warning {
+  color: #8a5300 !important;
+}
+
+html[data-theme='light'] body .badge-danger,
+html[data-theme='light'] body .badge-error {
+  color: #a32323 !important;
+}
+
+/* Dropdowns, notifications and chart tooltips keep light chrome. */
+
+html[data-theme='light'] body :is(.chart-tooltip, .notification-dropdown, .profile-dropdown, .dropdown, .command-palette) {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body :is(.chart-tooltip, .notification-dropdown, .profile-dropdown, .dropdown, .command-palette) :is(p, small, span, .description) {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body :is(.chart-tooltip, .notification-dropdown, .profile-dropdown, .dropdown, .command-palette) :is(h1, h2, h3, h4, strong) {
+  color: var(--text) !important;
+}
+
+/* Dropzone, auth and secondary CTA surfaces */
+
+html[data-theme='light'] body .dropzone {
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface)) !important;
+}
+
+html[data-theme='light'] body .dropzone:hover,
+html[data-theme='light'] body .dropzone.has-file {
+  border-color: color-mix(in srgb, var(--primary) 52%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface)) !important;
+}
+
+html[data-theme='light'] body .auth-card-head h1 {
+  color: var(--text) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html[data-theme='light'] body .auth-card-head p,
+html[data-theme='light'] body .auth-form label,
+html[data-theme='light'] body .auth-aside p {
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .admin-section .section-heading h2,
+html[data-theme='light'] body .analytics-head h2,
+html[data-theme='light'] body .admin-hero h1 {
+  background: var(--text) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* Monochrome Fusion deliberately keeps alternating black cards in light
+   mode, so their ink must stay light instead of inheriting the light palette. */
+
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .feature-card:nth-child(even),
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .step-card:nth-child(even) {
+  background: #000000 !important;
+  border-color: #4d4d4d !important;
+  color: #ffffff !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .feature-card:nth-child(even) :is(h2, h3),
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .step-card:nth-child(even) :is(h2, h3) {
+  color: #ffffff !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .feature-card:nth-child(even) :is(p, li),
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .step-card:nth-child(even) :is(p, li) {
+  color: #d4d4d4 !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .feature-card:nth-child(even) .step-number,
+html[data-design='monochrome-fusion'][data-theme='light'] .landing .step-card:nth-child(even) .step-number {
+  color: #cfcfcf !important;
 }

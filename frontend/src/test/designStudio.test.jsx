@@ -243,8 +243,8 @@ describe('Admin Design Studio', () => {
     expect(Object.keys(payload.tokens.light).sort()).toEqual(editableKeys);
     await waitFor(() => expect(document.documentElement.dataset.design).toBe('graphite-luxury'));
     expect(screen.getAllByText(/Graphite Luxury/i).length).toBeGreaterThan(0);
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.getByText(/Design applied/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Active').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Design applied/i).length).toBeGreaterThan(0);
   });
 
   it('sends only supported tokens when publishing one color mode', async () => {

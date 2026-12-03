@@ -29,7 +29,16 @@ export function AuthProvider({ children }) {
       setAiConfigured(Boolean(data.aiConfigured));
       setGithubConnected(Boolean(data.githubConnected));
       setToken(stored);
-      if (data.settings?.theme) setTheme(data.settings.theme);
+      // A locally chosen mode is the user's latest explicit choice, so it must
+      // survive sign-in. Only fall back to the saved account setting when this
+      // browser has never stored a mode.
+      let hasLocalMode = false;
+      try {
+        hasLocalMode = Boolean(localStorage.getItem('cm_theme'));
+      } catch (error) {
+        hasLocalMode = false;
+      }
+      if (!hasLocalMode && data.settings?.theme) setTheme(data.settings.theme);
       return data;
     } catch (error) {
       setStoredToken(null);

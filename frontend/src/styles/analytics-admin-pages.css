@@ -28,10 +28,12 @@ html[data-theme='light'] {
   --cm-admin-surface-2: rgba(255, 255, 255, 0.94);
   --cm-admin-border: rgba(0, 0, 0, 0.1);
   --cm-admin-border-strong: rgba(124, 108, 255, 0.34);
-  --cm-admin-text: #151821;
-  --cm-admin-muted: #6F7788;
-  --cm-admin-dim: #6F7788;
-  --cm-admin-title: #F5F7FA;
+  --cm-admin-text: var(--text);
+  --cm-admin-muted: var(--muted);
+  --cm-admin-dim: var(--muted);
+  /* These titles are painted with background-clip: text, so the value must
+     be a readable ink colour, not the dark-mode near-white. */
+  --cm-admin-title: var(--text);
   --cm-admin-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --cm-admin-glow: none;
 }
@@ -478,7 +480,9 @@ html[data-theme][data-design] .admin-nav-link.is-active {
   margin-top: 0;
 }
 
-.section-heading h2 {
+/* Scoped to admin: the public landing page reuses .section-heading, and this
+   dark title gradient made its headings unreadable in light mode. */
+.admin-section .section-heading h2 {
   background: var(--cm-admin-title);
   -webkit-background-clip: text;
   background-clip: text;
@@ -487,7 +491,7 @@ html[data-theme][data-design] .admin-nav-link.is-active {
   letter-spacing: -0.04em;
 }
 
-.section-heading p,
+.admin-section .section-heading p,
 .admin-timestamp,
 .muted-text,
 .form-hint,

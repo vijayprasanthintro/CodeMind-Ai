@@ -101,11 +101,13 @@ describe('ThemeProvider', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('defaults to dark and applies global platform tokens', async () => {
+  it('defaults to system mode and applies global platform tokens', async () => {
     render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
-    expect(screen.getByTestId('theme')).toHaveTextContent('dark');
+    expect(screen.getByTestId('theme')).toHaveTextContent('system');
     expect(await screen.findByTestId('preset')).toHaveTextContent('obsidian-glass');
+    // jsdom has no light color-scheme preference, so system resolves to dark.
     expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.mode).toBe('system');
     expect(document.documentElement.dataset.design).toBe('obsidian-glass');
     await waitFor(() =>
       expect(document.documentElement.style.getPropertyValue('--theme-primary')).toBe('#4ade80')

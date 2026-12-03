@@ -81,6 +81,12 @@ function applyDesign(design, mode, preference = mode) {
   const background = palette.background || FALLBACK_DESIGN.tokens.dark.background;
   const surface = palette.surface || background;
   const border = palette.border || 'rgba(255, 255, 255, 0.1)';
+  // Dimmed copy text must still clear WCAG AA. Blending muted ink towards a
+  // light background washes it out, so light mode reuses the muted token as-is
+  // while dark mode keeps the original gentle fade into the background.
+  const dimInk = mode === 'light'
+    ? (palette.muted || palette.text)
+    : `color-mix(in srgb, ${palette.muted} 76%, ${background})`;
 
   const variables = {
     // Core palette.
@@ -99,7 +105,7 @@ function applyDesign(design, mode, preference = mode) {
     '--text-primary': palette.text,
     '--text-secondary': palette.muted,
     '--text-muted': palette.muted,
-    '--text-dim': `color-mix(in srgb, ${palette.muted} 76%, ${background})`,
+    '--text-dim': dimInk,
     '--muted': palette.muted,
     '--border': border,
     '--border-strong': `color-mix(in srgb, ${border} 64%, ${palette.text})`,
@@ -185,7 +191,7 @@ function applyDesign(design, mode, preference = mode) {
     '--cm-app-border-strong': `color-mix(in srgb, ${border} 64%, ${palette.text})`,
     '--cm-app-text': palette.text,
     '--cm-app-muted': palette.muted,
-    '--cm-app-dim': `color-mix(in srgb, ${palette.muted} 76%, ${background})`,
+    '--cm-app-dim': dimInk,
     '--cm-app-title-gradient': palette.text,
     '--cm-app-pill': softAccent,
     '--cm-admin-surface': surface,
@@ -194,7 +200,7 @@ function applyDesign(design, mode, preference = mode) {
     '--cm-admin-border-strong': `color-mix(in srgb, ${border} 64%, ${palette.text})`,
     '--cm-admin-text': palette.text,
     '--cm-admin-muted': palette.muted,
-    '--cm-admin-dim': `color-mix(in srgb, ${palette.muted} 76%, ${background})`,
+    '--cm-admin-dim': dimInk,
     '--cm-admin-title': palette.text,
     '--code-bg': surface,
     '--cm-bg': background,
