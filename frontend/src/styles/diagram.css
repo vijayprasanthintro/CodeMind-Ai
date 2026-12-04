@@ -774,6 +774,10 @@
   }
 
   .arch-canvas {
+    /* In column direction `flex: 1` makes the flex-basis 0, so the inner
+       React Flow node (height: 100%) resolves to 0 and the canvas renders
+       blank on phones and tablets. Keep the explicit height in flow instead. */
+    flex: 0 0 auto;
     height: clamp(340px, 52vh, 460px) !important;
     min-height: 340px;
   }

@@ -113,7 +113,7 @@ export const BUILT_IN_DESIGNS = {
       }),
       light: tokens({
         primary: '#111820', accent: '#6b7a89', background: '#f7f8fa', surface: '#ffffff', surfaceAlt: '#eef1f4',
-        border: '#d9dfe5', text: '#0b1017', muted: '#5f6b78', secondary: '#7b8894',
+        border: '#d9dfe5', text: '#0b1017', muted: '#59636f', secondary: '#7b8894',
         buttonBackground: '#111820', buttonText: '#ffffff',
         shadow: '0 20px 50px rgba(38, 55, 72, 0.14)',
         glassBackground: 'rgba(255, 255, 255, 0.74)', glassBorder: 'rgba(110, 130, 150, 0.24)', glassBlur: '20px',
@@ -153,7 +153,7 @@ export const BUILT_IN_DESIGNS = {
       }),
       light: tokens({
         primary: '#39424b', accent: '#6c7782', background: '#eef0f2', surface: '#ffffff', surfaceAlt: '#e3e7ea',
-        border: '#ccd2d8', text: '#1b2026', muted: '#6b747d', secondary: '#78828b',
+        border: '#ccd2d8', text: '#1b2026', muted: '#555e66', secondary: '#78828b',
         buttonBackground: '#39424b', buttonText: '#ffffff',
         shadow: '0 18px 42px rgba(30, 38, 46, 0.16)',
         glassBackground: 'rgba(255, 255, 255, 0.92)', glassBorder: 'rgba(90, 102, 114, 0.2)', glassBlur: '10px',

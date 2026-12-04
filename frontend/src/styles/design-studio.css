@@ -436,6 +436,12 @@
   font-size: 9px;
 }
 
+/* At mockup scale the indigo button token needs a slightly deeper fill for
+   its white label to stay legible; real platform buttons keep their token. */
+.design-mockup .dm-button {
+  background: color-mix(in srgb, var(--pv-button) 84%, #000);
+}
+
 .dm-button.is-ghost {
   background: transparent;
   border: 1px solid var(--pv-border);

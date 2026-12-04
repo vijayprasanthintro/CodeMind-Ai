@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useOutletContext } from 'react-router-dom';
 import {
   Background,
@@ -393,7 +394,7 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
     [filename]
   );
 
-  return (
+  const shell = (
     <div className={`arch-canvas-shell ${expanded ? 'is-fullscreen' : ''}`} ref={shellRef}>
       <div className="arch-toolbar">
         <div className="arch-toolbar-title">
@@ -595,6 +596,11 @@ function ArchitectureCanvasInner({ graph, diagramId, source, filename }) {
       </div>
     </div>
   );
+
+  // Render the fullscreen overlay into the body so `position: fixed` is relative
+  // to the viewport. Inside the repository page it was trapped by the staggered
+  // panels' transform, which clipped it to a short box below the fold.
+  return expanded ? createPortal(shell, document.body) : shell;
 }
 
 function ArchitectureCanvas(props) {

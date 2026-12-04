@@ -189,7 +189,7 @@ html[data-design='crystal-white'][data-theme='light'] {
   --card: rgba(255, 255, 255, 0.9);
   --border: #d9dfe5;
   --text: #0b1017;
-  --muted: #5f6b78;
+  --muted: #59636f;
   --primary: #111820;
   --accent: #6b7a89;
   --accent-secondary: #7b8894;
@@ -1008,6 +1008,140 @@ html[data-theme='light'] body .settings-note code {
   color: var(--text) !important;
 }
 
+/* Repository overview and admin tables hard-code the vivid violet for accent
+   text, which is too light for AA on graphite/monochrome light surfaces.
+   Route it through the design primary instead. */
+html[data-theme='light'] body .security-checks span.ok,
+html[data-theme='light'] body .report-facts strong,
+html[data-theme='light'] body .admin-table th,
+html[data-theme='light'] body .admin-hero .badge {
+  color: var(--primary) !important;
+}
+
+/* Architecture diagram pills and model-field chips use dark-surface inks or
+   very light mint on light chrome. Re-ink them for AA while keeping the
+   design primary for the violet methods. */
+html[data-theme='light'] body .method-get {
+  color: #056140 !important;
+}
+
+html[data-theme='light'] body .method-post {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .method-put,
+html[data-theme='light'] body .method-patch {
+  color: var(--primary) !important;
+}
+
+html[data-theme='light'] body .method-delete {
+  color: #a32323 !important;
+}
+
+html[data-theme='light'] body .model-field {
+  background: var(--surfaceAlt) !important;
+  color: var(--muted) !important;
+}
+
+html[data-theme='light'] body .model-field em {
+  color: var(--muted) !important;
+  opacity: 1 !important;
+}
+
+/* Prism tokens are authored for a dark code surface, but light mode renders
+   code on white. Give the base ink and every token a light-safe palette so
+   no near-white glyphs or pastel greens remain. */
+html[data-theme='light'] body .code-block .code-content code {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] body .code-block :is(
+  .token.comment,
+  .token.prolog,
+  .token.doctype,
+  .token.cdata
+) {
+  color: #5b6470 !important;
+}
+
+html[data-theme='light'] body .code-block .token.punctuation {
+  color: #4a5560 !important;
+}
+
+html[data-theme='light'] body .code-block :is(
+  .token.property,
+  .token.tag,
+  .token.constant,
+  .token.symbol,
+  .token.deleted,
+  .token.regex,
+  .token.important,
+  .token.variable
+) {
+  color: #b42318 !important;
+}
+
+html[data-theme='light'] body .code-block :is(
+  .token.boolean,
+  .token.number,
+  .token.operator,
+  .token.entity,
+  .token.url,
+  .language-css .token.string,
+  .style .token.string
+) {
+  color: #5b4bd6 !important;
+}
+
+html[data-theme='light'] body .code-block :is(
+  .token.selector,
+  .token.attr-name,
+  .token.string,
+  .token.char,
+  .token.builtin,
+  .token.inserted
+) {
+  color: #0a7047 !important;
+}
+
+html[data-theme='light'] body .code-block :is(
+  .token.atrule,
+  .token.attr-value,
+  .token.keyword
+) {
+  color: #334155 !important;
+}
+
+html[data-theme='light'] body .code-block :is(
+  .token.function,
+  .token.class-name
+) {
+  color: #4338ca !important;
+}
+
+/* The code viewer header keeps its dark-surface ink (#A8B0BF) in light mode,
+   which nearly disappears on the pale header. Re-ink filename/copy and keep
+   the language chip on the darker text token. */
+html[data-theme='light'] body .code-block .code-filename {
+  color: var(--muted) !important;
+}
+
+/* The copy button sits on a translucent chip that darkens its backdrop, so
+   crystal's muted ink lands at 4.45:1. Use the body text token instead. */
+html[data-theme='light'] body .code-block-actions .copy-btn {
+  color: var(--text) !important;
+}
+
+html[data-theme='light'] body .code-block .code-lang {
+  color: var(--text) !important;
+}
+
+/* Architecture zoom control inherits --text-muted, which is only ~4.1:1 on the
+   crystal light pill. Lift it to the body text token. */
+html[data-theme='light'] body .arch-zoom {
+  color: var(--text) !important;
+}
+
 /* Auth screens keep the same pastel accent pills and alert colours. */
 html[data-theme='light'] body .auth-shell .hero-pill {
   border-color: rgba(91, 75, 214, 0.28) !important;
@@ -1385,7 +1519,7 @@ html[data-theme='light'] body .sidebar-link:hover svg {
 
 html[data-theme='light'] body .badge-success,
 html[data-theme='light'] body .badge-emerald {
-  color: #066b47 !important;
+  color: #056140 !important;
 }
 
 html[data-theme='light'] body .badge-warning {
@@ -1472,3 +1606,123 @@ html[data-design='monochrome-fusion'][data-theme='light'] .landing .feature-card
 html[data-design='monochrome-fusion'][data-theme='light'] .landing .step-card:nth-child(even) .step-number {
   color: #cfcfcf !important;
 }
+
+/* Design Studio mockups paint their own self-contained palettes from the
+   inline --pv-* tokens, including the dark preview shown on a light admin
+   page. Restore those token colours after the shared light-mode ink rules. */
+
+html[data-theme='light'] body .design-studio .design-mockup :is(
+  p,
+  li,
+  small,
+  dd,
+  dt,
+  .description,
+  .muted-text,
+  .text-dim
+) {
+  color: var(--pv-muted) !important;
+}
+
+html[data-theme='light'] body .design-studio .design-mockup :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--pv-text) !important;
+}
+
+/* Monochrome Fusion deliberately keeps an inverted black sidebar in light
+   mode, so the sidebar must use the design's light ink instead of the page's
+   dark ink and light hover surfaces. */
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar {
+  --cm-app-text: #ffffff;
+  --cm-app-muted: #d4d4d4;
+  --cm-app-dim: #b3b3b3;
+  --cm-app-border: #4d4d4d;
+  --text: #ffffff;
+  --muted: #d4d4d4;
+  --text-secondary: #d4d4d4;
+  --text-dim: #b3b3b3;
+  color: #d4d4d4 !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar :is(
+  .sidebar-link,
+  .sidebar-repo,
+  .sidebar-add,
+  .sidebar-brand,
+  .sidebar-group-toggle,
+  .sidebar-section-label
+) {
+  color: #d4d4d4 !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar :is(
+  .sidebar-link,
+  .sidebar-repo,
+  .sidebar-add,
+  .sidebar-brand,
+  .sidebar-group-toggle
+) :is(svg, span, strong, b) {
+  color: inherit !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .logo-text {
+  color: #ffffff !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-link:hover,
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-repo:hover,
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-add:hover,
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-link.active,
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-link.active :is(svg, span, strong, b) {
+  color: #ffffff !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-link:hover,
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-repo:hover,
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-add:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-link.active {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar :is(
+  .sidebar-ai-status strong,
+  .sidebar-user-text strong
+) {
+  color: #ffffff !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar :is(
+  .sidebar-ai-status span,
+  .sidebar-user-text span,
+  .sidebar-empty
+) {
+  color: #b3b3b3 !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar :is(
+  .sidebar-user .icon-btn,
+  .sidebar-user .icon-btn svg,
+  .sidebar-close
+) {
+  color: #d4d4d4 !important;
+}
+
+/* The AI status panel is a light card by default; on the inverted sidebar it
+   must stay a dark glass card so its white/grey ink remains readable. */
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-ai-status {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: #4d4d4d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .sidebar-ai-status.ready {
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+html[data-design='monochrome-fusion'][data-theme='light'] body .sidebar .avatar {
+  color: #ffffff !important;
+}
+
